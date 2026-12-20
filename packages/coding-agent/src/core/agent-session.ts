@@ -63,6 +63,14 @@ import { BrainStore, renderBrainPromptSection } from "../aurel/brain.ts";
 import { renderDocsPromptSection } from "../aurel/docs.ts";
 import { detectErrorReport, type ErrorReport, renderErrorFixSection } from "../aurel/error-fix.ts";
 import { NotesStore } from "../aurel/notes.ts";
+import { matchPlainEnglish, type PlainEnglishMatch, renderPlainEnglishMatch } from "../aurel/plain-english.ts";
+import {
+	detectPlatformShell,
+	type PlatformShell,
+	renderPlatformShellSection,
+	ShellRetryGuard,
+	shellMismatchWarning,
+} from "../aurel/platform-shell.ts";
 import { isVerifyCommand, recordProofCommand, recordProofFile } from "../aurel/proof.ts";
 import { splitReasoningFromText } from "../aurel/reasoning.ts";
 import { isGitCommitCommand, reviewBlockMessage, runReview } from "../aurel/review.ts";
@@ -518,6 +526,9 @@ export class AgentSession {
 	private _notesStore: NotesStore;
 	private _brainStore: BrainStore;
 	private _errorReport: ErrorReport | undefined;
+	private _plainEnglishMatch: PlainEnglishMatch | undefined;
+	private _platformShell: PlatformShell;
+	private _shellRetryGuard = new ShellRetryGuard();
 	private _recentChangedFiles = new Set<string>();
 	private _rewindBefore = new Map<string, { path: string; before: string | null }>();
 	private _baseToolDefinitions: Map<string, ToolDefinition> = new Map();
@@ -586,6 +597,7 @@ export class AgentSession {
 		this._cwd = config.cwd;
 		const agentDir = config.agentDir ? resolvePath(config.agentDir) : getAgentDir();
 		this._selfStore = new SelfStore(agentDir, this._cwd);
+		this._platformShell = detectPlatformShell();
 		this._rewindStore = new RewindStore(this._cwd);
 		this._notesStore = new NotesStore(this._cwd);
 		this._brainStore = new BrainStore(this._cwd);
@@ -1116,6 +1128,12 @@ export class AgentSession {
 		}
 		if (toolCall.name === "bash" && args && typeof args === "object") {
 			const rawCommand = (args as Record<string, unknown>).command;
+			if (typeof rawCommand === "string" && rawCommand.trim()) {
+				const retryBlock = this._shellRetryGuard.check(rawCommand, this._platformShell);
+				if (retryBlock) return { block: true, reason: retryBlock };
+				const mismatch = shellMismatchWarning(rawCommand, this._platformShell);
+				if (mismatch) return { block: true, reason: mismatch };
+			}
 			if (typeof rawCommand === "string" && isGitCommitCommand(rawCommand, splitShellSegments)) {
 				try {
 					const review = await runReview({ cwd: this.sessionManager.getCwd() });
@@ -1217,6 +1235,7 @@ export class AgentSession {
 		if ((toolName === "bash" || toolName === "powershell") && args && typeof args === "object") {
 			const raw = (args as Record<string, unknown>).command;
 			if (typeof raw !== "string" || !raw.trim()) return;
+			if (toolName === "bash") this._shellRetryGuard.recordFailure(raw, textOf(content), this._platformShell);
 			const rawDetails = details && typeof details === "object" ? (details as Record<string, unknown>) : undefined;
 			const exitCode = typeof rawDetails?.exitCode === "number" ? rawDetails.exitCode : isError ? 1 : 0;
 			const display = toolName === "bash" ? raw : `powershell: ${raw}`;
@@ -2388,11 +2407,15 @@ export class AgentSession {
 		} catch {
 			staticSiteSection = "";
 		}
+		const platformShellSection = renderPlatformShellSection(this._platformShell);
+		const plainEnglishSection = this._plainEnglishMatch ? renderPlainEnglishMatch(this._plainEnglishMatch) : "";
 		const selfPrompt = [
 			this._selfStore.renderPromptSection(),
 			this._notesStore.renderPromptSection(),
 			brainSection,
 			staticSiteSection,
+			platformShellSection,
+			plainEnglishSection,
 			this._errorReport ? renderErrorFixSection(this._errorReport) : "",
 			docsSection,
 		]
@@ -2772,12 +2795,21 @@ export class AgentSession {
 		this._recordUserEditNotes();
 		try {
 			const previousError = this._errorReport ? `${this._errorReport.kind}:${this._errorReport.summary}` : "";
+			const previousPlain = this._plainEnglishMatch
+				? `${this._plainEnglishMatch.action}:${this._plainEnglishMatch.command}`
+				: "";
 			const hadRecentChanges = this._recentChangedFiles.size > 0;
 			const report = detectErrorReport(text);
 			this._errorReport = report.detected ? report : undefined;
+			this._plainEnglishMatch = matchPlainEnglish(text);
 			this._recentChangedFiles = new Set();
 			const nextError = this._errorReport ? `${this._errorReport.kind}:${this._errorReport.summary}` : "";
-			if (hadRecentChanges || previousError !== nextError) this._rebuildSystemPrompt(this.getActiveToolNames());
+			const nextPlain = this._plainEnglishMatch
+				? `${this._plainEnglishMatch.action}:${this._plainEnglishMatch.command}`
+				: "";
+			if (hadRecentChanges || previousError !== nextError || previousPlain !== nextPlain) {
+				this._rebuildSystemPrompt(this.getActiveToolNames());
+			}
 		} catch {
 			// Error detection and prompt refresh must never block a prompt.
 		}

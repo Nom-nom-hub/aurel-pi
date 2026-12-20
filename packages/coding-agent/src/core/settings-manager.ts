@@ -1159,6 +1159,16 @@ export class SettingsManager {
 		this.save();
 	}
 
+	getScheduledWork(): boolean {
+		return this.settings.scheduledWork ?? SETTINGS_DEFAULTS.scheduledWork;
+	}
+
+	setScheduledWork(enabled: boolean): void {
+		this.globalSettings.scheduledWork = enabled;
+		this.markModified("scheduledWork");
+		this.save();
+	}
+
 	getEnableAnalytics(): boolean {
 		return this.settings.enableAnalytics ?? SETTINGS_DEFAULTS.enableAnalytics;
 	}

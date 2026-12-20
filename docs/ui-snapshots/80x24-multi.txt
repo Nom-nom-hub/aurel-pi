@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌  both folders passed their own verify
+    ▌  add the pricing note to the server and the landing page together
+    ▌
+    ▌  [current] /work/aurel-pi
+    ▌  ok · verify npm run verify -> exit 0
+    ▌  added the pricing note to the API response
+    ▌
+    ▌  [second] /work/landing
+    ▌  ok · verify npm test -> exit 0
+    ▌  updated the pricing card on the landing page
+    ▌
+    ▌  proof: none recorded
+    ▌  report: /work/aurel-pi/.aurel/multi-report.md
+    ▌  /multi <second-folder> <task> · safe mode asks before touching
+    ▌  outside folders
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

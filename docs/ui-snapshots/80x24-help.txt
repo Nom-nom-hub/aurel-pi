@@ -1,8 +1,7 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌  /brain [refresh|where <question>], /explain <file or area>
-    ▌  /review [diff], /update, /settings, /model <provider/model>, /tree
-    ▌  /thinking <level>, /scoped-models, /export, /import, /share
+    ▌  /replay <run-file>, /update, /settings, /model <provider/model>
+    ▌  /tree, /thinking <level>, /scoped-models, /export, /import, /share
     ▌  /bug <description>, /copy, /name, /session, /changelog, /hotkeys
     ▌  /fork, /clone, /trust, /setup, /login <provider>, /logout, /new
     ▌  /compact, /resume, /sessions, /provider, /cd <folder>
@@ -10,7 +9,8 @@
     ▌  cli
     ▌  aurel <folder>, aurel init, aurel doctor, aurel verify
     ▌  aurel build "<goal>", aurel race "<task>", aurel run "<task>"
-    ▌  aurel ui-check
+    ▌  aurel ui-check, aurel watch, aurel schedule <command>
+    ▌  aurel multi <folder> "<task>", aurel replay [<run-file>]
     ▌  keys
     ▌  esc    cancel; esc twice clears   ctrl+c stop turn; twice exits
     ▌  tab    complete highlighted       ctrl+o expand the last result

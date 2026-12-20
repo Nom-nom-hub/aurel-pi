@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌
+    ▌ ─ replay ────────────────────────────────────────────────── scrubbed ─
+    ▌  fix login redirect
+    ▌  messages: 2
+    ▌  commands: 1
+    ▌  diffs: 1
+    ▌  proof: included
+    ▌  secrets: scrubbed before writing
+    ▌
+    ▌  commands:
+    ▌  $ npm test
+    ▌
+    ▌  file: .aurel/runs/run-2026-12-20T21-30-00-000Z.json
+    ▌  open with: aurel replay
+    ▌  .aurel/runs/run-2026-12-20T21-30-00-000Z.json
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

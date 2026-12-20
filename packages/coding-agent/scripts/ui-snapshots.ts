@@ -12,7 +12,11 @@ import {
 	AurelAssistantMessage,
 	AurelBrainCard,
 	AurelExplainCard,
+	AurelMultiRepoCard,
 	AurelReviewCard,
+	AurelRunCard,
+	AurelScheduleCard,
+	AurelWatchCard,
 	AurelDiff,
 	AurelErrorCard,
 	AurelGoalCard,
@@ -53,7 +57,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "learn", "notes", "brain", "explain", "review", "goal", "brakes", "unproven", "update", "update-prompt"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "learn", "notes", "brain", "explain", "review", "schedule", "watch", "multi", "replay", "goal", "brakes", "unproven", "update", "update-prompt"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -389,6 +393,80 @@ const sampleReview = {
 	diff: "",
 };
 
+const sampleScheduleJob = {
+	id: "job-1",
+	task: "check for broken deps and run the tests",
+	spec: { kind: "daily" as const, label: "nightly at 02:00", minuteOfDay: 120 },
+	nextRunAt: "2026-12-21T02:00:00.000Z",
+	createdAt: "2026-12-20T09:00:00.000Z",
+	maxMinutes: 10,
+	maxRunsPerDay: 3,
+	lastRunAt: "2026-12-20T02:00:12.000Z",
+	lastStatus: "success" as const,
+	runs: [{ at: "2026-12-20T02:00:12.000Z", status: "success" as const, durationMs: 72000, summary: "tests passed" }],
+};
+
+const sampleWatchReport = {
+	checkedAt: "2026-12-20T21:10:00.000Z",
+	cwd: "/work/aurel-pi",
+	mode: "ui" as const,
+	status: "issues" as const,
+	steps: ["opened app in headless browser (chromium) with a fresh temp profile; never touched open apps", "clicked mobile menu: failed - links stayed hidden", "clicked theme toggle: passed - colors changed across sections"],
+	issues: ["mobile menu broke: links stayed hidden", "console error: TypeError: menu is undefined"],
+	skipped: [],
+	logs: ["TypeError: menu is undefined"],
+	reportPath: "/work/aurel-pi/.aurel/watch-report.md",
+};
+
+const sampleMultiReport = {
+	task: "add the pricing note to the server and the landing page together",
+	startedAt: "2026-12-20T21:20:00.000Z",
+	endedAt: "2026-12-20T21:24:10.000Z",
+	cwd: "/work/aurel-pi",
+	secondFolder: "/work/landing",
+	ok: true,
+	folders: [
+		{
+			folder: "/work/aurel-pi",
+			role: "current" as const,
+			task: "add the pricing note",
+			verifyCommand: "npm run verify",
+			verify: { command: "npm run verify", exitCode: 0, output: "tsc ok", passed: true },
+			agentExit: 0,
+			ok: true,
+			summary: "added the pricing note to the API response",
+		},
+		{
+			folder: "/work/landing",
+			role: "second" as const,
+			task: "add the pricing note",
+			verifyCommand: "npm test",
+			verify: { command: "npm test", exitCode: 0, output: "12 passed", passed: true },
+			agentExit: 0,
+			ok: true,
+			summary: "updated the pricing card on the landing page",
+		},
+	],
+	reportPath: "/work/aurel-pi/.aurel/multi-report.md",
+};
+
+const sampleRunExport = {
+	format: "aurel-run" as const,
+	version: 1 as const,
+	exportedAt: "2026-12-20T21:30:00.000Z",
+	sessionId: "session-4f2a",
+	name: "fix login redirect",
+	cwd: "/work/aurel-pi",
+	messages: [
+		{ role: "user", content: "fix the login redirect loop" },
+		{ role: "assistant", content: "Updated src/auth/session.ts and ran npm test." },
+	],
+	commands: [{ tool: "bash", command: "npm test", result: "Test Files 1 passed · Tests 18 passed", isError: false }],
+	diffs: [{ path: "src/auth/session.ts", tool: "edit", diff: "-return redirect('/login')\n+return redirect(next)" }],
+	proofs: { proof: { verified: true, verifyRuns: [{ command: "npm test", exitCode: 0, passed: true }] } as never },
+	summary: { messages: 1, commands: 1, diffs: 1, hasProof: true },
+};
+
 const sampleRace = {
 	task: "make the prompt card report the last verification",
 	runId: "m4k9-x2z1",
@@ -688,6 +766,37 @@ const scenarios: Scenario[] = [
 		name: "review",
 		build: () => ({
 			document: [new AurelUserMessage("/review"), new AurelReviewCard(sampleReview)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "schedule",
+		build: () => ({
+			document: [new AurelUserMessage("/schedule list"), new AurelScheduleCard({ jobs: [sampleScheduleJob], enabled: true })],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "watch",
+		build: () => ({
+			document: [new AurelUserMessage("/watch"), new AurelWatchCard(sampleWatchReport)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "multi",
+		build: () => ({
+			document: [new AurelUserMessage('/multi ../landing "add the pricing note"'), new AurelMultiRepoCard(sampleMultiReport)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "replay",
+		build: () => ({
+			document: [
+				new AurelUserMessage('/replay .aurel/runs/run-2026-12-20T21-30-00-000Z.json'),
+				new AurelRunCard({ run: sampleRunExport, path: ".aurel/runs/run-2026-12-20T21-30-00-000Z.json", title: "replay" }),
+			],
 			prompt: makePrompt(),
 		}),
 	},

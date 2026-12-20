@@ -101,6 +101,7 @@ export interface SettingsConfig {
 	maxTokens: number;
 	maxCost: number;
 	safeMode: boolean;
+	scheduledWork: boolean;
 	docsEagerness: "off" | "minimal" | "normal" | "eager";
 	tuiMode: TuiMode;
 	fullscreenExitOutput: FullscreenExitOutput;
@@ -148,6 +149,7 @@ export interface SettingsCallbacks {
 	onMaxTokensChange: (tokens: number) => void;
 	onMaxCostChange: (cost: number) => void;
 	onSafeModeChange: (enabled: boolean) => void;
+	onScheduledWorkChange: (enabled: boolean) => void;
 	onDocsEagernessChange: (value: "off" | "minimal" | "normal" | "eager") => void;
 	onTuiModeChange: (mode: TuiMode) => void;
 	onFullscreenExitOutputChange: (output: FullscreenExitOutput) => void;
@@ -987,6 +989,13 @@ export class SettingsSelectorComponent extends Container {
 				values: ["true", "false"],
 			},
 			{
+				id: "scheduled-work",
+				label: "Scheduled work",
+				description: "Allow saved tasks to run headless on a local timer; off blocks every scheduled job",
+				currentValue: config.scheduledWork ? "true" : "false",
+				values: ["false", "true"],
+			},
+			{
 				id: "docs-eagerness",
 				label: "Docs updates",
 				description:
@@ -1110,6 +1119,9 @@ export class SettingsSelectorComponent extends Container {
 						break;
 					case "safe-mode":
 						callbacks.onSafeModeChange(newValue === "true");
+						break;
+					case "scheduled-work":
+						callbacks.onScheduledWorkChange(newValue === "true");
 						break;
 					case "docs-eagerness":
 						callbacks.onDocsEagernessChange(

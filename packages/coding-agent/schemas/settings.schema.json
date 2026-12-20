@@ -319,6 +319,11 @@
       "description": "Ask before destructive actions such as deletes, force pushes, hard resets, package installs and broad overwrites. A trusted project can relax this in .aurel/settings.json.",
       "default": true
     },
+    "scheduledWork": {
+      "type": "boolean",
+      "description": "Allow saved scheduled jobs to run headless on a local timer. Off by default; jobs are blocked until enabled.",
+      "default": false
+    },
     "docsEagerness": {
       "anyOf": [
         {

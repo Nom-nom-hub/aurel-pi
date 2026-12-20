@@ -37,13 +37,17 @@ import { runGoalCliCommand } from "./cli/goal-command.ts";
 import { runInitCommand } from "./cli/init-command.ts";
 import { buildInitialMessage } from "./cli/initial-message.ts";
 import { listModels } from "./cli/list-models.ts";
+import { runMultiCliCommand } from "./cli/multi-command.ts";
 import { createProjectTrustContext } from "./cli/project-trust.ts";
 import { runRaceCliCommand } from "./cli/race-command.ts";
+import { runReplayCliCommand } from "./cli/replay-command.ts";
 import { runHeadlessCliCommand } from "./cli/run-command.ts";
+import { runScheduleCliCommand } from "./cli/schedule-command.ts";
 import { selectSession } from "./cli/session-picker.ts";
 import { shouldRunFirstTimeSetup, showFirstTimeSetup, showStartupSelector } from "./cli/startup-ui.ts";
 import { runUiCheckCliCommand } from "./cli/ui-check-command.ts";
 import { runVerifyCliCommand } from "./cli/verify-command.ts";
+import { runWatchCliCommand } from "./cli/watch-command.ts";
 import { APP_NAME, ENV_SESSION_DIR, expandTildePath, getAgentDir, getPackageDir, VERSION } from "./config.ts";
 import { type CreateAgentSessionRuntimeFactory, createAgentSessionRuntime } from "./core/agent-session-runtime.ts";
 import {
@@ -725,6 +729,38 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 
 	if (args[0] === "ui-check") {
 		process.exitCode = await runUiCheckCliCommand(args.slice(1), { cwd });
+		return;
+	}
+
+	if (args[0] === "watch") {
+		process.exitCode = await runWatchCliCommand(args.slice(1), {
+			cwd,
+			agentDir: getAgentDir(),
+			offline: offlineMode,
+		});
+		return;
+	}
+
+	if (args[0] === "schedule") {
+		process.exitCode = await runScheduleCliCommand(args.slice(1), {
+			cwd,
+			agentDir: getAgentDir(),
+			offline: offlineMode,
+		});
+		return;
+	}
+
+	if (args[0] === "multi") {
+		process.exitCode = await runMultiCliCommand(args.slice(1), {
+			cwd,
+			agentDir: getAgentDir(),
+			offline: offlineMode,
+		});
+		return;
+	}
+
+	if (args[0] === "replay") {
+		process.exitCode = await runReplayCliCommand(args.slice(1), { cwd });
 		return;
 	}
 

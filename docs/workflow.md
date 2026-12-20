@@ -34,6 +34,10 @@ give `FAILED`. Missing or malformed rows never count as a pass.
 - `/explain <file or area>` gives a short plain-word map: what it does, main parts, risky spots.
 - `/review` runs the second pass over the diff before a commit; real blockers block.
 - `aurel ui-check` checks a static site's mobile menu and theme toggle in a real browser.
+- `/schedule add <schedule> <task> | list | remove <id>` saves local timed tasks; `aurel schedule run|tick|start` runs them.
+- `/multi <second-folder> <task>` works one task across two folders with per-folder verify and report.
+- `/watch` and `aurel watch` run the app check, read logs and console errors, and fix what breaks.
+- `/export-run` and `/replay <file>` share and open a scrubbed run file.
 
 ## When to run `/verify`
 
@@ -156,6 +160,30 @@ interactive reply that changed static-site UI files runs this check automaticall
 can count as done. Without a headless Chromium/Chrome/Edge browser, the check is recorded as skipped
 and the proof names the skipped checks (`mobile menu`, `theme toggle`). Set `AUREL_BROWSER_PATH` or
 `--browser <path>` to choose a browser.
+
+## Scheduled work
+
+Saved jobs live in `.aurel/schedules.json` and run headless on a local timer, with no server. `/schedule add "every night" "check for broken deps and run the tests"`, `/schedule list`, and `/schedule remove <id>` manage the list; `aurel schedule run <id>`, `tick`, and `start` run jobs now or in a foreground timer. Each run writes proof and a short report in `.aurel/schedules/`. The `scheduledWork` setting (off by default, also in `/settings`) blocks every job until enabled. Hard caps always apply: at most 15 minutes per run and 5 runs per day, a bounded tick, and a bounded job list.
+
+## Plain-English commands
+
+Plain asks map to real actions: "undo my last change" -> `/rewind last`, "find where this breaks" -> search, "make the tests faster" -> timed test profiling, and "explain this file" -> `/explain`. The mapping and safe examples are in the built-in guidance.
+
+## Multi-repo hands
+
+`/multi <second-folder> <task>` and `aurel multi <folder> "<task>"` work one task across the current folder and a second folder. AUREL asks for or takes the second folder, works each one with its own verify command, and reports per folder in `.aurel/multi-report.md`. In safe mode, touching a folder outside the current repo needs confirmation; the CLI requires `--allow-outside` after you confirm.
+
+## Crash watch
+
+`/watch` and `aurel watch` run the app before you do: static sites reuse the `ui-check` headless browser path and also collect page and console errors; projects with a smoke/UI script run it and read the logs. When something breaks, `/watch` sends a fix pass and `aurel watch --fix` runs the headless fix. The check writes `.aurel/watch-report.md`, uses only its own temp profile/process, and never closes, restarts, or kills an app the user has open.
+
+## Share a run
+
+`/export-run [path]` writes the whole session (messages, commands, results, diffs, proofs) to `.aurel/runs/run-<time>.json` and a readable `.md`, with secrets scrubbed before writing. Open one with `/replay <file>` or `aurel replay <file>`.
+
+## Windows shell and never-kill safety
+
+AUREL detects the real OS and shell and puts it in the system prompt. On Windows, the bash tool runs Git Bash (POSIX), so PowerShell cmdlets and python heredocs are blocked up front; the powershell tool is for PowerShell. A command that just failed with "command not found" is not retried. A hard built-in rule says never close, restart, or kill a program the user has open (browser, editor, terminal); use a fresh headless browser or temp profile. `Stop-Process`, `taskkill`, `pkill`, and `kill` are in the safe-mode approval list.
 
 ## Cards
 

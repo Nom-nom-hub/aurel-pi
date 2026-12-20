@@ -12,6 +12,7 @@ export type ApprovalKind =
 	| "bash-reset-hard"
 	| "bash-install"
 	| "bash-overwrite"
+	| "bash-kill-process"
 	| "tool-unclassified";
 export type ApprovalChoice = "allow-once" | "allow-session" | "deny";
 
@@ -39,6 +40,18 @@ const DELETE_COMMANDS = new Set([
 	"ri",
 ]);
 const MOVE_COMMANDS = new Set(["mv", "move", "ren", "rename", "move-item", "mi"]);
+// Closing or killing a running program can lose the user's work; always ask in safe mode.
+const KILL_PROCESS_COMMANDS = new Set([
+	"kill",
+	"pkill",
+	"killall",
+	"taskkill",
+	"tskill",
+	"stop-process",
+	"spps",
+	"kill-process",
+	"stop-service",
+]);
 const OVERWRITE_COMMANDS = new Set([
 	"cp",
 	"copy",
@@ -322,6 +335,13 @@ function classifySimpleCommand(tokens: string[]): ApprovalKind | undefined {
 			return "bash-install";
 		return undefined;
 	}
+	if (KILL_PROCESS_COMMANDS.has(command)) return "bash-kill-process";
+	if (command === "wmic" && args.some((arg) => arg.toLowerCase() === "terminate")) return "bash-kill-process";
+	if (command === "powershell" || command === "pwsh") {
+		const nested = args.findIndex((arg) => arg === "-c" || arg === "-command");
+		const script = nested >= 0 ? args.slice(nested + 1).join(" ") : "";
+		if (/\b(stop-process|taskkill|spps|stop-service|kill-process)\b/i.test(script)) return "bash-kill-process";
+	}
 	if (isPackageInstall(command, args)) return "bash-install";
 	if (DELETE_COMMANDS.has(command)) return "bash-delete";
 	if (MOVE_COMMANDS.has(command)) return "bash-move";
@@ -342,7 +362,13 @@ function classifyShellCommand(command: string): ApprovalKind | undefined {
 	for (const segment of splitShellSegments(command)) {
 		const next = classifySimpleCommand(segment);
 		if (!next) continue;
-		if (next === "bash-delete" || next === "bash-reset-hard" || next === "bash-force-push") return next;
+		if (
+			next === "bash-delete" ||
+			next === "bash-reset-hard" ||
+			next === "bash-force-push" ||
+			next === "bash-kill-process"
+		)
+			return next;
 		kind ??= next;
 	}
 	if (kind) return kind;
@@ -423,6 +449,7 @@ export function formatApprovalNotDone(request: ApprovalRequest): string {
 	if (request.kind === "write-outside") return APPROVAL_STRINGS.notDone.write(request.target);
 	if (request.kind === "edit-outside") return APPROVAL_STRINGS.notDone.edit(request.target);
 	if (request.kind === "bash-move") return APPROVAL_STRINGS.notDone.move(request.target);
+	if (request.kind === "bash-kill-process") return APPROVAL_STRINGS.notDone.killProcess(request.target);
 	if (request.kind === "bash-force-push") return APPROVAL_STRINGS.notDone.forcePush(request.target);
 	if (request.kind === "bash-reset-hard") return APPROVAL_STRINGS.notDone.resetHard(request.target);
 	if (request.kind === "bash-install") return APPROVAL_STRINGS.notDone.install(request.target);

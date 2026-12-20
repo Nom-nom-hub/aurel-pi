@@ -78,7 +78,9 @@ import {
 import { explainTarget } from "../../aurel/explain.ts";
 import type { GoalReport } from "../../aurel/goal.ts";
 import { isRememberPhrase, learnSkill } from "../../aurel/learn.ts";
+import { parseMultiArgs, runMultiRepoTask } from "../../aurel/multi-repo.ts";
 import { NotesStore } from "../../aurel/notes.ts";
+import { matchPlainEnglish } from "../../aurel/plain-english.ts";
 import {
 	evaluateReplyProof,
 	formatProofBlock,
@@ -91,6 +93,7 @@ import {
 import { parseRaceArgs, RaceError, type RaceRunResult, RaceUnavailableError, runRace } from "../../aurel/race.ts";
 import { createHeadlessRaceRunner, resolveRaceModels } from "../../aurel/race-runner.ts";
 import { runReview } from "../../aurel/review.ts";
+import { ScheduleStore, splitScheduleAdd } from "../../aurel/schedules.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import {
 	findSetupProvider,
@@ -98,6 +101,7 @@ import {
 	type SetupProviderOption,
 	testSetupConnection,
 } from "../../aurel/setup.ts";
+import { buildRunExport, readRunExport, renderRunExport, writeRunExport } from "../../aurel/share-run.ts";
 import {
 	formatStaticSiteCheck,
 	isStaticSite,
@@ -117,6 +121,7 @@ import {
 	type UpdateRelease,
 } from "../../aurel/update.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
+import { buildWatchFixPrompt, runWatch } from "../../aurel/watch.ts";
 import {
 	AUREL_ENTRY_TYPES,
 	parsePlan,
@@ -232,6 +237,7 @@ import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
 import { AurelBrainCard, AurelExplainCard, AurelReviewCard } from "./aurel/batch3-cards.ts";
+import { AurelMultiRepoCard, AurelRunCard, AurelScheduleCard, AurelWatchCard } from "./aurel/batch4-cards.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
 import { AurelGoalCard } from "./aurel/goal-card.ts";
 import { AurelHelpCard } from "./aurel/help-card.ts";
@@ -3628,6 +3634,26 @@ export class InteractiveMode {
 				return;
 			}
 
+			const plainAsk = !text.startsWith("/") && !text.startsWith("!") ? matchPlainEnglish(text) : undefined;
+			if (plainAsk) {
+				this.addWorkflowNotice(`plain ask -> ${plainAsk.action} (${plainAsk.command})`);
+				this.ui.requestRender();
+				if (plainAsk.action === "rewind") {
+					this.editor.setText("");
+					await this.handleRewindCommand("/rewind last");
+					return;
+				}
+				if (plainAsk.action === "explain") {
+					const target = plainAsk.file ?? this.session.rewindStore.listSteps().at(-1)?.displayPath;
+					if (target) {
+						this.editor.setText("");
+						this.handleExplainCommand(`/explain ${target}`);
+						return;
+					}
+				}
+				// Search and test profiling run through the agent with the mapped real-action guidance.
+			}
+
 			if (this.setupFlow) {
 				await this.handleSetupInput(text);
 				return;
@@ -3796,6 +3822,31 @@ export class InteractiveMode {
 			if (text === "/rewind" || text.startsWith("/rewind ")) {
 				this.editor.setText("");
 				await this.handleRewindCommand(text);
+				return;
+			}
+			if (text === "/schedule" || text.startsWith("/schedule ")) {
+				this.editor.setText("");
+				await this.handleScheduleCommand(text);
+				return;
+			}
+			if (text === "/multi" || text.startsWith("/multi ")) {
+				this.editor.setText("");
+				await this.handleMultiCommand(text);
+				return;
+			}
+			if (text === "/watch" || text.startsWith("/watch ")) {
+				this.editor.setText("");
+				await this.handleWatchCommand(text);
+				return;
+			}
+			if (text === "/export-run" || text.startsWith("/export-run ")) {
+				this.editor.setText("");
+				await this.handleExportRunCommand(text);
+				return;
+			}
+			if (text === "/replay" || text.startsWith("/replay ")) {
+				this.editor.setText("");
+				await this.handleReplayCommand(text);
 				return;
 			}
 			if (text === "/race" || text.startsWith("/race ")) {
@@ -5795,6 +5846,177 @@ export class InteractiveMode {
 		else if (result.proofBlock) this.addWorkflowNotice(result.proofBlock);
 	}
 
+	private async handleScheduleCommand(text: string): Promise<void> {
+		const cwd = this.sessionManager.getCwd();
+		const rest = text.slice("/schedule".length).trim();
+		const store = new ScheduleStore(cwd);
+		const enabled =
+			typeof this.settingsManager?.getScheduledWork === "function" ? this.settingsManager.getScheduledWork() : false;
+		try {
+			const sub = rest.split(/\s+/)[0] ?? "";
+			if (sub === "add") {
+				const split = splitScheduleAdd(rest.slice(3).trim());
+				if (!split) {
+					this.showWarning('usage: /schedule add "every night" "check for broken deps and run the tests"');
+					return;
+				}
+				const job = store.add(split.task, split.spec);
+				this.addWorkflowNotice(
+					`saved ${job.id} · ${job.spec.label} · max ${job.maxMinutes}m/run · ${job.maxRunsPerDay}/day`,
+				);
+				if (!enabled)
+					this.showWarning("scheduled work is blocked; enable Scheduled work in /settings before jobs can run");
+			} else if (sub === "remove" || sub === "rm") {
+				const id = rest.slice(sub.length).trim();
+				if (!id) {
+					this.showWarning("usage: /schedule remove <id>");
+					return;
+				}
+				const removed = store.remove(id);
+				if (!removed) this.showWarning(`no job matches ${id}`);
+				else this.addWorkflowNotice(`removed ${removed.id}: ${removed.task}`);
+			} else if (sub === "list" || sub === "") {
+				// The card below shows the list.
+			} else {
+				this.showWarning("usage: /schedule [add <schedule> <task> | list | remove <id>]");
+				return;
+			}
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelScheduleCard({ jobs: store.list(), enabled }));
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleMultiCommand(text: string): Promise<void> {
+		const parsed = parseMultiArgs(text.slice("/multi".length).trim(), this.sessionManager.getCwd());
+		let secondFolder = parsed.secondFolder;
+		let task = parsed.task;
+		try {
+			if (!secondFolder) {
+				const entered = (await this.showExtensionEditor("multi repo · second folder", ""))?.trim();
+				if (!entered) {
+					this.showWarning("usage: /multi <second-folder> <task>");
+					return;
+				}
+				secondFolder = entered;
+			}
+			if (!task) {
+				const entered = (await this.showExtensionEditor("multi repo · task", ""))?.trim();
+				if (!entered) {
+					this.showWarning("usage: /multi <second-folder> <task>");
+					return;
+				}
+				task = entered;
+			}
+			const cwd = this.sessionManager.getCwd();
+			const safeMode =
+				typeof this.settingsManager?.getSafeMode === "function" ? this.settingsManager.getSafeMode() : true;
+			const target = path.resolve(
+				cwd,
+				secondFolder.replace(/^~(?=$|[\\/])/, process.env.HOME ?? process.env.USERPROFILE ?? "~"),
+			);
+			const rel = path.relative(cwd, target);
+			const outside = rel.startsWith("..") || path.isAbsolute(rel);
+			let allowOutside = !outside;
+			if (outside && safeMode) {
+				const choice = await this.showAurelDialog({
+					kind: "confirm",
+					title: "touch a folder outside this repo?",
+					body: `safe mode: this task will work in ${target}, outside the current folder ${cwd}.\nIt will run each folder's own verify and report per folder.`,
+					choices: ["continue", "cancel"],
+				});
+				if (choice !== "continue") {
+					this.addWorkflowNotice("multi-repo cancelled; nothing changed.");
+					return;
+				}
+				allowOutside = true;
+			}
+			this.addWorkflowNotice(`multi-repo started · ${cwd} + ${target}`);
+			this.ui.requestRender();
+			const report = await runMultiRepoTask({
+				cwd,
+				secondFolder,
+				task,
+				safeMode,
+				allowOutside,
+				agentDir: getAgentDir(),
+			});
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelMultiRepoCard(report));
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleWatchCommand(text: string): Promise<void> {
+		const checkOnly = /\s--check\b/.test(text);
+		const noBrowser = /\s--no-browser\b/.test(text);
+		try {
+			const report = await runWatch({ cwd: this.sessionManager.getCwd(), noBrowser });
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelWatchCard(report));
+			this.ui.requestRender();
+			if (report.status === "issues" && !checkOnly) {
+				this.addWorkflowNotice(`watch found ${report.issues.length} issue(s); fixing before the user sees them`);
+				this.ui.requestRender();
+				await this.session.prompt(buildWatchFixPrompt(report));
+			}
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleExportRunCommand(text: string): Promise<void> {
+		const cwd = this.sessionManager.getCwd();
+		const arg = text
+			.slice("/export-run".length)
+			.trim()
+			.replace(/^"(.*)"$/, "$1");
+		try {
+			const run = buildRunExport({
+				cwd,
+				entries: this.sessionManager.getEntries(),
+				sessionId: this.sessionManager.getSessionId(),
+				...(this.sessionManager.getSessionName() ? { name: this.sessionManager.getSessionName() } : {}),
+				rewindSteps: this.session.rewindStore.listSteps(),
+			});
+			const written = writeRunExport(cwd, run, { ...(arg ? { path: arg } : {}) });
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelRunCard({ run: written.run, path: written.path }));
+			this.addWorkflowNotice(`run exported (secrets scrubbed): ${written.path} · open with /replay ${written.path}`);
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleReplayCommand(text: string): Promise<void> {
+		const cwd = this.sessionManager.getCwd();
+		const arg = text
+			.slice("/replay".length)
+			.trim()
+			.replace(/^"(.*)"$/, "$1");
+		if (!arg) {
+			this.showWarning("usage: /replay <run-file> (or aurel replay <run-file>)");
+			return;
+		}
+		try {
+			const file = path.isAbsolute(arg) ? arg : path.resolve(cwd, arg);
+			const run = readRunExport(file);
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelRunCard({ run, path: file, title: "replay" }));
+			const readable = renderRunExport(run);
+			const preview = readable.split("\n").slice(0, 60).join("\n");
+			this.addWorkflowNotice(preview);
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
 	private handleBrainCommand(text: string): void {
 		const cwd = this.sessionManager.getCwd();
 		const rest = text.slice("/brain".length).trim();
@@ -7156,6 +7378,7 @@ export class InteractiveMode {
 					maxTokens: this.settingsManager.getMaxTokens(),
 					maxCost: this.settingsManager.getMaxCost(),
 					safeMode: this.settingsManager.getSafeMode(),
+					scheduledWork: this.settingsManager.getScheduledWork(),
 					docsEagerness: this.settingsManager.getDocsEagerness(),
 					tuiMode: this.ui.mode,
 					fullscreenExitOutput: this.settingsManager.getFullscreenExitOutput(),
@@ -7338,6 +7561,10 @@ export class InteractiveMode {
 					onSafeModeChange: (enabled) => {
 						this.settingsManager.setSafeMode(enabled);
 						this.showStatus(`Safe mode: ${enabled ? "on" : "off"}`);
+					},
+					onScheduledWorkChange: (enabled) => {
+						this.settingsManager.setScheduledWork(enabled);
+						this.showStatus(`Scheduled work: ${enabled ? "allowed" : "blocked"}`);
 					},
 					onDocsEagernessChange: (value) => {
 						this.settingsManager.setDocsEagerness(value);

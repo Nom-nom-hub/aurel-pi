@@ -67,6 +67,10 @@ node packages/coding-agent/dist/bundle/cli.js
 - `/explain <file or area>` gives a short plain-word map of what it does, main parts, and risky spots.
 - `/review` runs the pre-commit review pass over the diff; real findings block a commit.
 - `aurel ui-check` serves a static site and checks the mobile menu and theme toggle in a real browser.
+- `/schedule add|list|remove` saves and manages local timed tasks; `aurel schedule run|tick|start` runs them headless with proof, reports, and clear caps.
+- `/multi <second-folder> <task>` and `aurel multi <folder> "<task>"` work one task across two folders, each with its own verify and report.
+- `/watch` and `aurel watch` run the app check (UI check or smoke script), read logs and console errors, and fix what breaks.
+- `/export-run` and `/replay` (or `aurel replay <run-file>`) share a whole run as one scrubbed, replayable file.
 
 See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
 
@@ -97,6 +101,36 @@ on first open in a repo, AUREL builds a small map in `.aurel/brain.json`: langua
 before every commit, and on `/review`, AUREL reads its own diff for secrets, injection, conflict markers, and risky edge cases. only a real finding blocks the commit, and the card shows file and line. warnings never block. the built-in review skill runs without being asked.
 
 ![review card](docs/screenshots/review.svg)
+
+## scheduled work
+
+save a task on a local timer; no server is needed. the job list lives in `.aurel/schedules.json` and supports add, list, remove, run, tick, and a foreground `start` timer. every run is headless, leaves proof, and writes a short report in `.aurel/schedules/`. `scheduledWork` is off by default and blocks every job until enabled in `/settings`. hard caps always apply: at most 15 minutes per run and 5 runs per day, plus a bounded tick and job list, so a job never runs forever.
+
+```sh
+/schedule add "every night" "check for broken deps and run the tests"
+/schedule list
+aurel schedule start
+```
+
+## plain-English commands
+
+plain asks map to real actions instead of guesses: "undo my last change" opens the rewind action, "find where this breaks" searches the code and tests, "make the tests faster" profiles the test run with real timings, and "explain this file" runs explain. the mapping is built into the guidance with safe examples.
+
+## multi-repo hands
+
+one task can span two project folders. `/multi <second-folder> <task>` asks for the folder or takes it from the command, works each folder with its own verify command, and reports per folder in `.aurel/multi-report.md`. in safe mode, touching a folder outside the current repo asks first; the CLI needs `--allow-outside` after you confirm.
+
+## crash watch
+
+`/watch` or `aurel watch` runs the app check, clicks the main flows through the `ui-check` browser path (or runs the project's smoke/UI script), reads logs and console errors, and fixes what breaks before you see it. it only uses a fresh temp profile or its own child process; it never closes, restarts, or kills an app you have open.
+
+## share a run
+
+`/export-run` writes messages, commands, results, diffs, and proofs as one scrubbed JSON file in `.aurel/runs/` plus a readable markdown twin. secrets are removed before writing. anyone can read it with `/replay <file>` or `aurel replay <file>`.
+
+## windows shell and never-kill fixes
+
+AUREL detects the real OS and shell, uses commands that match it (POSIX in Git Bash, PowerShell only in powershell), blocks PowerShell cmdlets and python heredocs sent to bash, and stops an exact retry of a command that just failed with "command not found". a hard rule says never close, restart, or kill a program you have open; use a fresh headless browser or temp profile. process-kill commands are in the safe-mode list and ask first.
 
 ## docs that keep up
 

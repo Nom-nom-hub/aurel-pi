@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌ you  ────────────────────────────────────────────────────────────────
+    ▌
+    ▌ /schedule list
+    ▌
+    ▌ ─ scheduled work ───────────────────────────────────────────── 1 job ─
+    ▌  allowed · local timer · no server
+    ▌
+    ▌  job-1 · nightly at 02:00
+    ▌  check for broken deps and run the tests
+    ▌  next 2026-12-21 02:00 · max 10m/run · 3/day · last success at
+    ▌  2026-12-20 02:00
+    ▌
+    ▌  caps: 15m per run · 5 runs/day hard max · reports in
+    ▌  .aurel/schedules/
+    ▌  /schedule add|list|remove · aurel schedule start
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

@@ -25,6 +25,8 @@ export interface StaticSiteCheckResult {
 	skipped: string[];
 	menu?: { status: UiCheckStatus; detail: string; links?: number; visibleLinks?: number };
 	theme?: { status: UiCheckStatus; detail: string; changedSections?: number; storage?: boolean };
+	/** Uncaught page errors and console.error text seen while the check ran. */
+	consoleErrors?: string[];
 	notes: string[];
 }
 
@@ -207,7 +209,7 @@ class CdpClient {
 	private ws: WebSocket;
 	private nextId = 1;
 	private pending = new Map<number, { done: (value: unknown) => void; fail: (error: Error) => void }>();
-	private events = new Map<string, Array<() => void>>();
+	private events = new Map<string, Array<(params?: unknown) => void>>();
 
 	constructor(ws: WebSocket) {
 		this.ws = ws;
@@ -227,7 +229,8 @@ class CdpClient {
 				return;
 			}
 			if (message.method) {
-				for (const listener of this.events.get(message.method) ?? []) listener();
+				const params = (message as { params?: unknown }).params;
+				for (const listener of this.events.get(message.method) ?? []) listener(params);
 			}
 		});
 		ws.addEventListener("close", () => {
@@ -236,7 +239,7 @@ class CdpClient {
 		});
 	}
 
-	on(method: string, listener: () => void): void {
+	on(method: string, listener: (params?: unknown) => void): void {
 		const list = this.events.get(method) ?? [];
 		list.push(listener);
 		this.events.set(method, list);
@@ -397,6 +400,7 @@ function skippedResult(reason: string, skipped: string[], notes: string[] = []):
 		status: "skipped",
 		checkedAt: new Date().toISOString(),
 		skipped,
+		consoleErrors: [],
 		notes: [reason, ...notes],
 	};
 }
@@ -421,6 +425,7 @@ export async function runStaticSiteUiCheck(options: StaticSiteCheckOptions): Pro
 	let child: ChildProcess | undefined;
 	let userDir: string | undefined;
 	let client: CdpClient | undefined;
+	const consoleErrors: string[] = [];
 	try {
 		server = await startStaticServer(cwd);
 		const launched = await launchBrowser(browser);
@@ -442,6 +447,28 @@ export async function runStaticSiteUiCheck(options: StaticSiteCheckOptions): Pro
 		const ws = await connect(page.webSocketDebuggerUrl);
 		client = new CdpClient(ws);
 		browserClient.close();
+		const recordConsoleError = (text: string) => {
+			const clean = text.trim();
+			if (clean && consoleErrors.length < 25 && !consoleErrors.includes(clean))
+				consoleErrors.push(clean.slice(0, 400));
+		};
+		client.on("Runtime.exceptionThrown", (params) => {
+			const record = params as
+				| { exceptionDetails?: { text?: string; exception?: { description?: string } } }
+				| undefined;
+			const details = record?.exceptionDetails;
+			recordConsoleError(details?.exception?.description ?? details?.text ?? "uncaught page error");
+		});
+		client.on("Runtime.consoleAPICalled", (params) => {
+			const record = params as
+				| { type?: string; args?: Array<{ value?: unknown; description?: string }> }
+				| undefined;
+			if (record?.type !== "error" && record?.type !== "assert") return;
+			const text = (record.args ?? [])
+				.map((arg) => (arg.value !== undefined ? String(arg.value) : (arg.description ?? "")))
+				.join(" ");
+			recordConsoleError(text || "console error");
+		});
 		await client.send("Page.enable");
 		await client.send("Runtime.enable");
 		await client.send("Emulation.setDeviceMetricsOverride", {
@@ -503,10 +530,12 @@ export async function runStaticSiteUiCheck(options: StaticSiteCheckOptions): Pro
 				changedSections: theme.changed ?? 0,
 				storage: Boolean(theme.storage),
 			},
+			consoleErrors,
 			notes: [
 				`opened ${server.url} at phone width 390x844`,
 				`menu: ${menu.detail}`,
 				`theme: ${theme.detail}${theme.storage ? " (saved in localStorage)" : " (not saved in localStorage)"}`,
+				...(consoleErrors.length > 0 ? [`console errors: ${consoleErrors.length}`] : []),
 			],
 		};
 		return result;
@@ -519,6 +548,7 @@ export async function runStaticSiteUiCheck(options: StaticSiteCheckOptions): Pro
 			skipped: [],
 			menu: { status: "failed", detail: "check did not complete" },
 			theme: { status: "failed", detail: "check did not complete" },
+			consoleErrors,
 			notes: [`browser check failed: ${error instanceof Error ? error.message : String(error)}`],
 		};
 	} finally {

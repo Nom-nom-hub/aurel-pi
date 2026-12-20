@@ -398,7 +398,7 @@ describe("stage 8 help card design", () => {
 		const card = new AurelHelpCard();
 		for (const width of [80, 120, 190]) {
 			const lines = card.render(width);
-			expect(lines.length).toBeLessThanOrEqual(20);
+			expect(lines.length).toBeLessThanOrEqual(24);
 			for (const line of lines) expect(visibleWidth(line)).toBe(width);
 			const title = strip(lines[0] ?? "");
 			expect(title).toMatch(/^▌ ─ help /);

@@ -14,6 +14,22 @@ export const AUREL_CLI_COMMANDS = [
 		command: "aurel ui-check",
 		description: "run the real mobile-menu and theme-toggle browser check on a static site",
 	},
+	{
+		command: "aurel watch",
+		description: "run the app check, read logs and console errors, and catch crashes before the user sees them",
+	},
+	{
+		command: "aurel schedule <command>",
+		description: "run saved tasks on a local timer with proof, reports, and clear caps",
+	},
+	{
+		command: 'aurel multi <folder> "<task>"',
+		description: "work one task across two project folders with per-folder verify and report",
+	},
+	{
+		command: "aurel replay [<run-file>]",
+		description: "open and read a shared run file with messages, commands, results, diffs, and proofs",
+	},
 ] as const;
 
 export function formatSlashCommand(command: { name: string; argumentHint?: string }): string {

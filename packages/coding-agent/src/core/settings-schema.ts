@@ -364,6 +364,13 @@ export const SettingsSchema = Type.Object(
 				default: SETTINGS_DEFAULTS.safeMode,
 			}),
 		),
+		scheduledWork: Type.Optional(
+			Type.Boolean({
+				description:
+					"Allow saved scheduled jobs to run headless on a local timer. Off by default; jobs are blocked until enabled.",
+				default: SETTINGS_DEFAULTS.scheduledWork,
+			}),
+		),
 		docsEagerness: Type.Optional(
 			Type.Union([Type.Literal("off"), Type.Literal("minimal"), Type.Literal("normal"), Type.Literal("eager")], {
 				description:

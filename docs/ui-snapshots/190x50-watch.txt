@@ -1,0 +1,50 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                                                                                                    ctx 12% ◇
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌ you  ────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌
+                                         ▌ /watch
+                                         ▌
+                                         ▌ ─ crash watch ────────────────────────────────────────────────────────────────────────────────────────────────── issues · ui ─
+                                         ▌  issues found; fix before the user sees them
+                                         ▌
+                                         ▌  opened app in headless browser (chromium) with a fresh temp profile; never touched open apps
+                                         ▌  clicked mobile menu: failed - links stayed hidden
+                                         ▌  clicked theme toggle: passed - colors changed across sections
+                                         ▌  issue: mobile menu broke: links stayed hidden
+                                         ▌  issue: console error: TypeError: menu is undefined
+                                         ▌
+                                         ▌  no user app was closed, restarted, or killed · fresh temp browser profile only
+                                         ▌  report: /work/aurel-pi/.aurel/watch-report.md
+                                         ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                                         │                                                                                                          │
+                                         │ › ask aurel to read, change, or explain your code                                                        │
+                                         │                                                                                                          │
+                                         └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0
+
+Scheduled work: save a task on a local timer with `/schedule add "every night" "check for broken deps and run the tests"` (or `aurel schedule add ...`). A small job list supports add, list, remove, run, tick, and a foreground `start` timer with no server. Jobs live in `.aurel/schedules.json`. Every run is headless, leaves proof, and writes a short report in `.aurel/schedules/`. The `scheduledWork` setting (off by default, also in `/settings`) blocks every job until enabled. Clear caps always apply: at most 15 minutes per run and 5 runs per day hard max, with per-job lower caps, a bounded tick, and a bounded job list so a job never runs forever.
+
+Plain-English commands: asks like "undo my last change", "find where this breaks", "make the tests faster", and "explain this file" map to real actions instead of guesses: rewind, search, timed test profiling, and explain. They are built into the guidance with safe examples. In the interactive session, undo runs `/rewind last`, explain runs `/explain` when a file is known, and search and test profiling pass the mapped real-action guidance to the agent.
+
+Multi-repo hands: `/multi <second-folder> <task>` and `aurel multi <folder> "<task>"` work one task across two project folders. AUREL asks for the second folder or takes it from the command, works each folder with its own verify command, and reports per folder in `.aurel/multi-report.md` and the multi-repo card. Safe mode asks for confirmation before touching a folder outside the current repo; the CLI requires `--allow-outside` after you confirm.
+
+Crash watch: `/watch` and `aurel watch` run the app check before the user sees it. Static sites reuse the `ui-check` headless browser path (mobile menu and theme toggle in a fresh temp profile) and collect page errors and console errors; projects with a smoke/UI script run it and read the logs. When something breaks, `/watch` sends a fix pass and `aurel watch --fix` runs the headless fix; learnings land in `.aurel/watch-report.md`. It only uses its own temp profile/process and never closes, restarts, or kills apps the user has open.
+
+Share a run: `/export-run [path]` writes the whole session (messages, commands, results, diffs, and proofs) as one scrubbed file `.aurel/runs/run-<time>.json` plus a readable `.md` twin, and `/replay <file>` or `aurel replay <file>` opens and reads it. Secrets are scrubbed recursively before writing, and the JSON validates before replay.
+
+Windows shell fix (from Teck's session): AUREL now detects the real OS and shell, puts the environment in the system prompt, uses POSIX commands in Git Bash instead of PowerShell cmdlets or python heredocs, blocks mismatched commands up front, and blocks an exact retry of a command that just failed with "command not found" instead of wasting minutes retrying it.
+
+Never kill user apps fix (from Teck's session): a hard built-in rule says never close, restart, or kill a program the user has open (browser, editor, terminal); use a fresh headless browser or temp profile instead. Process-kill commands such as `Stop-Process`, `taskkill`, `pkill`, and `kill` are now in the safe-mode approval list and show the explicit close-or-kill action.
+
 ## 0.5.0
 
 Paste an error, get a fix: when you paste a stack trace, failing test output, or a bug report, AUREL recognizes it and switches to fix mode. It finds the cause in the repo, writes a failing regression test first, fixes the bug, keeps the test, and commits the fix with the test. If it cannot fix the bug, it leaves the failing test and reports its path and why. Fix mode is added to the prompt only for that pasted error.

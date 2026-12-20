@@ -17,6 +17,7 @@ export const APPROVAL_STRINGS = {
 		"bash-reset-hard": "reset the repo and throw away uncommitted changes",
 		"bash-install": "install packages with a shell command",
 		"bash-overwrite": "overwrite files with a shell command",
+		"bash-kill-process": "close or kill a running program (never close or kill a program the user has open)",
 		"tool-unclassified": "run an unclassified tool",
 	},
 	notDone: {
@@ -28,6 +29,7 @@ export const APPROVAL_STRINGS = {
 		resetHard: (target: string) => `not done: did not reset hard: ${target}.`,
 		install: (target: string) => `not done: did not install packages: ${target}.`,
 		overwrite: (target: string) => `not done: did not overwrite files: ${target}.`,
+		killProcess: (target: string) => `not done: did not close or kill a running program: ${target}.`,
 		unclassified: (target: string) => `not done: did not run unclassified tool: ${target}.`,
 	},
 } as const;
