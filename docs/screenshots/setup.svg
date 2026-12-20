@@ -16,7 +16,7 @@
 <rect x="343.5" y="12" width="8.5" height="18" fill="#171a23"/>
 <rect x="352" y="12" width="68" height="18" fill="#171a23"/>
 <rect x="420" y="12" width="8.5" height="18" fill="#171a23"/>
-<text x="12" y="26" xml:space="preserve" fill="#c8ccd6"><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold" font-style="italic">aurel</tspan><tspan> </tspan><tspan fill="#5d6577">0.1.0</tspan><tspan> </tspan><tspan> </tspan><tspan fill="#8b93a7">project</tspan><tspan> </tspan><tspan fill="#e6e8ee">aurel-pi</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">main</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">sonnet-4</tspan><tspan> </tspan><tspan>                                                             </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan> </tspan><tspan fill="#5ad2d0">◇</tspan><tspan> </tspan></text>
+<text x="12" y="26" xml:space="preserve" fill="#c8ccd6"><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold" font-style="italic">aurel</tspan><tspan> </tspan><tspan fill="#7b849b">0.1.0</tspan><tspan> </tspan><tspan> </tspan><tspan fill="#8b93a7">project</tspan><tspan> </tspan><tspan fill="#e6e8ee">aurel-pi</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">main</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">sonnet-4</tspan><tspan> </tspan><tspan>                                                             </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan> </tspan><tspan fill="#5ad2d0">◇</tspan><tspan> </tspan></text>
 <text x="12" y="44" xml:space="preserve" fill="#c8ccd6"><tspan fill="#262a36">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
 <rect x="80" y="48" width="17" height="18" fill="#12141b"/>
 <rect x="97" y="48" width="42.5" height="18" fill="#12141b"/>
@@ -25,7 +25,7 @@
 <rect x="870.5" y="48" width="93.5" height="18" fill="#12141b"/>
 <rect x="964" y="48" width="8.5" height="18" fill="#12141b"/>
 <rect x="972.5" y="48" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="62" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#262a36">─ </tspan><tspan fill="#f0b45f" font-weight="bold">setup</tspan><tspan fill="#262a36"> ────────────────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#5d6577">6 providers</tspan><tspan> </tspan><tspan fill="#262a36">─</tspan><tspan>      </tspan></text>
+<text x="12" y="62" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#262a36">─ </tspan><tspan fill="#f0b45f" font-weight="bold">setup</tspan><tspan fill="#262a36"> ────────────────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#7b849b">6 providers</tspan><tspan> </tspan><tspan fill="#262a36">─</tspan><tspan>      </tspan></text>
 <rect x="80" y="66" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="66" width="399.5" height="18" fill="#12141b"/>
 <rect x="488" y="66" width="493" height="18" fill="#12141b"/>
@@ -39,7 +39,7 @@
 <rect x="241.5" y="102" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="102" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="102" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 1</tspan><tspan>  </tspan><tspan fill="#e6e8ee">anthropic     </tspan><tspan>  </tspan><tspan fill="#5d6577">ANTHROPIC_API_KEY                                                                 </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 1</tspan><tspan>  </tspan><tspan fill="#e6e8ee">anthropic     </tspan><tspan>  </tspan><tspan fill="#7b849b">ANTHROPIC_API_KEY                                                                 </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="120" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="120" width="17" height="18" fill="#12141b"/>
 <rect x="105.5" y="120" width="17" height="18" fill="#12141b"/>
@@ -47,7 +47,7 @@
 <rect x="241.5" y="120" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="120" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="120" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 2</tspan><tspan>  </tspan><tspan fill="#e6e8ee">openai        </tspan><tspan>  </tspan><tspan fill="#5d6577">OPENAI_API_KEY                                                                    </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 2</tspan><tspan>  </tspan><tspan fill="#e6e8ee">openai        </tspan><tspan>  </tspan><tspan fill="#7b849b">OPENAI_API_KEY                                                                    </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="138" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="138" width="17" height="18" fill="#12141b"/>
 <rect x="105.5" y="138" width="17" height="18" fill="#12141b"/>
@@ -55,7 +55,7 @@
 <rect x="241.5" y="138" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="138" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="138" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 3</tspan><tspan>  </tspan><tspan fill="#e6e8ee">google        </tspan><tspan>  </tspan><tspan fill="#5d6577">GEMINI_API_KEY                                                                    </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 3</tspan><tspan>  </tspan><tspan fill="#e6e8ee">google        </tspan><tspan>  </tspan><tspan fill="#7b849b">GEMINI_API_KEY                                                                    </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="156" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="156" width="17" height="18" fill="#12141b"/>
 <rect x="105.5" y="156" width="17" height="18" fill="#12141b"/>
@@ -63,7 +63,7 @@
 <rect x="241.5" y="156" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="156" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="156" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 4</tspan><tspan>  </tspan><tspan fill="#e6e8ee">openrouter    </tspan><tspan>  </tspan><tspan fill="#5d6577">OPENROUTER_API_KEY                                                                </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 4</tspan><tspan>  </tspan><tspan fill="#e6e8ee">openrouter    </tspan><tspan>  </tspan><tspan fill="#7b849b">OPENROUTER_API_KEY                                                                </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="174" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="174" width="17" height="18" fill="#12141b"/>
 <rect x="105.5" y="174" width="17" height="18" fill="#12141b"/>
@@ -71,7 +71,7 @@
 <rect x="241.5" y="174" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="174" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="174" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 5</tspan><tspan>  </tspan><tspan fill="#e6e8ee">xai           </tspan><tspan>  </tspan><tspan fill="#5d6577">XAI_API_KEY                                                                       </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 5</tspan><tspan>  </tspan><tspan fill="#e6e8ee">xai           </tspan><tspan>  </tspan><tspan fill="#7b849b">XAI_API_KEY                                                                       </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="192" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="192" width="17" height="18" fill="#12141b"/>
 <rect x="105.5" y="192" width="17" height="18" fill="#12141b"/>
@@ -79,13 +79,13 @@
 <rect x="241.5" y="192" width="17" height="18" fill="#12141b"/>
 <rect x="258.5" y="192" width="697" height="18" fill="#12141b"/>
 <rect x="955.5" y="192" width="25.5" height="18" fill="#12141b"/>
-<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 6</tspan><tspan>  </tspan><tspan fill="#e6e8ee">groq          </tspan><tspan>  </tspan><tspan fill="#5d6577">GROQ_API_KEY                                                                      </tspan><tspan>   </tspan><tspan>      </tspan></text>
+<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0"> 6</tspan><tspan>  </tspan><tspan fill="#e6e8ee">groq          </tspan><tspan>  </tspan><tspan fill="#7b849b">GROQ_API_KEY                                                                      </tspan><tspan>   </tspan><tspan>      </tspan></text>
 <rect x="80" y="210" width="901" height="18" fill="#12141b"/>
 <text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
 <rect x="80" y="228" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="228" width="450.5" height="18" fill="#12141b"/>
 <rect x="539" y="228" width="442" height="18" fill="#12141b"/>
-<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5d6577">the key is saved to ~/.aurel/keys.json with mode 600.</tspan><tspan>                                                    </tspan><tspan>      </tspan></text>
+<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">the key is saved to ~/.aurel/keys.json with mode 600.</tspan><tspan>                                                    </tspan><tspan>      </tspan></text>
 <rect x="80" y="246" width="901" height="18" fill="#12141b"/>
 <text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#262a36">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
 <text x="12" y="278" xml:space="preserve" fill="#c8ccd6"></text>
@@ -110,11 +110,11 @@
 <text x="12" y="620" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="638" xml:space="preserve" fill="#c8ccd6"></text>
 <rect x="63" y="642" width="918" height="18" fill="#12141b"/>
-<text x="12" y="656" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#262a36">┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐</tspan><tspan>      </tspan></text>
+<text x="12" y="656" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐</tspan><tspan>      </tspan></text>
 <rect x="63" y="660" width="8.5" height="18" fill="#12141b"/>
 <rect x="71.5" y="660" width="901" height="18" fill="#12141b"/>
 <rect x="972.5" y="660" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="674" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#262a36">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#262a36">│</tspan><tspan>      </tspan></text>
+<text x="12" y="674" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
 <rect x="63" y="678" width="8.5" height="18" fill="#12141b"/>
 <rect x="71.5" y="678" width="8.5" height="18" fill="#12141b"/>
 <rect x="80" y="678" width="8.5" height="18" fill="#12141b"/>
@@ -122,11 +122,11 @@
 <rect x="97" y="678" width="153" height="18" fill="#12141b"/>
 <rect x="250" y="678" width="722.5" height="18" fill="#12141b"/>
 <rect x="972.5" y="678" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="692" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#262a36">│</tspan><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold">›</tspan><tspan> </tspan><tspan fill="#e6e8ee">••••••••••••••••••</tspan><tspan>                                                                                     </tspan><tspan fill="#262a36">│</tspan><tspan>      </tspan></text>
+<text x="12" y="692" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold">›</tspan><tspan> </tspan><tspan fill="#e6e8ee">••••••••••••••••••</tspan><tspan>                                                                                     </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
 <rect x="63" y="696" width="8.5" height="18" fill="#12141b"/>
 <rect x="71.5" y="696" width="901" height="18" fill="#12141b"/>
 <rect x="972.5" y="696" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="710" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#262a36">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#262a36">│</tspan><tspan>      </tspan></text>
+<text x="12" y="710" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
 <rect x="63" y="714" width="17" height="18" fill="#12141b"/>
 <rect x="80" y="714" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="714" width="102" height="18" fill="#12141b"/>
@@ -141,5 +141,5 @@
 <rect x="573" y="714" width="76.5" height="18" fill="#12141b"/>
 <rect x="649.5" y="714" width="8.5" height="18" fill="#12141b"/>
 <rect x="658" y="714" width="323" height="18" fill="#12141b"/>
-<text x="12" y="728" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#262a36">└─</tspan><tspan> </tspan><tspan fill="#f2c879">setup needed</tspan><tspan fill="#5d6577"> · </tspan><tspan fill="#f0b45f">ember</tspan><tspan fill="#5d6577"> · </tspan><tspan fill="#8b93a7">aurel/board</tspan><tspan fill="#5d6577"> · </tspan><tspan fill="#8b93a7">unverified</tspan><tspan fill="#5d6577"> · </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan fill="#5d6577"> · ? help</tspan><tspan> </tspan><tspan fill="#262a36">─────────────────────────────────────┘</tspan><tspan>      </tspan></text>
+<text x="12" y="728" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">└─</tspan><tspan> </tspan><tspan fill="#f2c879">setup needed</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#f0b45f">ember</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">aurel/board</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">unverified</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan fill="#7b849b"> · ? help</tspan><tspan> </tspan><tspan fill="#5d667e">─────────────────────────────────────┘</tspan><tspan>      </tspan></text>
 </svg>

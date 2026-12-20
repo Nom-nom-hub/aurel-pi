@@ -94,23 +94,28 @@ export class AurelApprovalCard implements Component, Focusable {
 		const title = `${corner("─ ")}${theme.bg("surface", theme.bold(theme.fg("accent", APPROVAL_STRINGS.title)))}${corner(" ")}`;
 		const titleRest = corner("─".repeat(Math.max(0, inner - visibleWidth(title))));
 		out.push(`${corner("┌")}${title}${titleRest}${corner("┐")}`);
+		// One blank row inside the frame after the title rule.
+		out.push(edge(""));
 
-		out.push(edge(` ${theme.fg("text", cut(this.action, content))}`));
-		for (const line of wrapText(theme.fg("accent2", this.target), content)) {
+		out.push(edge(` ${theme.fg("dim", cut(this.action, content))}`));
+		for (const line of wrapText(theme.fg("text", this.target), content)) {
 			out.push(edge(` ${line}`));
 		}
+		// The choices start two rows below the target line.
 		out.push(edge(""));
 
 		for (let index = 0; index < CHOICES.length; index++) {
 			const choice = CHOICES[index]!;
 			if (index === this.selectedIndex) {
-				const selected = fit(` ${theme.bold(theme.fg("accent", choice.label))}`, inner);
+				const selected = fit(`  ${theme.bold(theme.fg("accent", choice.label))}`, inner);
 				out.push(`${corner("│")}${theme.bg("selectedBg", selected)}${corner("│")}`);
 			} else {
-				out.push(edge(` ${theme.fg("text", choice.label)}`));
+				out.push(edge(`  ${theme.fg("text", choice.label)}`));
 			}
 		}
 
+		// One blank row inside the frame before the bottom edge.
+		out.push(edge(""));
 		const status = ` ${theme.fg("accent2", APPROVAL_STRINGS.waiting)} ${theme.fg("dim", "·")} ${theme.fg("muted", APPROVAL_STRINGS.hint)} `;
 		const statusWidth = visibleWidth(status);
 		const bottomInner =

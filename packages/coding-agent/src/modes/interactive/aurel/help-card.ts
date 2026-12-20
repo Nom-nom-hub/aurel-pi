@@ -45,7 +45,7 @@ export class AurelHelpCard implements Component {
 				title: theme.fg("accent", theme.bold(HELP_STRINGS.title)),
 				right: theme.fg("dim", HELP_STRINGS.esc),
 				width: safeWidth,
-				border: "border",
+				border: "borderStrong",
 				bg: "surface",
 			}),
 		);
@@ -59,7 +59,7 @@ export class AurelHelpCard implements Component {
 		section(HELP_STRINGS.sections.session, HELP_STRINGS.session);
 		row("");
 		section(HELP_STRINGS.sections.keys, HELP_STRINGS.keys);
-		out.push(cardBottom(safeWidth, "border", "surface"));
+		out.push(cardBottom(safeWidth, "borderStrong", "surface"));
 		const prefix = railPrefix();
 		return out.map((line) => `${prefix}${line}`);
 	}

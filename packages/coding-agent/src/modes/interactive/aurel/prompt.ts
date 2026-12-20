@@ -64,11 +64,11 @@ export class AurelPromptCard implements Component {
 		const safeWidth = Math.max(2, Math.floor(width));
 		const innerWidth = Math.max(1, safeWidth - 2);
 		const input = this.renderInput(innerWidth);
-		const corner = (text: string) => theme.bg("surface", theme.fg("border", text));
+		const corner = (text: string) => theme.bg("surface", theme.fg("borderStrong", text));
 		const edge = corner("│");
 		const out: string[] = [];
 		// Row 1: top border with corners.
-		out.push(`${corner("┌")}${theme.bg("surface", theme.fg("border", "─".repeat(innerWidth)))}${corner("┐")}`);
+		out.push(`${corner("┌")}${theme.bg("surface", theme.fg("borderStrong", "─".repeat(innerWidth)))}${corner("┐")}`);
 		// Row 2: blank padding row inside the frame.
 		out.push(`${edge}${fillRow("", innerWidth, "surface")}${edge}`);
 		// Row 3..3+n: input lines inside the frame.
@@ -130,8 +130,8 @@ export class AurelPromptCard implements Component {
 		const status = ` ${stateWord}${dot}${themeName}${dot}${session}${dot}${verificationWord}${dot}${ctx}${dot}${help} `;
 		const statusWidth = visibleWidth(status);
 		if (statusWidth >= width) return padCell(fit(status, width), width);
-		const left = theme.fg("border", "─");
-		const right = theme.fg("border", "─".repeat(Math.max(0, width - statusWidth - 1)));
+		const left = theme.fg("borderStrong", "─");
+		const right = theme.fg("borderStrong", "─".repeat(Math.max(0, width - statusWidth - 1)));
 		return fillRow(`${left}${status}${right}`, width, "surface");
 	}
 }

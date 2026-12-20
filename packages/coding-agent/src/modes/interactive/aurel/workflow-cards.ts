@@ -9,7 +9,7 @@ function railPrefix(): string {
 }
 
 function borderFor(kind: "scope" | "plan" | "verify"): "border" | "borderStrong" {
-	return kind === "verify" ? "borderStrong" : "border";
+	return kind === "plan" ? "border" : "borderStrong";
 }
 
 function line(text: string, width: number, token: Parameters<typeof theme.fg>[0] = "text"): string[] {

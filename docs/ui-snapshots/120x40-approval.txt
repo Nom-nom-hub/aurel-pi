@@ -28,13 +28,13 @@
 
 
 
-
-
       ┌─ approval ───────────────────────────────────────────────────────────────────────────────────────────────┐
+      │                                                                                                          │
       │ delete files with a shell command                                                                        │
       │ rm -rf /work/aurel-pi/dist                                                                               │
       │                                                                                                          │
-      │ 1 allow once                                                                                             │
-      │ 2 allow in this session                                                                                  │
-      │ 3 no                                                                                                     │
+      │  1 allow once                                                                                            │
+      │  2 allow in this session                                                                                 │
+      │  3 no                                                                                                    │
+      │                                                                                                          │
       └ waiting on you · press a number or enter ────────────────────────────────────────────────────────────────┘
