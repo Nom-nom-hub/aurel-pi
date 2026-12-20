@@ -10,6 +10,10 @@ export const AUREL_CLI_COMMANDS = [
 		description: "run a task twice with two models, check proof, and keep the proven winner",
 	},
 	{ command: 'aurel run "<task>"', description: "run one task and print the result" },
+	{
+		command: "aurel ui-check",
+		description: "run the real mobile-menu and theme-toggle browser check on a static site",
+	},
 ] as const;
 
 export function formatSlashCommand(command: { name: string; argumentHint?: string }): string {

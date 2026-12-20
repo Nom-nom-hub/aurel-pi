@@ -10,6 +10,16 @@ import { AUREL_DIR, ensureAurelIgnored } from "./evidence.ts";
 
 export const PROOF_JSON = "proof.json";
 
+export interface UiCheckProof {
+	status: "passed" | "failed" | "skipped";
+	checkedAt: string;
+	skipped: string[];
+	details: string[];
+	browser?: string;
+	menu?: string;
+	theme?: string;
+}
+
 export interface ProofRecord {
 	updatedAt: string;
 	status: "verified" | "unverified";
@@ -20,6 +30,7 @@ export interface ProofRecord {
 	line?: number;
 	note?: string;
 	verdict?: string;
+	uiCheck?: UiCheckProof;
 }
 
 export function proofPath(cwd: string): string {
@@ -84,6 +95,20 @@ export function recordProofFile(cwd: string, file: string, line?: number): Proof
 	});
 }
 
+/** Record the static-site browser check result without erasing other proof fields. */
+export function recordProofUiCheck(cwd: string, uiCheck: UiCheckProof): ProofRecord {
+	const failed = uiCheck.status === "failed";
+	return withProof(cwd, {
+		uiCheck,
+		...(failed
+			? {
+					status: "unverified",
+					note: `static-site UI check failed: ${uiCheck.menu ?? uiCheck.theme ?? "see /proof"}`,
+				}
+			: {}),
+	});
+}
+
 /** Record a verifier verdict as proof. Only a passing verdict with a command counts as verified. */
 export function recordProofVerdict(
 	cwd: string,
@@ -109,9 +134,18 @@ export function proofIsVerified(record: ProofRecord | undefined): boolean {
 
 /** Short proof block that a done reply must end with. */
 export function formatProofBlock(record: ProofRecord | undefined): string {
+	const uiLines: string[] = [];
+	if (record?.uiCheck) {
+		if (record.uiCheck.status === "skipped") {
+			uiLines.push(`- skipped: static-site UI check (${record.uiCheck.skipped.join(", ") || "all checks"})`);
+			if (record.uiCheck.details[0]) uiLines.push(`- skipped because: ${record.uiCheck.details[0].slice(0, 200)}`);
+		} else {
+			uiLines.push(`- static-site UI check: ${record.uiCheck.status}`);
+		}
+	}
 	if (!record || !record.command) {
 		const reason = record?.note ?? "nothing was run";
-		return `Proof: unverified — ${reason}. No command was run.`;
+		return [`Proof: unverified — ${reason}. No command was run.`, ...uiLines].join("\n");
 	}
 	const lines = [
 		"Proof:",
@@ -120,6 +154,7 @@ export function formatProofBlock(record: ProofRecord | undefined): string {
 		`- file: ${record.file ? `${record.file}${record.line ? `:${record.line}` : ""}` : "none changed"}`,
 	];
 	if (record.status !== "verified") lines.push(`- unverified${record.note ? `: ${record.note}` : ""}`);
+	lines.push(...uiLines);
 	return lines.join("\n");
 }
 
@@ -246,7 +281,7 @@ function segmentIsVerify(tokens: string[]): boolean {
 			TEST_COMMANDS.has(toolName) || toolName === "aurel" || isValidationArgs(args.slice(args.indexOf(tool) + 1))
 		);
 	}
-	if (command === "aurel") return args[0]?.toLowerCase() === "verify";
+	if (command === "aurel") return args[0]?.toLowerCase() === "verify" || args[0]?.toLowerCase() === "ui-check";
 	if (command === "git") return args[0]?.toLowerCase() === "diff" && args.includes("--check");
 	if (command === "node" || command === "deno" || command === "tsx" || command === "ts-node") {
 		if (args.includes("--test")) return true;
@@ -301,10 +336,19 @@ export function formatVerifyRunProof(run: VerifyRun, changedFiles: readonly stri
 	].join("\n");
 }
 
+export function formatUiCheckSkippedLine(uiCheck: UiCheckProof): string {
+	const missing = uiCheck.skipped.length > 0 ? uiCheck.skipped.join(", ") : "all checks";
+	return `- skipped: static-site UI check (${missing})`;
+}
+
 export interface ReplyProofInput {
 	replyText: string;
 	verifyRuns: readonly VerifyRun[];
 	changedFiles: readonly string[];
+	/** True when this turn changed static-site UI files and needs the browser check. */
+	staticSiteUiChanged?: boolean;
+	/** Saved static-site browser check proof for this turn. */
+	uiCheck?: UiCheckProof;
 }
 
 /**
@@ -319,20 +363,36 @@ export function evaluateReplyProof(input: ReplyProofInput): ProofGateResult {
 	const runs = input.verifyRuns;
 	const last = runs.length > 0 ? runs[runs.length - 1] : undefined;
 	const passedRun = [...runs].reverse().find((run) => run.passed);
+	const uiCheck = input.uiCheck;
+	const skipped = uiCheck?.status === "skipped" ? formatUiCheckSkippedLine(uiCheck) : undefined;
+	const staticUiFailed = input.staticSiteUiChanged && uiCheck?.status === "failed";
+	const staticUiMissing = input.staticSiteUiChanged && !uiCheck;
+	if (staticUiFailed) {
+		const marker = `unproven: static-site UI check failed (${uiCheck?.menu ?? uiCheck?.theme ?? "see /proof"}). fix the page and run aurel ui-check.`;
+		return { proven: false, checked: true, marker, ...(skipped ? { proofBlock: skipped } : {}) };
+	}
+	if (staticUiMissing) {
+		return {
+			proven: false,
+			checked: true,
+			marker: `unproven: static-site UI changed but no browser check ran. run aurel ui-check (menu + theme toggle) before calling it done.`,
+		};
+	}
 	if (!last || !last.passed) {
-		const marker = !last
+		const base = !last
 			? `unproven: no verify run happened in this turn. ${changed ? `changed ${input.changedFiles.slice(0, 3).join(", ")}; ` : ""}run /verify or a test command before calling it done.`
 			: `unproven: the last verify run failed (${last.command}, exit ${last.exitCode}). fix it and run it again before calling it done.`;
-		return { proven: false, checked: true, marker };
+		return {
+			proven: false,
+			checked: true,
+			marker: skipped ? `${base} ${skipped.replace(/^- skipped: /, "Skipped: ")}` : base,
+		};
 	}
 	if (passedRun) {
 		const replyHasCommand = /proof\s*:/i.test(input.replyText) && input.replyText.includes(passedRun.command);
-		return {
-			proven: true,
-			checked: true,
-			run: passedRun,
-			...(replyHasCommand ? {} : { proofBlock: formatVerifyRunProof(passedRun, input.changedFiles) }),
-		};
+		if (replyHasCommand && !skipped) return { proven: true, checked: true, run: passedRun };
+		const proofBlock = `${formatVerifyRunProof(passedRun, input.changedFiles)}${skipped ? `\n${skipped}` : ""}`;
+		return { proven: true, checked: true, run: passedRun, proofBlock };
 	}
 	return { proven: true, checked: true };
 }

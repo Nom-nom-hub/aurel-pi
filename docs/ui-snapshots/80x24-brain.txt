@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌
+    ▌ ─ codebase brain ───────────────────────────────────────── 459 files ─
+    ▌  aurel-pi · 459 files · updated 2026-12-20 20:40:00
+    ▌  languages: TypeScript (412), Markdown (28), JSON (19)
+    ▌  entry points: src/cli.ts, src/main.ts,
+    ▌  packages/coding-agent/src/main.ts
+    ▌  key files: package.json, README.md, CHANGELOG.md, AUREL.md
+    ▌  auth: login, sessions, and provider keys · src/auth/login.ts,
+    ▌  src/auth/session.ts
+    ▌  routes: HTTP and slash command routes · src/routes/index.ts,
+    ▌  src/core/slash-commands.ts
+    ▌  data: storage and migrations · src/data/store.ts,
+    ▌  src/data/migrate.ts
+    ▌
+    ▌  /brain refresh · /brain where is auth handled
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

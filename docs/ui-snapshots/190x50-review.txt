@@ -1,0 +1,50 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                                                                                                    ctx 12% ◇
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌ you  ────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌
+                                         ▌ /review
+                                         ▌
+                                         ▌ ─ review ─────────────────────────────────────────────────────────────────────────────────────────────────────────── blocked ─
+                                         ▌  2 findings (1 blocker, 1 warning) across 2 files. Commit is blocked until the blocker is fixed.
+                                         ▌
+                                         ▌  - BLOCK secret src/auth/session.ts:18: hardcoded API key. Move the key to an environment variable or secret store.
+                                         ▌  - warn bug src/auth/session.ts:44: empty catch hides errors. Handle the error or record why it is safe to ignore.
+                                         ▌
+                                         ▌  commit blocked until blockers are fixed · /review to run again
+                                         ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                                         │                                                                                                          │
+                                         │ › ask aurel to read, change, or explain your code                                                        │
+                                         │                                                                                                          │
+                                         └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

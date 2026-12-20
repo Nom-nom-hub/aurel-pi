@@ -10,6 +10,9 @@ import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import {
 	AurelApprovalCard,
 	AurelAssistantMessage,
+	AurelBrainCard,
+	AurelExplainCard,
+	AurelReviewCard,
 	AurelDiff,
 	AurelErrorCard,
 	AurelGoalCard,
@@ -50,7 +53,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "learn", "notes", "goal", "brakes", "unproven", "update", "update-prompt"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "learn", "notes", "brain", "explain", "review", "goal", "brakes", "unproven", "update", "update-prompt"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -318,6 +321,72 @@ const sampleNotes = {
 		{ id: "note-1", text: "user prefers `const retry = 3;` over `const retry = 1;` in src/fetch.ts", createdAt: "2026-12-20T20:32:00.000Z", source: "src/fetch.ts · after step 2" },
 		{ id: "note-2", text: "user prefers pnpm over npm", createdAt: "2026-12-20T20:35:00.000Z", source: "user added" },
 	],
+};
+
+const sampleBrain = {
+	version: 1 as const,
+	project: "aurel-pi",
+	root: "/work/aurel-pi",
+	generatedAt: "2026-12-20T20:00:00.000Z",
+	updatedAt: "2026-12-20T20:40:00.000Z",
+	languages: { TypeScript: 412, Markdown: 28, JSON: 19 },
+	entryPoints: ["src/cli.ts", "src/main.ts", "packages/coding-agent/src/main.ts"],
+	keyFiles: ["package.json", "README.md", "CHANGELOG.md", "AUREL.md"],
+	areas: [
+		{ name: "auth", description: "login, sessions, and provider keys", files: ["src/auth/login.ts", "src/auth/session.ts"] },
+		{ name: "routes", description: "HTTP and slash command routes", files: ["src/routes/index.ts", "src/core/slash-commands.ts"] },
+		{ name: "data", description: "storage and migrations", files: ["src/data/store.ts", "src/data/migrate.ts"] },
+	],
+	testCommands: ["npm test"],
+	filesIndexed: 459,
+	truncated: false,
+};
+
+const sampleExplanation = {
+	target: "src/auth/session.ts",
+	kind: "file" as const,
+	title: "src/auth/session.ts",
+	language: "TypeScript",
+	lines: 184,
+	what: "Creates, reads, and expires login sessions for signed-in users.",
+	parts: [
+		{ kind: "function", name: "createSession", line: 24 },
+		{ kind: "function", name: "verifySession", line: 58 },
+		{ kind: "function", name: "revokeSession", line: 96 },
+		{ kind: "type", name: "Session", line: 8 },
+	],
+	risks: [
+		{ line: 63, text: "exec(`rm ${tokenPath}`)", why: "runs an external command; pass fixed arguments and check input" },
+	],
+	truncated: false,
+};
+
+const sampleReview = {
+	cwd: "/work/aurel-pi",
+	reviewedAt: "2026-12-20T20:42:00.000Z",
+	base: "HEAD",
+	files: ["src/auth/session.ts", "src/auth/session.test.ts"],
+	findings: [
+		{
+			severity: "blocker" as const,
+			kind: "secret" as const,
+			title: "hardcoded API key",
+			detail: "Move the key to an environment variable or secret store.",
+			file: "src/auth/session.ts",
+			line: 18,
+		},
+		{
+			severity: "warning" as const,
+			kind: "bug" as const,
+			title: "empty catch hides errors",
+			detail: "Handle the error or record why it is safe to ignore.",
+			file: "src/auth/session.ts",
+			line: 44,
+		},
+	],
+	blocked: true,
+	summary: "2 findings (1 blocker, 1 warning) across 2 files. Commit is blocked until the blocker is fixed.",
+	diff: "",
 };
 
 const sampleRace = {
@@ -598,6 +667,27 @@ const scenarios: Scenario[] = [
 		name: "notes",
 		build: () => ({
 			document: [new AurelUserMessage("/notes"), new AurelNotesCard(sampleNotes.path, sampleNotes.notes)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "brain",
+		build: () => ({
+			document: [new AurelUserMessage("/brain"), new AurelBrainCard({ brain: sampleBrain })],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "explain",
+		build: () => ({
+			document: [new AurelUserMessage("/explain src/auth/session.ts"), new AurelExplainCard(sampleExplanation)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "review",
+		build: () => ({
+			document: [new AurelUserMessage("/review"), new AurelReviewCard(sampleReview)],
 			prompt: makePrompt(),
 		}),
 	},

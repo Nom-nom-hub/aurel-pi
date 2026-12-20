@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+Paste an error, get a fix: when you paste a stack trace, failing test output, or a bug report, AUREL recognizes it and switches to fix mode. It finds the cause in the repo, writes a failing regression test first, fixes the bug, keeps the test, and commits the fix with the test. If it cannot fix the bug, it leaves the failing test and reports its path and why. Fix mode is added to the prompt only for that pasted error.
+
+Codebase brain: on first open in a repo, AUREL builds a small persistent map in `.aurel/brain.json` with languages, entry points, key files, and areas such as auth, routes, and data. `/brain` shows it, `/brain refresh` rebuilds it, and `/brain where is auth handled` answers from the map and checks that the named files exist. After each file change the map is updated without a full rescan, and the brain card uses the ember look.
+
+Explain any file: `/explain <file or area>` and plain asks give a short plain-word map of what it does, its main parts, and risky spots. It is short by default; add `--full` for more. Areas are resolved through the codebase map. The explain card uses the ember look. `/explain` is listed in the built-in guidance.
+
+Review mode: before every commit, and on `/review`, a second pass reads the changed diff and attacks it for real secrets, injection, merge conflict markers, and risky edge cases. Only real blockers block a commit, in both agent commits and goal steps; warnings are shown but never block. Blocked commits say what was found with file and line. Review runs from built-in guidance without being asked, and the review card uses the ember look.
+
+Docs that keep up: after a behavior change, AUREL updates README, CHANGELOG, and relevant docs in plain words. The `docsEagerness` setting (`off`, `minimal`, `normal`, `eager`; default `normal`) controls how eager it is and is available in `/settings` and `.aurel/settings.json`.
+
+Static-site UI fix (from Teck's bug report): the built-in guidance now has a static-site UI playbook: themes use CSS variables only with no hardcoded colors, the chosen theme is saved in `localStorage` and defaults to `prefers-color-scheme`, and it applies to every section. The hamburger menu is accessible with `aria-label` and `aria-expanded`, visible links, a real background, and proper layering. A real browser check runs before a static-site UI task may be called done: `aurel ui-check` serves the page, opens it at phone width, clicks the menu and checks links are visible, and clicks the theme toggle and checks colors changed across sections. Interactive replies on static-site UI changes run the check automatically and the proof shows it. If no headless browser is available, the proof names exactly which checks were skipped.
+
 ## 0.4.0
 
 Teach by watching: `/learn [name]` or saying "remember how I fixed that" turns the last agent changes, or words you give (`/learn name: steps`), into a named skill in `~/.aurel/self/skills`. The skill file has `When to use`, `Exact steps` with the real diff, and proof when one was recorded. Secrets are scrubbed. A fresh store loads it, `/self` lists it, the prompt lists its title and slug so later matching turns read it with `self_read_skill`, and a new skill card shows the full text with `/self edit <name>` to edit it in place.

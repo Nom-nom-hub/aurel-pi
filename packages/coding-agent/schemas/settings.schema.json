@@ -319,6 +319,28 @@
       "description": "Ask before destructive actions such as deletes, force pushes, hard resets, package installs and broad overwrites. A trusted project can relax this in .aurel/settings.json.",
       "default": true
     },
+    "docsEagerness": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "off"
+        },
+        {
+          "type": "string",
+          "const": "minimal"
+        },
+        {
+          "type": "string",
+          "const": "normal"
+        },
+        {
+          "type": "string",
+          "const": "eager"
+        }
+      ],
+      "description": "How eagerly AUREL updates README, CHANGELOG, and docs when behavior changes: \"off\" never, \"minimal\" one CHANGELOG line, \"normal\" README/CHANGELOG/relevant docs on behavior changes, \"eager\" docs and doc comments after every change.",
+      "default": "normal"
+    },
     "enableAnalytics": {
       "type": "boolean",
       "description": "Opt in to analytics data sharing.",

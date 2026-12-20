@@ -364,6 +364,13 @@ export const SettingsSchema = Type.Object(
 				default: SETTINGS_DEFAULTS.safeMode,
 			}),
 		),
+		docsEagerness: Type.Optional(
+			Type.Union([Type.Literal("off"), Type.Literal("minimal"), Type.Literal("normal"), Type.Literal("eager")], {
+				description:
+					'How eagerly AUREL updates README, CHANGELOG, and docs when behavior changes: "off" never, "minimal" one CHANGELOG line, "normal" README/CHANGELOG/relevant docs on behavior changes, "eager" docs and doc comments after every change.',
+				default: SETTINGS_DEFAULTS.docsEagerness,
+			}),
+		),
 		enableAnalytics: Type.Optional(
 			Type.Boolean({
 				description: "Opt in to analytics data sharing.",

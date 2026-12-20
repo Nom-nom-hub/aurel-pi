@@ -1,0 +1,50 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                                                                                                    ctx 12% ◇
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌ you  ────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         ▌
+                                         ▌ /explain src/auth/session.ts
+                                         ▌
+                                         ▌ ─ explain ─────────────────────────────────────────────────────────────────────────────────────────── TypeScript · 184 lines ─
+                                         ▌  src/auth/session.ts
+                                         ▌
+                                         ▌  What it does: Creates, reads, and expires login sessions for signed-in users.
+                                         ▌
+                                         ▌  Main parts:
+                                         ▌  - function `createSession` (line 24)
+                                         ▌  - function `verifySession` (line 58)
+                                         ▌  - function `revokeSession` (line 96)
+                                         ▌  - type `Session` (line 8)
+                                         ▌
+                                         ▌  Risky spots:
+                                         ▌  - line 63: runs an external command; pass fixed arguments and check input — `exec(`rm ${tokenPath}`)`
+                                         ▌
+                                         ▌  short view · /explain --full <target> for more
+                                         ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                                         │                                                                                                          │
+                                         │ › ask aurel to read, change, or explain your code                                                        │
+                                         │                                                                                                          │
+                                         └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

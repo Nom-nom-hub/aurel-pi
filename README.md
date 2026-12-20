@@ -63,8 +63,52 @@ node packages/coding-agent/dist/bundle/cli.js
 - `/notes` reviews, adds, edits and deletes project preferences learned when you change AUREL's work.
 - `/race <task>` runs the task twice in isolated copies; the proof-passing attempt wins, or the smaller diff if both pass.
 - `/rewind list` shows steps and proofs; `/rewind last [n]` or `/rewind <step>` undoes files and commits after confirmation, keeping a backup ref.
+- `/brain` shows the project map, `/brain refresh` rebuilds it, and `/brain where is auth handled` answers from it.
+- `/explain <file or area>` gives a short plain-word map of what it does, main parts, and risky spots.
+- `/review` runs the pre-commit review pass over the diff; real findings block a commit.
+- `aurel ui-check` serves a static site and checks the mobile menu and theme toggle in a real browser.
 
 See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
+
+## paste an error, get a fix
+
+paste a stack trace, a failing test output, or a bug report into AUREL. it recognizes the error, finds the cause in the repo, writes a failing regression test first, fixes the bug, keeps the test, and commits the fix with the test. if it cannot fix it, it leaves the failing test and tells you where it is and why.
+
+## codebase brain
+
+on first open in a repo, AUREL builds a small map in `.aurel/brain.json`: languages, entry points, key files, and areas like auth, routes, and data. it stays current after changes. ask a question from the map, with a quick disk check:
+
+```text
+/brain
+/brain refresh
+/brain where is auth handled
+```
+
+![codebase brain card](docs/screenshots/brain.svg)
+
+## explain any file
+
+`/explain src/auth/session.ts` or a plain ask gives a short map in plain words: what it does, its main parts, and risky spots. short by default; `--full` adds more. areas such as `auth` also work through the brain.
+
+![explain card](docs/screenshots/explain.svg)
+
+## review before commit
+
+before every commit, and on `/review`, AUREL reads its own diff for secrets, injection, conflict markers, and risky edge cases. only a real finding blocks the commit, and the card shows file and line. warnings never block. the built-in review skill runs without being asked.
+
+![review card](docs/screenshots/review.svg)
+
+## docs that keep up
+
+after a behavior change, AUREL updates README, CHANGELOG and relevant docs in plain words. `/settings` and the `docsEagerness` setting control how eager it is: `off`, `minimal`, `normal` (default), or `eager`.
+
+## static-site UI check
+
+for simple HTML/CSS sites, the built-in playbook says themes use CSS variables only with no hardcoded colors, the theme is saved in `localStorage` and defaults to `prefers-color-scheme`, and the hamburger menu is accessible with visible links, a real background, and proper layering. before a static-site UI task is called done, `aurel ui-check` serves the page, opens it at phone width, clicks the menu to confirm links are visible, and clicks the theme toggle to confirm colors changed across sections. if no headless Chromium/Chrome/Edge browser is available, the proof names which checks were skipped.
+
+```sh
+aurel ui-check
+```
 
 ## overnight builder
 

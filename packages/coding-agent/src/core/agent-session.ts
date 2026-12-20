@@ -58,11 +58,17 @@ import {
 	streamSimple,
 } from "@earendil-works/pi-ai/compat";
 import { Type } from "typebox";
+import { splitShellSegments } from "../aurel/approval.ts";
+import { BrainStore, renderBrainPromptSection } from "../aurel/brain.ts";
+import { renderDocsPromptSection } from "../aurel/docs.ts";
+import { detectErrorReport, type ErrorReport, renderErrorFixSection } from "../aurel/error-fix.ts";
 import { NotesStore } from "../aurel/notes.ts";
 import { isVerifyCommand, recordProofCommand, recordProofFile } from "../aurel/proof.ts";
 import { splitReasoningFromText } from "../aurel/reasoning.ts";
+import { isGitCommitCommand, reviewBlockMessage, runReview } from "../aurel/review.ts";
 import { firstChangedLine, RewindStore } from "../aurel/rewind.ts";
 import { SelfError, SelfStore, type SelfTool, type SelfToolRuntime } from "../aurel/self.ts";
+import { isStaticSite, STATIC_SITE_UI_PLAYBOOK } from "../aurel/static-site.ts";
 import { getAgentDir } from "../config.ts";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
@@ -510,6 +516,9 @@ export class AgentSession {
 	private _selfStore: SelfStore;
 	private _rewindStore: RewindStore;
 	private _notesStore: NotesStore;
+	private _brainStore: BrainStore;
+	private _errorReport: ErrorReport | undefined;
+	private _recentChangedFiles = new Set<string>();
 	private _rewindBefore = new Map<string, { path: string; before: string | null }>();
 	private _baseToolDefinitions: Map<string, ToolDefinition> = new Map();
 	private _cwd: string;
@@ -579,6 +588,12 @@ export class AgentSession {
 		this._selfStore = new SelfStore(agentDir, this._cwd);
 		this._rewindStore = new RewindStore(this._cwd);
 		this._notesStore = new NotesStore(this._cwd);
+		this._brainStore = new BrainStore(this._cwd);
+		try {
+			this._brainStore.ensure();
+		} catch {
+			// The project map must never block session startup.
+		}
 		this._baseCustomTools = config.customTools ?? [];
 		const initial = config.initialActiveToolNames;
 		const hasDefaultInitial =
@@ -646,6 +661,27 @@ export class AgentSession {
 	/** Project notes learned from user edits (`<cwd>/.aurel/notes.md`). */
 	get notesStore(): NotesStore {
 		return this._notesStore;
+	}
+
+	/** Persistent project map (`<cwd>/.aurel/brain.json`). */
+	get brainStore(): BrainStore {
+		return this._brainStore;
+	}
+
+	/** Error report active for the current prompt, if the user pasted one. */
+	get errorReport(): ErrorReport | undefined {
+		return this._errorReport;
+	}
+
+	/** Files the agent changed this run (for docs prompts and UI checks). */
+	get recentChangedFiles(): string[] {
+		return [...this._recentChangedFiles];
+	}
+
+	/** Reset per-run tracking at the start of a new run. */
+	setErrorReport(report: ErrorReport | undefined): void {
+		this._errorReport = report;
+		this._rebuildSystemPrompt(this.getActiveToolNames());
 	}
 
 	/** Compare user edits after the last turn and record preferences before the next turn. */
@@ -1078,6 +1114,22 @@ export class AgentSession {
 				this._rewindBefore.set(toolCall.id, { path: target, before });
 			}
 		}
+		if (toolCall.name === "bash" && args && typeof args === "object") {
+			const rawCommand = (args as Record<string, unknown>).command;
+			if (typeof rawCommand === "string" && isGitCommitCommand(rawCommand, splitShellSegments)) {
+				try {
+					const review = await runReview({ cwd: this.sessionManager.getCwd() });
+					if (review.blocked) {
+						return {
+							block: true,
+							reason: `${reviewBlockMessage(review)} Fix the blocker and run /review, then commit again.`,
+						};
+					}
+				} catch {
+					// Review must not break git commits in folders without a diff.
+				}
+			}
+		}
 		if (this._toolApprovalHandler) {
 			const approval = await this._toolApprovalHandler(context, signal);
 			if (approval?.block) return approval;
@@ -1144,6 +1196,17 @@ export class AgentSession {
 							step.displayPath,
 							firstChangedLine(pending.before, after),
 						);
+						this._recentChangedFiles.add(step.displayPath);
+						try {
+							this._brainStore.updateAfterChange([step.displayPath]);
+						} catch {
+							// The map refresh must not break the tool result.
+						}
+						try {
+							this._rebuildSystemPrompt(this.getActiveToolNames());
+						} catch {
+							// Prompt refresh must not break the tool result.
+						}
 					}
 				} catch {
 					// Bookkeeping must never break the tool result.
@@ -2300,7 +2363,39 @@ export class AgentSession {
 		const loadedSkills = this._resourceLoader.getSkills().skills;
 		const loadedContextFiles = this._resourceLoader.getAgentsFiles().agentsFiles;
 
-		const selfPrompt = [this._selfStore.renderPromptSection(), this._notesStore.renderPromptSection()]
+		let brainSection = "";
+		try {
+			brainSection = renderBrainPromptSection(this._brainStore.ensure());
+		} catch {
+			brainSection = "";
+		}
+		let docsSection = "";
+		try {
+			const eagerness = this.settingsManager.getDocsEagerness();
+			if (this._recentChangedFiles.size > 0 || eagerness === "eager") {
+				docsSection = renderDocsPromptSection({
+					cwd: this._cwd,
+					changedFiles: [...this._recentChangedFiles],
+					eagerness,
+				});
+			}
+		} catch {
+			docsSection = "";
+		}
+		let staticSiteSection = "";
+		try {
+			if (isStaticSite(this._cwd)) staticSiteSection = STATIC_SITE_UI_PLAYBOOK;
+		} catch {
+			staticSiteSection = "";
+		}
+		const selfPrompt = [
+			this._selfStore.renderPromptSection(),
+			this._notesStore.renderPromptSection(),
+			brainSection,
+			staticSiteSection,
+			this._errorReport ? renderErrorFixSection(this._errorReport) : "",
+			docsSection,
+		]
 			.filter(Boolean)
 			.join("\n\n");
 		this._baseSystemPromptOptions = normalizeBuildSystemPromptOptions({
@@ -2675,6 +2770,17 @@ export class AgentSession {
 	 */
 	async prompt(text: string, options?: PromptOptions): Promise<void> {
 		this._recordUserEditNotes();
+		try {
+			const previousError = this._errorReport ? `${this._errorReport.kind}:${this._errorReport.summary}` : "";
+			const hadRecentChanges = this._recentChangedFiles.size > 0;
+			const report = detectErrorReport(text);
+			this._errorReport = report.detected ? report : undefined;
+			this._recentChangedFiles = new Set();
+			const nextError = this._errorReport ? `${this._errorReport.kind}:${this._errorReport.summary}` : "";
+			if (hadRecentChanges || previousError !== nextError) this._rebuildSystemPrompt(this.getActiveToolNames());
+		} catch {
+			// Error detection and prompt refresh must never block a prompt.
+		}
 		if (this._isEmittingAgentSettled) {
 			this._deferredSettledActions.push(async () => await this.prompt(text, options));
 			return;

@@ -351,7 +351,8 @@ ${chalk.bold("Commands:")}
   ${APP_NAME} verify                    Run the verifier for the current scope
   ${APP_NAME} race "<task>"            Run a task with two models and pick a winner
   ${APP_NAME} build "<goal>"           Work a goal in small steps with checks and a morning report
-  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp/init/doctor/run/verify/race/build
+  ${APP_NAME} ui-check                  Check a static site at phone width in a real browser
+  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp/init/doctor/run/verify/race/build/ui-check
 
 ${chalk.bold("Options:")}
   --provider <name>              Provider to search for --model (requires --model)

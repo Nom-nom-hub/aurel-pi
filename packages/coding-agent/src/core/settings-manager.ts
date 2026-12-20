@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname, join } from "path";
 import lockfile from "proper-lockfile";
+import type { DocsEagerness } from "../aurel/docs.ts";
 import { CONFIG_DIR_NAME, getAgentDir } from "../config.ts";
 import { normalizePath, resolvePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
@@ -1131,6 +1132,20 @@ export class SettingsManager {
 	setMaxCost(value: number): void {
 		this.globalSettings.maxCost = Number.isFinite(value) && value > 0 ? value : 0;
 		this.markModified("maxCost");
+		this.save();
+	}
+
+	getDocsEagerness(): DocsEagerness {
+		const value = this.settings.docsEagerness;
+		return value === "off" || value === "minimal" || value === "eager" || value === "normal"
+			? value
+			: SETTINGS_DEFAULTS.docsEagerness;
+	}
+
+	setDocsEagerness(value: DocsEagerness): void {
+		this.globalSettings.docsEagerness =
+			value === "off" || value === "minimal" || value === "eager" || value === "normal" ? value : "normal";
+		this.markModified("docsEagerness");
 		this.save();
 	}
 

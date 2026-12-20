@@ -66,13 +66,16 @@ import {
 	formatApprovalNotDone,
 	getToolApprovalRequest,
 } from "../../aurel/approval.ts";
+import { askBrain, BrainStore } from "../../aurel/brain.ts";
 import { type BrakeKind, RunBrakes } from "../../aurel/brakes.ts";
+import { detectErrorReport } from "../../aurel/error-fix.ts";
 import {
 	evidenceToVerdict,
 	readVerificationEvidence,
 	writeStoredScope,
 	writeVerificationEvidence,
 } from "../../aurel/evidence.ts";
+import { explainTarget } from "../../aurel/explain.ts";
 import type { GoalReport } from "../../aurel/goal.ts";
 import { isRememberPhrase, learnSkill } from "../../aurel/learn.ts";
 import { NotesStore } from "../../aurel/notes.ts";
@@ -87,6 +90,7 @@ import {
 } from "../../aurel/proof.ts";
 import { parseRaceArgs, RaceError, type RaceRunResult, RaceUnavailableError, runRace } from "../../aurel/race.ts";
 import { createHeadlessRaceRunner, resolveRaceModels } from "../../aurel/race-runner.ts";
+import { runReview } from "../../aurel/review.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import {
 	findSetupProvider,
@@ -94,6 +98,12 @@ import {
 	type SetupProviderOption,
 	testSetupConnection,
 } from "../../aurel/setup.ts";
+import {
+	formatStaticSiteCheck,
+	isStaticSite,
+	runAndRecordStaticSiteCheck,
+	uiFilesChanged,
+} from "../../aurel/static-site.ts";
 import { computeTreeState } from "../../aurel/tree-state.ts";
 import {
 	areUpdateChecksDisabledByEnv,
@@ -221,6 +231,7 @@ import { loadAllHighlightLanguages } from "../../utils/syntax-highlight.ts";
 import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
+import { AurelBrainCard, AurelExplainCard, AurelReviewCard } from "./aurel/batch3-cards.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
 import { AurelGoalCard } from "./aurel/goal-card.ts";
 import { AurelHelpCard } from "./aurel/help-card.ts";
@@ -750,7 +761,7 @@ export class InteractiveMode {
 
 	// Proof gate, brakes and goal builder state for the current run
 	private proofTurn:
-		| { verifyRuns: VerifyRun[]; changedFiles: Set<string>; argsByCall: Map<string, unknown> }
+		| { verifyRuns: VerifyRun[]; changedFiles: Set<string>; argsByCall: Map<string, unknown>; uiCheckRan?: boolean }
 		| undefined;
 	private pendingProofCheck: { text: string; changedFiles: string[] } | undefined;
 	private activeBrakes: RunBrakes | undefined;
@@ -3601,6 +3612,14 @@ export class InteractiveMode {
 			text = text.trim();
 			if (!text) return;
 
+			try {
+				const report = detectErrorReport(text);
+				if (report.detected)
+					this.addWorkflowNotice(`fix mode · ${report.kind ?? "error"} · failing test first, then fix`);
+			} catch {
+				// Error detection must never block a prompt.
+			}
+
 			if (isRememberPhrase(text)) {
 				this.editor.setText("");
 				const colon = text.indexOf(":");
@@ -3757,6 +3776,21 @@ export class InteractiveMode {
 			if (text === "/notes" || text.startsWith("/notes ")) {
 				this.editor.setText("");
 				await this.handleNotesCommand(text);
+				return;
+			}
+			if (text === "/brain" || text.startsWith("/brain ")) {
+				this.editor.setText("");
+				this.handleBrainCommand(text);
+				return;
+			}
+			if (text === "/explain" || text.startsWith("/explain ")) {
+				this.editor.setText("");
+				this.handleExplainCommand(text);
+				return;
+			}
+			if (text === "/review" || text.startsWith("/review ")) {
+				this.editor.setText("");
+				await this.handleReviewCommand();
 				return;
 			}
 			if (text === "/rewind" || text.startsWith("/rewind ")) {
@@ -4226,7 +4260,7 @@ export class InteractiveMode {
 				this.flushPendingBashComponents();
 				await this.onAgentSettledWorkflow();
 				if (!this.goalRunning) {
-					this.flushReplyProof?.();
+					void this.flushReplyProof?.();
 					this.flushBrakeNotice?.();
 				}
 				this.ui.requestRender();
@@ -5627,7 +5661,12 @@ export class InteractiveMode {
 		this.ui.requestRender();
 	}
 
-	private ensureProofTurn(): { verifyRuns: VerifyRun[]; changedFiles: Set<string>; argsByCall: Map<string, unknown> } {
+	private ensureProofTurn(): {
+		verifyRuns: VerifyRun[];
+		changedFiles: Set<string>;
+		argsByCall: Map<string, unknown>;
+		uiCheckRan?: boolean;
+	} {
 		this.proofTurn ??= { verifyRuns: [], changedFiles: new Set(), argsByCall: new Map() };
 		return this.proofTurn;
 	}
@@ -5688,6 +5727,7 @@ export class InteractiveMode {
 		const record = args && typeof args === "object" ? (args as Record<string, unknown>) : undefined;
 		if (toolName === "bash" || toolName === "powershell" || toolName === "shell") {
 			const command = typeof record?.command === "string" ? record.command : undefined;
+			if (command && /(?:^|[\s/])ui-check\b/.test(command)) turn.uiCheckRan = true;
 			if (command && isVerifyCommand(command)) {
 				turn.verifyRuns.push({
 					command: command.trim(),
@@ -5716,19 +5756,101 @@ export class InteractiveMode {
 		this.pendingProofCheck = { text, changedFiles: [...turn.changedFiles] };
 	}
 
-	private flushReplyProof(): void {
+	private async flushReplyProof(): Promise<void> {
 		const pending = this.pendingProofCheck;
 		this.pendingProofCheck = undefined;
 		if (!pending || this.verificationInFlight) return;
 		const turn = this.ensureProofTurn();
+		const changedFiles = [...new Set([...pending.changedFiles, ...turn.changedFiles])];
+		const cwd = this.sessionManager.getCwd();
+		let staticSiteUiChanged = false;
+		try {
+			staticSiteUiChanged = uiFilesChanged(changedFiles) && isStaticSite(cwd);
+			if (staticSiteUiChanged && !turn.uiCheckRan) {
+				turn.uiCheckRan = true;
+				const check = await runAndRecordStaticSiteCheck({ cwd });
+				for (const line of formatStaticSiteCheck(check)) this.addWorkflowNotice(line);
+				if (check.status === "passed") {
+					turn.verifyRuns.push({
+						command: "aurel ui-check",
+						passed: true,
+						exitCode: 0,
+						output: check.notes.join("\n"),
+					});
+				}
+			}
+		} catch {
+			// The UI check must never break the turn.
+		}
+		const uiCheck = readProof(cwd)?.uiCheck;
 		const result = evaluateReplyProof({
 			replyText: pending.text,
 			verifyRuns: turn.verifyRuns,
-			changedFiles: [...new Set([...pending.changedFiles, ...turn.changedFiles])],
+			changedFiles,
+			...(staticSiteUiChanged ? { staticSiteUiChanged: true } : {}),
+			...(uiCheck ? { uiCheck } : {}),
 		});
 		if (!result.checked) return;
 		if (result.marker) this.addWorkflowNotice(result.marker);
 		else if (result.proofBlock) this.addWorkflowNotice(result.proofBlock);
+	}
+
+	private handleBrainCommand(text: string): void {
+		const cwd = this.sessionManager.getCwd();
+		const rest = text.slice("/brain".length).trim();
+		try {
+			const store = new BrainStore(cwd);
+			this.chatContainer.addChild(new Spacer(1));
+			if (!rest) {
+				this.chatContainer.addChild(new AurelBrainCard({ brain: store.ensure() }));
+			} else if (rest === "refresh" || rest === "rebuild" || rest === "build") {
+				const brain = store.refresh();
+				this.chatContainer.addChild(new AurelBrainCard({ brain }));
+				this.addWorkflowNotice(`brain refreshed · ${brain.filesIndexed} files · ${brain.areas.length} areas`);
+			} else {
+				const question = rest
+					.replace(/^where\s+/i, "")
+					.replace(/^is\s+/i, "")
+					.replace(/^does\s+/i, "")
+					.replace(/\?+$/, "")
+					.trim();
+				const answer = askBrain(store.ensure(), question || rest);
+				this.chatContainer.addChild(new AurelBrainCard({ answer }));
+			}
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private handleExplainCommand(text: string): void {
+		const raw = text.slice("/explain".length).trim();
+		const full = /(?:^|\s)--full\b/.test(raw);
+		const target = raw.replace(/(?:^|\s)--full\b/g, "").trim();
+		if (!target) {
+			this.showWarning("usage: /explain <file or area> (add --full for more detail)");
+			return;
+		}
+		try {
+			const explanation = explainTarget(this.sessionManager.getCwd(), target, { full });
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelExplainCard(explanation));
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleReviewCommand(): Promise<void> {
+		try {
+			const result = await runReview({ cwd: this.sessionManager.getCwd() });
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelReviewCard(result));
+			if (result.blocked) this.addWorkflowNotice("review blocked · fix the blocker before commit");
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
 	}
 
 	private async handleGoalCommand(text: string): Promise<void> {
@@ -7034,6 +7156,7 @@ export class InteractiveMode {
 					maxTokens: this.settingsManager.getMaxTokens(),
 					maxCost: this.settingsManager.getMaxCost(),
 					safeMode: this.settingsManager.getSafeMode(),
+					docsEagerness: this.settingsManager.getDocsEagerness(),
 					tuiMode: this.ui.mode,
 					fullscreenExitOutput: this.settingsManager.getFullscreenExitOutput(),
 					fullscreenScrollbar: this.settingsManager.getFullscreenScrollbar(),
@@ -7215,6 +7338,11 @@ export class InteractiveMode {
 					onSafeModeChange: (enabled) => {
 						this.settingsManager.setSafeMode(enabled);
 						this.showStatus(`Safe mode: ${enabled ? "on" : "off"}`);
+					},
+					onDocsEagernessChange: (value) => {
+						this.settingsManager.setDocsEagerness(value);
+						this.session.refreshSelfExtensions();
+						this.showStatus(`Docs updates: ${value}`);
 					},
 					onTuiModeChange: (mode) => {
 						if (!this.switchTuiMode(mode)) {

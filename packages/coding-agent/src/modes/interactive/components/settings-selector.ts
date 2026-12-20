@@ -101,6 +101,7 @@ export interface SettingsConfig {
 	maxTokens: number;
 	maxCost: number;
 	safeMode: boolean;
+	docsEagerness: "off" | "minimal" | "normal" | "eager";
 	tuiMode: TuiMode;
 	fullscreenExitOutput: FullscreenExitOutput;
 	fullscreenScrollbar: ScrollViewScrollbar;
@@ -147,6 +148,7 @@ export interface SettingsCallbacks {
 	onMaxTokensChange: (tokens: number) => void;
 	onMaxCostChange: (cost: number) => void;
 	onSafeModeChange: (enabled: boolean) => void;
+	onDocsEagernessChange: (value: "off" | "minimal" | "normal" | "eager") => void;
 	onTuiModeChange: (mode: TuiMode) => void;
 	onFullscreenExitOutputChange: (output: FullscreenExitOutput) => void;
 	onFullscreenScrollbarChange: (mode: ScrollViewScrollbar) => void;
@@ -984,6 +986,14 @@ export class SettingsSelectorComponent extends Container {
 				currentValue: config.safeMode ? "true" : "false",
 				values: ["true", "false"],
 			},
+			{
+				id: "docs-eagerness",
+				label: "Docs updates",
+				description:
+					"How eagerly README, CHANGELOG and docs update when behavior changes: off, minimal, normal, or eager",
+				currentValue: config.docsEagerness,
+				values: ["off", "minimal", "normal", "eager"],
+			},
 		);
 
 		// Add borders
@@ -1100,6 +1110,13 @@ export class SettingsSelectorComponent extends Container {
 						break;
 					case "safe-mode":
 						callbacks.onSafeModeChange(newValue === "true");
+						break;
+					case "docs-eagerness":
+						callbacks.onDocsEagernessChange(
+							newValue === "off" || newValue === "minimal" || newValue === "eager" || newValue === "normal"
+								? newValue
+								: "normal",
+						);
 						break;
 					case "tui-mode":
 						callbacks.onTuiModeChange(newValue as TuiMode);

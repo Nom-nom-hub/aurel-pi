@@ -36,6 +36,8 @@ export const SETTINGS_DEFAULTS = {
 	maxCost: 0,
 	// Ask before destructive actions. A trusted project can relax this in .aurel/settings.json.
 	safeMode: true,
+	// How eagerly AUREL updates README, CHANGELOG, and docs when behavior changes.
+	docsEagerness: "normal",
 	enableAnalytics: false,
 	enableSkillCommands: true,
 	terminal: {

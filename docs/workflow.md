@@ -30,6 +30,10 @@ give `FAILED`. Missing or malformed rows never count as a pass.
   `/scope edit` changes a saved scope.
 - `/plan` maps ordered steps to the criteria they advance. `/plan edit` changes the saved plan.
 - `/verify` runs the independent verifier and shows the verify card.
+- `/brain` shows, refreshes, or answers questions from the persistent project map.
+- `/explain <file or area>` gives a short plain-word map: what it does, main parts, risky spots.
+- `/review` runs the second pass over the diff before a commit; real blockers block.
+- `aurel ui-check` checks a static site's mobile menu and theme toggle in a real browser.
 
 ## When to run `/verify`
 
@@ -103,6 +107,55 @@ failures. The card lists changes, verify result, winner and reason.
 `/rewind <step>` shows what it will undo and restores files and commits together to a known good
 point. Safe mode asks before restoring. A backup ref is kept under `refs/aurel/rewind-backup/` in
 git (or a backup folder outside git), and file writes are rolled back if a restore fails.
+
+## Paste an error, get a fix
+
+When the user pastes a stack trace, failing test output, or a bug report, AUREL recognizes it and
+adds fix-mode guidance to the prompt for that turn. It finds the cause, writes a failing regression
+test first, fixes the bug, keeps the test, and commits the fix with the test. If the fix cannot be
+made, it leaves the failing test in place and reports its path, the failing output, and why.
+
+## Codebase brain
+
+On first open in a repo, AUREL scans the project and saves a small map to `.aurel/brain.json`:
+languages, entry points, key files, and areas such as auth, routes, and data. `/brain` shows the
+map, `/brain refresh` rebuilds it, and `/brain where is auth handled` answers from the map plus a
+quick check that each named file still exists. Write and edit changes update the map without a full
+rescan.
+
+## Explain any file
+
+`/explain <file or area>` and plain asks give a short map in plain words: what it does, main parts
+with line numbers, and risky spots. It is short by default; `/explain --full <target>` adds more.
+Named areas such as `auth` resolve through the codebase brain.
+
+## Review before commit
+
+Before every commit, and on `/review`, AUREL reads its changed diff a second time and attacks it for
+real secrets, injection, merge conflict markers, and risky edge cases. Only a real blocker finding
+blocks a commit (agent `git commit` calls and goal steps both check); warnings are shown but never
+block. The built-in review skill makes this happen without being asked.
+
+## Docs that keep up
+
+After a behavior change, AUREL updates README, CHANGELOG and relevant docs in plain words. The
+`docsEagerness` setting controls it: `off`, `minimal` (one CHANGELOG line), `normal` (default:
+README, CHANGELOG and relevant docs when behavior changes), or `eager` (after every change). It is
+in `/settings` and `.aurel/settings.json`.
+
+## Static-site UI check
+
+The built-in static-site UI playbook says themes use CSS variables only with no hardcoded colors,
+the chosen theme is saved in `localStorage` and defaults to `prefers-color-scheme`, and the theme
+applies to every section. The hamburger menu is a real button with `aria-label`, `aria-expanded`,
+visible links, a real background, and proper layering.
+
+`aurel ui-check` serves the page, opens it at phone width (390x844), clicks the menu and confirms
+links are visible, then clicks the theme toggle and confirms colors changed across sections. An
+interactive reply that changed static-site UI files runs this check automatically before the reply
+can count as done. Without a headless Chromium/Chrome/Edge browser, the check is recorded as skipped
+and the proof names the skipped checks (`mobile menu`, `theme toggle`). Set `AUREL_BROWSER_PATH` or
+`--browser <path>` to choose a browser.
 
 ## Cards
 

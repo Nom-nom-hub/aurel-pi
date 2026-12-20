@@ -13,5 +13,6 @@ node dist/bundle/cli.js
 - Config, data and sessions: `~/.aurel`
 - Themes: `ember` (default), `graphite`, `parchment`
 - Docs and snapshots: [repository README](https://github.com/Nom-nom-hub/aurel-pi)
+- 0.5.0: paste an error for a regression-test-first fix, `/brain` project map, `/explain <file or area>`, `/review` before commit, `docsEagerness` setting, and `aurel ui-check` for real browser checks of static-site menus and themes
 
 MIT. See `LICENSE` and `NOTICE` for license and attribution.

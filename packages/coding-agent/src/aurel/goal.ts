@@ -18,6 +18,7 @@ import {
 import { AUREL_DIR, ensureAurelIgnored } from "./evidence.ts";
 import { completeText, stripCodeFence } from "./headless.ts";
 import { recordProofCommand } from "./proof.ts";
+import { reviewBlockMessage, runReview } from "./review.ts";
 import { RewindStore } from "./rewind.ts";
 
 const execFileAsync = promisify(execFile);
@@ -307,6 +308,10 @@ export async function commitGoalStep(message: string, cwd: string): Promise<Goal
 	}
 	const add = await git(cwd, ["add", "-A"]);
 	if (!add.ok) return { ok: false, message: `git add failed: ${add.output || "unknown error"}` };
+	const review = await runReview({ cwd });
+	if (review.blocked) {
+		return { ok: false, message: `${reviewBlockMessage(review)} Fix the blocker, then run /goal continue.` };
+	}
 	const staged = await git(cwd, ["diff", "--cached", "--name-only"]);
 	if (!staged.ok) return { ok: false, message: `git diff failed: ${staged.output || "unknown error"}` };
 	if (!staged.output.trim()) return { ok: true, skipped: true, message: "no file changes to commit" };

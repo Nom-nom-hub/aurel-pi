@@ -1,13 +1,26 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Container, getCapabilities, setCapabilities, setKeybindings, TuiAltScreen, TuiMainScreen, visibleWidth } from "@earendil-works/pi-tui";
+import {
+	Container,
+	getCapabilities,
+	setCapabilities,
+	setKeybindings,
+	TuiAltScreen,
+	TuiMainScreen,
+	visibleWidth,
+} from "@earendil-works/pi-tui";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { defaultEditorTheme } from "../../tui/test/test-themes.ts";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, formatLastCheckLine } from "../src/aurel/session-return.ts";
 import { computeTreeState } from "../src/aurel/tree-state.ts";
-import { AUREL_ENTRY_TYPES, type TaskScope, VerificationWorkflow, type VerificationVerdict } from "../src/aurel/workflow.ts";
+import {
+	AUREL_ENTRY_TYPES,
+	type TaskScope,
+	type VerificationVerdict,
+	VerificationWorkflow,
+} from "../src/aurel/workflow.ts";
 import { KeybindingsManager } from "../src/core/keybindings.ts";
 import { SessionManager } from "../src/core/session-manager.ts";
 import {
@@ -96,7 +109,15 @@ afterEach(() => {
 
 describe("stage 8 keyboard behavior", () => {
 	it("escape clears a typed line and keeps the line empty on a second press", () => {
-		const editor = { text: "draft prompt", getText() { return this.text; }, setText(value: string) { this.text = value; } };
+		const editor = {
+			text: "draft prompt",
+			getText() {
+				return this.text;
+			},
+			setText(value: string) {
+				this.text = value;
+			},
+		};
 		const handlers = new Map<string, () => void>();
 		const defaultEditor: any = {
 			onAction: (action: string, handler: () => void) => handlers.set(action, handler),
@@ -377,7 +398,7 @@ describe("stage 8 help card design", () => {
 		const card = new AurelHelpCard();
 		for (const width of [80, 120, 190]) {
 			const lines = card.render(width);
-			expect(lines.length).toBeLessThanOrEqual(18);
+			expect(lines.length).toBeLessThanOrEqual(20);
 			for (const line of lines) expect(visibleWidth(line)).toBe(width);
 			const title = strip(lines[0] ?? "");
 			expect(title).toMatch(/^▌ ─ help /);
@@ -386,7 +407,20 @@ describe("stage 8 help card design", () => {
 			for (const heading of ["commands", "cli", "keys"]) {
 				expect(text).toContain(heading);
 			}
-			for (const command of ["/cd <folder>", "/scope", "/plan", "/verify", "/setup", "/model", "/resume", "/new", "/settings", "/init", "/help", "/quit"]) {
+			for (const command of [
+				"/cd <folder>",
+				"/scope",
+				"/plan",
+				"/verify",
+				"/setup",
+				"/model",
+				"/resume",
+				"/new",
+				"/settings",
+				"/init",
+				"/help",
+				"/quit",
+			]) {
 				expect(text).toContain(command);
 			}
 			for (const key of ["esc", "ctrl+c", "tab", "ctrl+o", "?"]) expect(text).toContain(key);
@@ -399,7 +433,9 @@ describe("stage 8 coming back", () => {
 	it("formats verified, stale, failed, and unverified welcome lines in plain words", () => {
 		const now = new Date("2026-12-20T21:00:00.000Z").getTime();
 		const verified: VerificationVerdict = { ...passVerdict, timestamp: "2026-12-20T19:00:00.000Z" };
-		expect(formatLastCheckLine(verified, "verified", now)).toBe("last check passed 2 hours ago. nothing changed since.");
+		expect(formatLastCheckLine(verified, "verified", now)).toBe(
+			"last check passed 2 hours ago. nothing changed since.",
+		);
 		expect(formatLastCheckLine(verified, "stale", now)).toBe("last check passed 2 hours ago. files changed since.");
 		expect(formatLastCheckLine(failVerdict, "unverified", now)).toBe("last check failed. 1 criterion is open.");
 		expect(formatLastCheckLine(undefined, "unverified", now)).toBe("no check yet. run /scope to start.");

@@ -42,6 +42,7 @@ import { runRaceCliCommand } from "./cli/race-command.ts";
 import { runHeadlessCliCommand } from "./cli/run-command.ts";
 import { selectSession } from "./cli/session-picker.ts";
 import { shouldRunFirstTimeSetup, showFirstTimeSetup, showStartupSelector } from "./cli/startup-ui.ts";
+import { runUiCheckCliCommand } from "./cli/ui-check-command.ts";
 import { runVerifyCliCommand } from "./cli/verify-command.ts";
 import { APP_NAME, ENV_SESSION_DIR, expandTildePath, getAgentDir, getPackageDir, VERSION } from "./config.ts";
 import { type CreateAgentSessionRuntimeFactory, createAgentSessionRuntime } from "./core/agent-session-runtime.ts";
@@ -719,6 +720,11 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 			agentDir: getAgentDir(),
 			offline: offlineMode,
 		});
+		return;
+	}
+
+	if (args[0] === "ui-check") {
+		process.exitCode = await runUiCheckCliCommand(args.slice(1), { cwd });
 		return;
 	}
 
