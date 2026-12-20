@@ -175,6 +175,7 @@ import {
 } from "../../aurel/approval.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
 import { computeTreeState } from "../../aurel/tree-state.ts";
+import { evidenceToVerdict, readVerificationEvidence, writeStoredScope, writeVerificationEvidence } from "../../aurel/evidence.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
@@ -4722,12 +4723,21 @@ export class InteractiveMode {
 	}
 
 	private restoreWorkflowState(): void {
+		const cwd = this.sessionManager.getCwd();
 		this.workflow.restoreFromEntries(this.sessionManager.getEntries() as SessionEntry[]);
+		const evidence = readVerificationEvidence(cwd);
+		const diskVerdict = evidence ? evidenceToVerdict(evidence) : undefined;
+		if (diskVerdict) {
+			const existing = this.workflow.lastVerdict;
+			const existingTime = existing?.timestamp ? new Date(existing.timestamp).getTime() : 0;
+			const diskTime = new Date(diskVerdict.timestamp ?? 0).getTime();
+			if (!existing || diskTime >= existingTime) this.workflow.adoptReturnedVerdict(diskVerdict, true);
+		}
 		if (!this.workflow.lastVerdict && this.previousProjectVerdict) {
 			this.workflow.adoptReturnedVerdict(this.previousProjectVerdict);
 		}
 		if (this.workflow.lastVerdict?.verdict === "VERIFIED") {
-			this.workflow.reconcileTreeState(computeTreeState(this.sessionManager.getCwd()));
+			this.workflow.reconcileTreeState(computeTreeState(cwd));
 		}
 		this.verificationRestored = true;
 		this.staleOfferShown = false;
@@ -4972,6 +4982,7 @@ export class InteractiveMode {
 		}
 		this.workflow.setScope(scope);
 		this.staleOfferShown = false;
+		writeStoredScope(this.sessionManager.getCwd(), scope);
 		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.scope, scope);
 		for (const warning of parsed.warnings) this.addWorkflowNotice(warning);
 	}
@@ -5060,6 +5071,7 @@ export class InteractiveMode {
 		if (!parsed.ok && parsed.verdict) {
 			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
 		}
+		writeVerificationEvidence(this.sessionManager.getCwd(), verdict, { scope });
 		this.workflow.applyVerdict(parsed.verdict ? { ...parsed, verdict } : { ...parsed, verdict, ok: false });
 		this.staleOfferShown = false;
 		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.verdict, verdict);

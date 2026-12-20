@@ -147,7 +147,7 @@ export interface HeadlessRunCommandOptions {
 	createHost?: (args: ParsedRunArgs, options: HeadlessRunCommandOptions) => Promise<HeadlessSessionHost | { error: string }>;
 }
 
-async function createDefaultHeadlessHost(
+export async function createDefaultHeadlessHost(
 	args: ParsedRunArgs,
 	options: HeadlessRunCommandOptions,
 ): Promise<HeadlessSessionHost | { error: string }> {

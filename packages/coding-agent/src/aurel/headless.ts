@@ -10,6 +10,7 @@ import type { AgentSession, AgentSessionEvent } from "../core/agent-session.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
 import { resolvePath } from "../utils/paths.ts";
 import { formatApprovalNotDone, getToolApprovalRequest } from "./approval.ts";
+import { writeStoredScope, writeVerificationEvidence } from "./evidence.ts";
 import { runIndependentVerifier } from "./verify-runner.ts";
 import {
 	type CriterionVerdict,
@@ -366,6 +367,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 		modelRuntime,
 		signal: options.signal,
 	});
+	writeStoredScope(options.cwd, scope);
 	emit(`scope: ${scope.objective}`);
 
 	const plan = await createPlanFromScope({ scope, model, modelRuntime, signal: options.signal });
@@ -459,6 +461,7 @@ Make the needed changes, run the checks you need, and finish with a short summar
 	}
 
 	const checkCommands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
+	writeVerificationEvidence(options.cwd, verdict, { commands: checkCommands, scope });
 	return {
 		task,
 		verdict: verdict.verdict,

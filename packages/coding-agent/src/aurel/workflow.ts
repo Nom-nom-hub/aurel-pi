@@ -641,8 +641,8 @@ export class VerificationWorkflow {
 	}
 
 	/** Seed a previous project verdict when this session has no workflow history yet. */
-	adoptReturnedVerdict(verdict: VerificationVerdict): void {
-		if (this._lastVerdict) return;
+	adoptReturnedVerdict(verdict: VerificationVerdict, replace = false): void {
+		if (this._lastVerdict && !replace) return;
 		this._lastVerdict = verdict;
 		const fullPass =
 			verdict.verdict === "VERIFIED" &&

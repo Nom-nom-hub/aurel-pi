@@ -36,6 +36,7 @@ import { buildInitialMessage } from "./cli/initial-message.ts";
 import { listModels } from "./cli/list-models.ts";
 import { runDoctorCommand } from "./cli/doctor-command.ts";
 import { runHeadlessCliCommand } from "./cli/run-command.ts";
+import { runVerifyCliCommand } from "./cli/verify-command.ts";
 import { runInitCommand } from "./cli/init-command.ts";
 import { createProjectTrustContext } from "./cli/project-trust.ts";
 import { selectSession } from "./cli/session-picker.ts";
@@ -665,6 +666,15 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 
 	if (args[0] === "run") {
 		process.exitCode = await runHeadlessCliCommand(args.slice(1), {
+			cwd,
+			agentDir: getAgentDir(),
+			offline: offlineMode,
+		});
+		return;
+	}
+
+	if (args[0] === "verify") {
+		process.exitCode = await runVerifyCliCommand(args.slice(1), {
 			cwd,
 			agentDir: getAgentDir(),
 			offline: offlineMode,

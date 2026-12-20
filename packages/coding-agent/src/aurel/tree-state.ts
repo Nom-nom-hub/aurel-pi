@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-const SKIP_DIRS = new Set([".git", "node_modules", "dist", "coverage", ".next", ".turbo"]);
+const SKIP_DIRS = new Set([".git", ".aurel", "node_modules", "dist", "coverage", ".next", ".turbo"]);
 
 interface FileStamp {
 	path: string;
@@ -30,7 +30,9 @@ function gitFilePaths(cwd: string): string[] | undefined {
 			maxBuffer: 16 * 1024 * 1024,
 			stdio: ["ignore", "pipe", "ignore"],
 		});
-		return output.split("\0").filter((path) => path.length > 0);
+		return output
+			.split("\0")
+			.filter((path) => path.length > 0 && path !== ".aurel" && !path.startsWith(".aurel/"));
 	} catch {
 		return undefined;
 	}

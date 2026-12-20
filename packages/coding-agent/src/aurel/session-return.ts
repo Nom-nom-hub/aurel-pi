@@ -1,6 +1,7 @@
 /** Returning-session state: last verdict, tree match, and the plain welcome line. */
 import { SessionManager } from "../core/session-manager.ts";
-import { AUREL_ENTRY_TYPES, type VerificationState, type VerificationVerdict } from "./workflow.ts";
+import { evidenceToVerdict, readStoredScope, readVerificationEvidence } from "./evidence.ts";
+import { AUREL_ENTRY_TYPES, type TaskScope, type VerificationState, type VerificationVerdict } from "./workflow.ts";
 
 export type ReturnTone = "success" | "warning" | "error" | "muted";
 
@@ -71,8 +72,37 @@ export function evaluateReturnCheck(
 	};
 }
 
-/** Latest verdict across a project's saved sessions, newest session first. */
+/** Latest stored scope: project-local first, then the newest saved session. */
+export async function findLatestProjectScope(cwd: string, sessionDir?: string): Promise<TaskScope | undefined> {
+	const stored = readStoredScope(cwd);
+	if (stored) return stored;
+	let sessions: Awaited<ReturnType<typeof SessionManager.list>>;
+	try {
+		sessions = await SessionManager.list(cwd, sessionDir);
+	} catch {
+		return undefined;
+	}
+	for (const session of sessions) {
+		try {
+			const entries = SessionManager.open(session.path).getEntries();
+			for (let index = entries.length - 1; index >= 0; index--) {
+				const entry = entries[index];
+				if (entry?.type !== "custom" || entry.customType !== AUREL_ENTRY_TYPES.scope) continue;
+				const data = entry.data as Partial<TaskScope> | undefined;
+				if (!data || typeof data.objective !== "string" || !Array.isArray(data.criteria)) continue;
+				return data as TaskScope;
+			}
+		} catch {
+			continue;
+		}
+	}
+	return undefined;
+}
+
+/** Latest verdict: project-local evidence first, then saved sessions newest first. */
 export async function findLatestProjectVerdict(cwd: string, sessionDir?: string): Promise<VerificationVerdict | undefined> {
+	const evidence = readVerificationEvidence(cwd);
+	if (evidence) return evidenceToVerdict(evidence);
 	let sessions: Awaited<ReturnType<typeof SessionManager.list>>;
 	try {
 		sessions = await SessionManager.list(cwd, sessionDir);
