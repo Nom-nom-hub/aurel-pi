@@ -1,0 +1,2 @@
+$ aurel init
+Wrote /work/my-project/AUREL.md

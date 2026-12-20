@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌ ─ setup ──────────────────────────────────────────────── 6 providers ─
+    ▌  choose a provider by number. one key is enough.
+    ▌
+    ▌   1  anthropic       ANTHROPIC_API_KEY
+    ▌   2  openai          OPENAI_API_KEY
+    ▌   3  google          GEMINI_API_KEY
+    ▌   4  openrouter      OPENROUTER_API_KEY
+    ▌   5  xai             XAI_API_KEY
+    ▌   6  groq            GROQ_API_KEY
+    ▌
+    ▌  the key is saved to ~/.aurel/keys.json with mode 600.
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+
+
+
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ••••••••••••••••••                                                 │
+    │                                                                      │
+    └─ setup needed · ember · aurel/board · unverified · ctx 12% · ? help ─┘

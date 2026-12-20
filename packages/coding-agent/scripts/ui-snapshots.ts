@@ -18,6 +18,7 @@ import {
 	AurelPromptCard,
 	AurelResultCard,
 	AurelScopeCard,
+	AurelSetupCard,
 	AurelToolLine,
 	AurelTopRail,
 	AurelUserMessage,
@@ -29,13 +30,15 @@ import {
 	formatAurelDiff,
 	MENU_STRINGS,
 } from "../src/modes/interactive/aurel/index.ts";
+import { SETUP_PROVIDERS } from "../src/aurel/setup.ts";
 import type { TaskPlan, TaskScope, VerificationVerdict } from "../src/aurel/workflow.ts";
+import { SETUP_STRINGS } from "../src/modes/interactive/aurel/strings/setup.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected"]);
 const SIZES = [
 	[80, 24],
 	[120, 40],
@@ -74,7 +77,17 @@ function makeDocument(components: Component[]): Container {
 	return container;
 }
 
-function makePrompt(options: { text?: string; state?: typeof promptData.state; elapsed?: string; spinnerFrame?: number; focused?: boolean; verification?: typeof promptData.verification | "verified" | "stale" } = {}): AurelPromptCard {
+function makePrompt(options: {
+	text?: string;
+	state?: typeof promptData.state;
+	elapsed?: string;
+	spinnerFrame?: number;
+	focused?: boolean;
+	verification?: typeof promptData.verification | "verified" | "stale";
+	setupNeeded?: boolean;
+	maskInput?: boolean;
+	placeholder?: string;
+} = {}): AurelPromptCard {
 	return new AurelPromptCard({
 		text: options.text ?? "",
 		focused: options.focused ?? false,
@@ -84,6 +97,9 @@ function makePrompt(options: { text?: string; state?: typeof promptData.state; e
 			verification: options.verification ?? "unverified",
 			busyElapsed: options.elapsed,
 			spinnerFrame: options.spinnerFrame,
+			setupNeeded: options.setupNeeded,
+			maskInput: options.maskInput,
+			...(options.placeholder ? { placeholder: options.placeholder } : {}),
 		}),
 	});
 }
@@ -93,6 +109,7 @@ function commandItems(): AurelPanelItem[] {
 		{ name: "scope", description: "write or edit the task scope", hint: "enter", group: "workflow" },
 		{ name: "plan", description: "order steps and map criteria", hint: "enter", group: "workflow" },
 		{ name: "verify", description: "run the independent verifier", hint: "enter", group: "workflow" },
+		{ name: "setup", description: "connect a model provider and save its key", hint: "enter", group: "session" },
 		{ name: "settings", description: "open settings menu", hint: "enter", group: "session" },
 		{ name: "model", description: "select a model", hint: "enter", group: "session" },
 		{ name: "tree", description: "navigate the session tree", hint: "enter", group: "session" },
@@ -286,6 +303,29 @@ const scenarios: Scenario[] = [
 		build: () => ({
 			document: [new AurelUserMessage("verify the lead and verifier workflow"), new AurelVerifyCard(sampleVerdictFail)],
 			prompt: makePrompt({ state: "error", verification: "stale" }),
+		}),
+	},
+	{
+		name: "setup",
+		build: () => ({
+			document: [new AurelSetupCard({ mode: "providers", providers: SETUP_PROVIDERS })],
+			prompt: makePrompt({
+				text: "sk-ant-example-key",
+				focused: true,
+				setupNeeded: true,
+				maskInput: true,
+				placeholder: SETUP_STRINGS.keyPlaceholder("anthropic", "ANTHROPIC_API_KEY"),
+			}),
+		}),
+	},
+	{
+		name: "setup-connected",
+		build: () => ({
+			document: [
+				new AurelSetupCard({ mode: "providers", providers: SETUP_PROVIDERS }),
+				new AurelNotice(SETUP_STRINGS.connected("claude-opus-5-5")),
+			],
+			prompt: makePrompt(),
 		}),
 	},
 	{
@@ -521,7 +561,8 @@ async function main(): Promise<void> {
 			}
 		}
 	}
-	console.log(`wrote ${written} snapshot files to ${OUT_DIR} and ${screenshots} screenshots to ${SCREENSHOT_DIR}`);
+	writeFileSync(join(OUT_DIR, "init.txt"), "$ aurel init\nWrote /work/my-project/AUREL.md\n", "utf8");
+	console.log(`wrote ${written} snapshot files and init.txt to ${OUT_DIR}, and ${screenshots} screenshots to ${SCREENSHOT_DIR}`);
 }
 
 await main();

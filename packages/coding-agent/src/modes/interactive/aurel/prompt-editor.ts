@@ -17,7 +17,6 @@ interface EditorRenderInternals {
 export class AurelPromptEditor implements Component {
 	private readonly editor: CustomEditor;
 	private readonly getData: () => AurelPromptData;
-	private readonly placeholder = PROMPT_STRINGS.placeholder;
 
 	constructor(editor: CustomEditor, getData: () => AurelPromptData) {
 		this.editor = editor;
@@ -40,10 +39,18 @@ export class AurelPromptEditor implements Component {
 
 		const inputLines = (cardWidth: number): string[] => {
 			const usable = Math.max(1, cardWidth - 3);
-			if (this.editor.getText().length === 0) {
+			const data = this.getData();
+			const text = this.editor.getText();
+			if (text.length === 0) {
 				const cursor = this.editor.focused ? CURSOR_MARKER : "";
 				const mark = ` ${theme.bold(theme.fg("accent", "›"))}${cursor} `;
-				return [`${mark}${theme.fg("dim", fit(this.placeholder, Math.max(0, usable)))}`];
+				const placeholder = data.placeholder ?? PROMPT_STRINGS.placeholder;
+				return [`${mark}${theme.fg("dim", fit(placeholder, Math.max(0, usable)))}`];
+			}
+			if (data.maskInput) {
+				const cursor = this.editor.focused ? CURSOR_MARKER : "";
+				const mark = ` ${theme.bold(theme.fg("accent", "›"))}${cursor} `;
+				return [`${mark}${theme.fg("text", fit("•".repeat(text.length), Math.max(0, usable)))}`];
 			}
 			const editorWidth = Math.max(1, cardWidth - 3);
 			const rendered = this.editor.render(editorWidth);

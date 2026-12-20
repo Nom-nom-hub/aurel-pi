@@ -17,6 +17,7 @@ export const COMMON_STRINGS = {
 	},
 	status: {
 		idle: "idle",
+		setupNeeded: "setup needed",
 		thinking: "thinking",
 		working: "working",
 		waiting: "waiting on you",

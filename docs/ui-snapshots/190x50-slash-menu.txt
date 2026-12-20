@@ -38,10 +38,10 @@
                                          │ › plan              order steps and map criteria       enter │
                                          │ verify              run the independent verifier       enter │
                                          │ SESSION                                                      │
+                                         │ setup               connect a model provider and save… enter │
                                          │ settings            open settings menu                 enter │
                                          │ model               select a model                     enter │
-                                         │ tree                navigate the session tree          enter │
-                                         │                                                     ↓ 3 more │
+                                         │                                                     ↓ 4 more │
                                          └──────────────────────────────────────────────────────────────┘
                                          ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
                                          │                                                                                                          │

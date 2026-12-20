@@ -50,6 +50,9 @@ export class AurelScopeCard implements Component {
 		for (const text of line(this.scope.outOfScope || "none stated", safeWidth, "dim")) row(text);
 		row("");
 		row(theme.fg("muted", "acceptance criteria"));
+		if (this.scope.commandSource) {
+			for (const text of line(`proving commands from ${this.scope.commandSource}`, safeWidth, "dim")) row(text);
+		}
 		for (const criterion of this.scope.criteria) {
 			for (const text of line(`${criterion.id}  ${criterion.statement}`, safeWidth, "text")) row(text);
 			const check = criterion.command ? `check: ${criterion.command}` : "check: file evidence only";

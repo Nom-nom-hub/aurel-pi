@@ -8,6 +8,7 @@ import { MENU_STRINGS } from "../src/modes/interactive/aurel/strings/menu.ts";
 import { NOTICE_STRINGS } from "../src/modes/interactive/aurel/strings/notices.ts";
 import { PROMPT_STRINGS } from "../src/modes/interactive/aurel/strings/prompt.ts";
 import { RAIL_STRINGS } from "../src/modes/interactive/aurel/strings/rail.ts";
+import { SETUP_STRINGS } from "../src/modes/interactive/aurel/strings/setup.ts";
 import { TRANSCRIPT_STRINGS } from "../src/modes/interactive/aurel/strings/transcript.ts";
 import { WELCOME_STRINGS } from "../src/modes/interactive/aurel/strings/welcome.ts";
 
@@ -19,6 +20,7 @@ const STRING_MODULES = {
 	NOTICE_STRINGS,
 	PROMPT_STRINGS,
 	RAIL_STRINGS,
+	SETUP_STRINGS,
 	TRANSCRIPT_STRINGS,
 	WELCOME_STRINGS,
 } as const;

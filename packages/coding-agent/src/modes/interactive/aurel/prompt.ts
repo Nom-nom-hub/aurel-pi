@@ -16,6 +16,9 @@ export interface AurelPromptData {
 	verification?: VerificationState;
 	busyElapsed?: string;
 	spinnerFrame?: number;
+	setupNeeded?: boolean;
+	maskInput?: boolean;
+	placeholder?: string;
 }
 
 export interface AurelPromptCardOptions {
@@ -85,7 +88,8 @@ export class AurelPromptCard implements Component {
 		const marker = PROMPT_STRINGS.promptMark;
 		const prefix = ` ${theme.fg("accent", theme.bold(marker))}`;
 		const cursorCell = this.focused ? CURSOR_MARKER : "";
-		const rawLines = this.text.length === 0 ? [""] : this.text.replace(/\r\n/g, "\n").split("\n");
+		const masked = this.data().maskInput ? this.text.replace(/[^\r\n]/g, "•") : this.text;
+		const rawLines = masked.length === 0 ? [""] : masked.replace(/\r\n/g, "\n").split("\n");
 		return rawLines.map((line, index) => {
 			if (index === 0) {
 				if (line.length === 0) {
@@ -105,14 +109,16 @@ export class AurelPromptCard implements Component {
 		// Width is the inner width; corners are added by the caller.
 		const dot = theme.fg("dim", ` ${COMMON_STRINGS.dot} `);
 		const busy = data.state === "working" || data.state === "thinking";
-		const stateWord = busy
-			? (() => {
-					const frames = PROMPT_STRINGS.spinnerFrames;
-					const frame = frames[Math.abs(data.spinnerFrame ?? 0) % frames.length] ?? frames[0];
-					const elapsed = data.busyElapsed ?? "0:00";
-					return theme.fg("accent", `${frame} ${COMMON_STRINGS.status[data.state]} ${elapsed}`);
-				})()
-			: theme.fg(data.state === "error" ? "error" : data.state === "done" ? "success" : "accent2", COMMON_STRINGS.status[data.state]);
+		const stateWord = data.setupNeeded
+			? theme.fg("warning", COMMON_STRINGS.status.setupNeeded)
+			: busy
+				? (() => {
+						const frames = PROMPT_STRINGS.spinnerFrames;
+						const frame = frames[Math.abs(data.spinnerFrame ?? 0) % frames.length] ?? frames[0];
+						const elapsed = data.busyElapsed ?? "0:00";
+						return theme.fg("accent", `${frame} ${COMMON_STRINGS.status[data.state]} ${elapsed}`);
+					})()
+				: theme.fg(data.state === "error" ? "error" : data.state === "done" ? "success" : "accent2", COMMON_STRINGS.status[data.state]);
 		const percent = data.contextPercent === null ? "--" : `${Math.max(0, Math.min(100, Math.round(data.contextPercent)))}%`;
 		const themeName = theme.fg("accent", data.themeName);
 		const session = theme.fg("muted", data.sessionName);

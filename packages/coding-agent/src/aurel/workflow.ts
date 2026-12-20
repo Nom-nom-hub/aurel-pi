@@ -3,6 +3,8 @@
  * construction, verdict parsing, state machine, completion guard, and
  * session-log restore. Pure module: no UI or provider dependencies.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { SessionEntry } from "../core/session-manager.ts";
 
 export const AUREL_ENTRY_TYPES = {
@@ -31,6 +33,8 @@ export interface TaskScope {
 	criteria: AcceptanceCriterion[];
 	/** The user request that started this task, kept for the verifier. */
 	originalRequest?: string;
+	/** File that supplied the proving commands, when they came from AUREL.md. */
+	commandSource?: string;
 }
 
 export interface PlanStep {
@@ -85,6 +89,58 @@ export interface CompletionGuard {
 
 export const SCOPE_CRITERIA_MIN = 2;
 export const SCOPE_CRITERIA_MAX = 6;
+
+/** Read the proving commands from AUREL.md when it exists in the project root. */
+export function readAurelMdCommands(cwd: string): { path: string; commands: string[] } | undefined {
+	const path = join(cwd, "AUREL.md");
+	if (!existsSync(path)) return undefined;
+	try {
+		return { path, commands: parseAurelMdCommands(readFileSync(path, "utf8")) };
+	} catch {
+		return { path, commands: [] };
+	}
+}
+
+/** Extract commands from the `The commands that must pass` section of AUREL.md. */
+export function parseAurelMdCommands(markdown: string): string[] {
+	const lines = markdown.replace(/\r\n/g, "\n").split("\n");
+	const commands: string[] = [];
+	const seen = new Set<string>();
+	let inSection = false;
+	let inFence = false;
+	const add = (value: string) => {
+		const command = value.trim().replace(/^`+|`+$/g, "").trim();
+		if (!command || command.startsWith("#")) return;
+		if (seen.has(command)) return;
+		seen.add(command);
+		commands.push(command);
+	};
+	for (const rawLine of lines) {
+		const line = rawLine.trim();
+		if (/^#{1,6}\s+/.test(line)) {
+			inFence = false;
+			const heading = line.replace(/^#{1,6}\s+/, "").replace(/\s+#+\s*$/, "").trim().toLowerCase();
+			inSection = /^(?:the\s+)?commands that must pass$/.test(heading);
+			continue;
+		}
+		if (!inSection) continue;
+		if (line.startsWith("```")) {
+			inFence = !inFence;
+			continue;
+		}
+		if (inFence) {
+			add(line);
+			continue;
+		}
+		const listMatch = line.match(/^(?:[-*]|\d+[.)])\s+(.+)$/);
+		if (!listMatch) continue;
+		const item = listMatch[1].trim();
+		const codeMatch = item.match(/^`([^`]+)`/);
+		if (codeMatch) add(codeMatch[1]);
+		else add(item);
+	}
+	return commands;
+}
 
 export function scopeTemplate(): string {
 	return `objective: <one sentence: what this task must achieve>

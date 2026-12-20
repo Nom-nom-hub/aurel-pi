@@ -146,7 +146,7 @@ describe("AUREL.md and instructions", () => {
 		const lines = STARTER_AUREL_MD.trimEnd().split("\n");
 		expect(lines.length).toBeGreaterThanOrEqual(30);
 		expect(lines.length).toBeLessThanOrEqual(50);
-		for (const heading of ["What this project is", "How to build", "How to test", "Rules", "Never touch"]) {
+		for (const heading of ["What this project is", "The commands that must pass", "The rules", "What done means"]) {
 			expect(STARTER_AUREL_MD).toContain(heading);
 		}
 	});

@@ -70,6 +70,7 @@ import {
 import { getAgentDir } from "../config.ts";
 import { operationSignal, raceWithAbortSignal } from "../utils/abort.ts";
 import { AuthStorage as DefaultAuthStorage } from "./auth-storage.ts";
+import { getSetupKeysPath, SetupKeyCredentialStore } from "./setup-keys.ts";
 import { PI_GOOGLE_AI_ULTRA_CLIENT } from "./client-identity.ts";
 import { ModelConfig } from "./model-config.ts";
 import { FileModelsStore, InMemoryCodingAgentModelsStore } from "./models-store.ts";
@@ -219,7 +220,12 @@ export class ModelRuntime implements Models {
 	}
 
 	static async create(options: CreateModelRuntimeOptions = {}): Promise<ModelRuntime> {
-		const credentials = new RuntimeCredentials(options.credentials ?? DefaultAuthStorage.create(options.authPath));
+		const authPath = options.authPath ?? join(getAgentDir(), "auth.json");
+		const baseCredentials = options.credentials ?? DefaultAuthStorage.create(options.authPath);
+		const credentialSource = options.credentials
+			? baseCredentials
+			: new SetupKeyCredentialStore(baseCredentials, getSetupKeysPath(dirname(authPath)));
+		const credentials = new RuntimeCredentials(credentialSource);
 		const modelsPath =
 			options.modelsPath === null ? undefined : (options.modelsPath ?? join(getAgentDir(), "models.json"));
 		const config = await ModelConfig.load(modelsPath);

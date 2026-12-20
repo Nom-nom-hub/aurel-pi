@@ -14,37 +14,31 @@ AUREL.md takes precedence over AGENTS.md when both exist.
 
 One or two sentences: what it does, who uses it, and the shape of the codebase.
 
-## How to build
+## The commands that must pass
 
-The exact command that builds the project from a clean checkout.
+The exact commands that prove a change is safe. Use one command per line in a
+fenced block. /scope takes its proving commands from this section.
 
 \`\`\`sh
 npm run build
-\`\`\`
-
-## How to test
-
-The exact command that runs the focused test suite. Name the one test command that
-tells you whether a change is safe.
-
-\`\`\`sh
 npm test
 \`\`\`
 
-## Rules
+## The rules
 
 - Read the code before you change it.
 - Keep changes small and tied to the request.
 - State the command and its real result for every build or test claim.
 - Add project rules here: formatting, naming, error handling, review flow.
 - Reference files as \`path:line\`.
+- Never touch generated files, secrets, or lockfiles unless asked.
 
-## Never touch
+## What done means
 
-- Generated files and build output (list them here).
-- Secrets, credentials, and local environment files.
-- Lockfiles unless a dependency change was requested.
-- Anything listed here that needs the owner's approval first.
+- The commands above pass.
+- The change matches the request and the rules in this file.
+- Every check claim names the command and its real result.
+- Add anything else that must be true before this project accepts a change.
 `;
 
 export interface InitCommandResult {
@@ -69,7 +63,8 @@ AUREL reads AUREL.md at the start of every session.`);
 	}
 	const target = join(cwd, "AUREL.md");
 	if (existsSync(target)) {
-		console.log(chalk.yellow("AUREL.md already exists. Nothing changed."));
+		console.error(chalk.yellow(`AUREL.md already exists at ${target}. Nothing changed.`));
+		process.exitCode = 1;
 		return { handled: true };
 	}
 	writeFileSync(target, STARTER_AUREL_MD, "utf8");

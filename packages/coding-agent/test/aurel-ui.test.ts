@@ -811,6 +811,8 @@ describe("snapshot harness output", () => {
 		"verify-pass",
 		"verify-fail",
 		"error",
+		"setup",
+		"setup-connected",
 		"slash-menu",
 		"model-picker",
 		"theme-picker",
@@ -832,5 +834,6 @@ describe("snapshot harness output", () => {
 				for (const line of ansiLines) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
 		}
+		expect(existsSync(join(SNAPSHOT_DIR, "init.txt"))).toBe(true);
 	});
 });

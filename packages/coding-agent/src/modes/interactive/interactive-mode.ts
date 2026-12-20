@@ -155,6 +155,7 @@ import {
 	AUREL_ENTRY_TYPES,
 	parsePlan,
 	parseScope,
+	readAurelMdCommands,
 	parseVerificationVerdict,
 	planTemplate,
 	scopeTemplate,
@@ -166,6 +167,8 @@ import {
 	VerificationWorkflow,
 } from "../../aurel/workflow.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
+import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
+import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
 import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
@@ -175,6 +178,9 @@ import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
 import { COMMON_STRINGS } from "./aurel/strings/common.ts";
 import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
+import { AurelSetupCard } from "./aurel/setup-card.ts";
+import { PROMPT_STRINGS } from "./aurel/strings/prompt.ts";
+import { SETUP_STRINGS } from "./aurel/strings/setup.ts";
 import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
@@ -438,6 +444,17 @@ export function getProgramResumeCommand(
 
 function hasDefaultModelProvider(providerId: string): providerId is keyof typeof defaultModelPerProvider {
 	return providerId in defaultModelPerProvider;
+}
+
+function hasAnyConfiguredProvider(runtime: {
+	getProviders?: () => readonly { id: string }[];
+	getProviderAuthStatus?: (providerId: string) => { configured: boolean };
+}): boolean {
+	try {
+		return (runtime.getProviders?.() ?? []).some((provider) => runtime.getProviderAuthStatus?.(provider.id)?.configured === true);
+	} catch {
+		return false;
+	}
 }
 
 function llamaCppPostLoginGuidance(
@@ -766,6 +783,11 @@ export class InteractiveMode {
 	private verificationInFlight = false;
 	private staleOfferShown = false;
 	private lastAutoVerifyEntryId: string | undefined;
+	private setupFlow:
+		| { step: "pick-provider"; mode: "first" | "add"; providers: SetupProviderOption[] }
+		| { step: "key"; mode: "first" | "add" | "change"; provider: SetupProviderOption }
+		| { step: "configured"; providerId: string; modelId: string }
+		| undefined;
 	private themeController: InteractiveThemeController;
 
 	// Convenience accessors
@@ -1167,7 +1189,10 @@ export class InteractiveMode {
 				prompt: new AurelPromptDock(this.defaultEditor, this.editorContainer, () => this.getAurelPromptData()),
 				panel: new AurelLivePanel(
 					this.defaultEditor,
-					() => this.editorContainer.children.length === 1 && this.editorContainer.children[0] === this.editor,
+					() =>
+						this.editorContainer.children.length === 1 &&
+						this.editorContainer.children[0] === this.editor &&
+						!this.getAurelPromptData().maskInput,
 				),
 			});
 			this.transcriptScrollView = layout.transcript;
@@ -3512,6 +3537,16 @@ export class InteractiveMode {
 			text = text.trim();
 			if (!text) return;
 
+			if (this.setupFlow) {
+				await this.handleSetupInput(text);
+				return;
+			}
+			if (text === "/setup") {
+				this.editor.setText("");
+				this.handleSetupCommand();
+				return;
+			}
+
 			// Handle commands
 			if (text === "/settings") {
 				this.showSettingsSelector();
@@ -4712,6 +4747,142 @@ export class InteractiveMode {
 		this.ui.requestRender();
 	}
 
+	private addSetupNotice(text: string): void {
+		this.chatContainer.addChild(new AurelNotice(text));
+		this.ui.requestRender();
+	}
+
+	private addSetupCard(card: AurelSetupCard): void {
+		this.chatContainer.addChild(card);
+		this.ui.requestRender();
+	}
+
+	private getConfiguredSetupInfo(): { providerId: string; modelId: string } {
+		const runtime = this.session.modelRuntime;
+		const sessionModel = this.session.state?.model;
+		let providerId = sessionModel?.provider && sessionModel.provider !== "unknown" ? sessionModel.provider : undefined;
+		if (!providerId) {
+			try {
+				providerId = runtime
+					.getProviders()
+					.find((provider) => runtime.getProviderAuthStatus(provider.id).configured)?.id;
+			} catch {
+				providerId = undefined;
+			}
+		}
+		providerId ??= "provider";
+		let modelId = sessionModel?.id && sessionModel.id !== "unknown" ? sessionModel.id : undefined;
+		if (!modelId) {
+			try {
+				modelId =
+					runtime.getModels(providerId).find((model) => model.id === defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider])?.id ??
+					runtime.getProvider(providerId)?.getDefaultModelId?.() ??
+					runtime.getAvailableSnapshot().find((model) => model.provider === providerId)?.id;
+			} catch {
+				modelId = undefined;
+			}
+		}
+		return { providerId, modelId: modelId ?? defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider] ?? "default" };
+	}
+
+	private handleSetupCommand(): void {
+		if (hasAnyConfiguredProvider(this.session.modelRuntime)) {
+			const info = this.getConfiguredSetupInfo();
+			this.addSetupCard(new AurelSetupCard({ mode: "configured", provider: info.providerId, model: info.modelId }));
+			this.setupFlow = { step: "configured", providerId: info.providerId, modelId: info.modelId };
+		} else {
+			const providers = getSetupProviders(this.session.modelRuntime);
+			this.addSetupCard(new AurelSetupCard({ mode: "providers", providers }));
+			this.setupFlow = { step: "pick-provider", mode: "first", providers };
+		}
+		this.ui.requestRender();
+	}
+
+	private async handleSetupInput(text: string): Promise<void> {
+		const flow = this.setupFlow;
+		if (!flow) return;
+		if (flow.step === "pick-provider") {
+			if (text === "/setup") {
+				this.editor.setText("");
+				this.handleSetupCommand();
+				return;
+			}
+			const normalized = text.trim();
+			const byNumber = /^\d+$/.test(normalized) ? flow.providers[Number(normalized) - 1] : undefined;
+			const option = byNumber ?? flow.providers.find((provider) => provider.id === normalized.toLowerCase());
+			this.editor.setText("");
+			if (!option) {
+				this.addSetupNotice(SETUP_STRINGS.invalidChoice);
+				return;
+			}
+			this.setupFlow = { step: "key", mode: flow.mode === "add" ? "add" : "first", provider: option };
+			this.ui.requestRender();
+			return;
+		}
+		if (flow.step === "configured") {
+			const choice = text.trim().toLowerCase();
+			if (choice === "/setup") {
+				this.editor.setText("");
+				this.handleSetupCommand();
+				return;
+			}
+			if (choice === "1" || choice === "change key") {
+				const option = findSetupProvider(this.session.modelRuntime, flow.providerId) ?? getSetupProviders(this.session.modelRuntime)[0];
+				this.editor.setText("");
+				if (!option) {
+					this.addSetupNotice(SETUP_STRINGS.noProviders);
+					return;
+				}
+				this.setupFlow = { step: "key", mode: "change", provider: option };
+				this.ui.requestRender();
+				return;
+			}
+			if (choice === "2" || choice === "add another") {
+				this.editor.setText("");
+				const providers = getSetupProviders(this.session.modelRuntime);
+				this.addSetupCard(new AurelSetupCard({ mode: "providers", providers }));
+				this.setupFlow = { step: "pick-provider", mode: "add", providers };
+				this.ui.requestRender();
+				return;
+			}
+			this.editor.setText("");
+			this.addSetupNotice(SETUP_STRINGS.invalidOption);
+			return;
+		}
+
+		const key = text.trim();
+		this.editor.setText("");
+		if (!key) return;
+		const provider = flow.provider;
+		try {
+			saveSetupKey(provider.id, key);
+		} catch {
+			this.addSetupNotice(SETUP_STRINGS.keySaveFailed);
+			this.ui.requestRender();
+			return;
+		}
+		try {
+			await this.session.modelRuntime.setRuntimeApiKey(provider.id, key);
+		} catch {
+			// The key stays saved; the test request below reports the connection result.
+		}
+		const result = await testSetupConnection(this.session.modelRuntime, provider.id);
+		this.setupFlow = undefined;
+		if (result.ok) {
+			if (result.model && typeof this.session.setModel === "function") {
+				try {
+					await this.session.setModel(result.model, { persist: true });
+				} catch {
+					// The provider is connected even if this session keeps its current model.
+				}
+			}
+			this.addSetupNotice(SETUP_STRINGS.connected(result.modelId));
+		} else {
+			this.addSetupNotice(SETUP_STRINGS.connectFailed);
+		}
+		this.ui.requestRender();
+	}
+
 	private async handleScopeCommand(edit: boolean): Promise<void> {
 		if (edit && !this.workflow.scope) {
 			this.showWarning("no scope yet. run /scope to write one.");
@@ -4725,10 +4896,23 @@ export class InteractiveMode {
 			this.showError(`scope not saved:\n${parsed.errors.join("\n")}`);
 			return;
 		}
-		const scope: TaskScope = {
+		const aurelMd = readAurelMdCommands(this.sessionManager.getCwd());
+		let scope: TaskScope = {
 			...parsed.scope,
 			originalRequest: this.workflow.scope?.originalRequest ?? this.getOriginalUserRequest() ?? undefined,
 		};
+		if (aurelMd && aurelMd.commands.length > 0) {
+			scope = {
+				...scope,
+				criteria: scope.criteria.map((criterion, index) => ({
+					...criterion,
+					command: aurelMd.commands[index % aurelMd.commands.length],
+				})),
+				commandSource: "AUREL.md",
+			};
+		} else if (aurelMd) {
+			this.addWorkflowNotice("AUREL.md has no commands under the commands that must pass; criteria keep their own checks.");
+		}
 		this.workflow.setScope(scope);
 		this.staleOfferShown = false;
 		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.scope, scope);
@@ -4871,6 +5055,20 @@ export class InteractiveMode {
 		const elapsedMs = this.aurelBusySince === undefined ? 0 : Date.now() - this.aurelBusySince;
 		const seconds = Math.floor(elapsedMs / 1000);
 		const busyElapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+		const setupFlow = this.setupFlow;
+		const setupNeeded = !hasAnyConfiguredProvider(this.session.modelRuntime);
+		let maskInput = false;
+		let placeholder: string | undefined;
+		if (setupFlow?.step === "key") {
+			maskInput = true;
+			placeholder = SETUP_STRINGS.keyPlaceholder(setupFlow.provider.id, setupFlow.provider.envKey);
+		} else if (setupFlow?.step === "pick-provider") {
+			placeholder = setupFlow.mode === "add" ? SETUP_STRINGS.pickProviderAdd : SETUP_STRINGS.pickProvider;
+		} else if (setupFlow?.step === "configured") {
+			placeholder = SETUP_STRINGS.pickOption;
+		} else if (setupNeeded) {
+			placeholder = PROMPT_STRINGS.setupPlaceholder;
+		}
 		return {
 			state,
 			themeName: theme.name ?? "ember",
@@ -4879,6 +5077,9 @@ export class InteractiveMode {
 			verification: this.workflow.state,
 			busyElapsed,
 			spinnerFrame: Math.floor(Date.now() / 90),
+			setupNeeded,
+			maskInput,
+			...(placeholder ? { placeholder } : {}),
 		};
 	}
 

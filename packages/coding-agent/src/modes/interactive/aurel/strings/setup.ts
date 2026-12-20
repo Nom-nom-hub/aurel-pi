@@ -1,0 +1,21 @@
+/** First-run setup card and prompt copy. */
+export const SETUP_STRINGS = {
+	title: "setup",
+	lead: "choose a provider by number. one key is enough.",
+	savedNote: "the key is saved to ~/.aurel/keys.json with mode 600.",
+	providerCount: (count: number) => `${count} ${count === 1 ? "provider" : "providers"}`,
+	pickProvider: "pick a provider by number",
+	pickProviderAdd: "pick a provider by number to add",
+	pickOption: "type 1 to change key or 2 to add another",
+	keyPlaceholder: (provider: string, envKey: string) => `enter ${provider} key (${envKey})`,
+	providerLabel: "provider",
+	modelLabel: "model",
+	changeKey: "change key",
+	addAnother: "add another",
+	connected: (model: string) => `connected. ${model} is ready.`,
+	connectFailed: "could not connect. check: wrong key, no network, or the model is not allowed on this key.",
+	keySaveFailed: "could not save the key. check that ~/.aurel is writable.",
+	noProviders: "no providers are available.",
+	invalidChoice: "pick a number from the list.",
+	invalidOption: "type 1 to change key or 2 to add another.",
+} as const;
