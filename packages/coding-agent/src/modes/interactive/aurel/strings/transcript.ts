@@ -12,7 +12,7 @@ export const TRANSCRIPT_STRINGS = {
 		error: "error",
 		stopped: "stopped",
 	},
-	resultTitle: (tool: string) => `result ${"·"} ${tool}`,
+	resultTitle: (tool: string) => `result · ${tool}`,
 	errorTitle: "error",
 	lineCount: (count: number) => `${count} ${count === 1 ? "line" : "lines"}`,
 	expandHint: "ctrl+o",

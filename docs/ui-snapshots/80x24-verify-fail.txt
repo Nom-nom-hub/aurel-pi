@@ -1,9 +1,8 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌
     ▌ verify the lead and verifier workflow
     ▌
-    ▌ ─ verify   FAILED  ─────────────────────────────────────────────── · ─
+    ▌ ─ verify   FAILED  ─────────────────────────────────── 2 of 2 failed ─
     ▌  × FAIL  C1  scope parsing rejects a task with fewer than two
     ▌        criteria
     ▌        src/aurel/workflow.ts:214 accepts a single criterion;
@@ -12,6 +11,7 @@
     ▌        per-criterion evidence
     ▌        npx vitest run test/aurel-workflow.test.ts -> 2 failed, 12
     ▌        passed
+    ▌  checked at 21:20:41 UTC · check: npx vitest run test/aurel-workflow…
     ▌
     ▌  gaps
     ▌  - completion guard still reports done after a failed verify

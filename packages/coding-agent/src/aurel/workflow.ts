@@ -53,6 +53,8 @@ export interface VerificationVerdict {
 	verdict: OverallVerdict;
 	criteria: CriterionVerdict[];
 	gaps: string[];
+	/** Check commands declared in the scope when the verdict was produced. */
+	commands?: string[];
 	raw?: string;
 	timestamp?: string;
 }
@@ -479,10 +481,12 @@ export function parseVerificationVerdict(output: string, scope?: TaskScope): Ver
 	if (declared && declared !== computed) {
 		errors.push(`VERDICT ${declared} does not match criteria results (${computed})`);
 	}
+	const commands = scope ? [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))] : [];
 	const verdict: VerificationVerdict = {
 		verdict: computed,
 		criteria,
 		gaps,
+		...(commands.length > 0 ? { commands } : {}),
 		raw: output,
 		timestamp: new Date().toISOString(),
 	};
@@ -564,10 +568,12 @@ export class VerificationWorkflow {
 			const missing = this._lastVerdict?.criteria
 				.filter((criterion) => criterion.result !== "PASS")
 				.map((criterion) => criterion.id);
-			const names = missing && missing.length > 0 ? ` (${missing.join(", ")})` : "";
 			return {
 				allowed: false,
-				message: `not done: verification failed for ${this._lastVerdict?.verdict} criteria${names}. run /verify to check this.`,
+				message:
+					missing && missing.length > 0
+						? `not done: ${missing.join(", ")} failed verification. run /verify to check this.`
+						: "not done: verification failed. run /verify to check this.",
 			};
 		}
 		return {

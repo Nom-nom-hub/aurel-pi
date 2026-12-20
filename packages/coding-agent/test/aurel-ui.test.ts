@@ -253,6 +253,8 @@ const samplePlan: TaskPlan = {
 
 const sampleVerdictPass: VerificationVerdict = {
 	verdict: "VERIFIED",
+	timestamp: "2026-12-20T21:14:05.000Z",
+	commands: ["npx vitest run test/aurel-workflow.test.ts"],
 	criteria: [
 		{
 			id: "C1",
@@ -272,6 +274,8 @@ const sampleVerdictPass: VerificationVerdict = {
 
 const sampleVerdictFail: VerificationVerdict = {
 	verdict: "FAILED",
+	timestamp: "2026-12-20T21:20:41.000Z",
+	commands: ["npx vitest run test/aurel-workflow.test.ts"],
 	criteria: [
 		{
 			id: "C1",
@@ -609,6 +613,30 @@ describe("transcript components", () => {
 			expect(strip(rendered[0] ?? "")).toContain("14 lines · ctrl+o");
 			expect(strip(rendered[rendered.length - 2] ?? "")).toContain("… 6 more lines");
 		}
+	});
+
+	it("shows the pass count in the verify title and time plus check command under the criteria", () => {
+		const passLines = new AurelVerifyCard(sampleVerdictPass).render(120).map((line) => strip(line));
+		expect(passLines[0]).toContain("verify   VERIFIED");
+		expect(passLines[0]).toContain("2/2 passed");
+		expect(passLines[0]).not.toContain("· ─");
+		expect(passLines).toContain("▌  passed at 21:14:05 UTC · check: npx vitest run test/aurel-workflow.test.ts");
+
+		const partial: VerificationVerdict = {
+			verdict: "PARTIAL",
+			timestamp: "2026-12-20T21:20:41.000Z",
+			commands: ["node check.mjs"],
+			criteria: [
+				{ id: "C1", statement: "first", result: "PASS", evidence: "ok" },
+				{ id: "C2", statement: "second", result: "FAIL", evidence: "no" },
+			],
+			gaps: ["second fails"],
+		};
+		const failLines = new AurelVerifyCard(partial).render(120).map((line) => strip(line));
+		expect(failLines[0]).toContain("verify   PARTIAL");
+		expect(failLines[0]).toContain("1 of 2 failed");
+		expect(failLines[0]).not.toContain("· ─");
+		expect(failLines).toContain("▌  checked at 21:20:41 UTC · check: node check.mjs");
 	});
 
 	it("renders errors as a red bordered card", () => {

@@ -34,6 +34,7 @@ import { resolveCredentialForPrint } from "./cli/credential-print.ts";
 import { processFileArguments } from "./cli/file-processor.ts";
 import { buildInitialMessage } from "./cli/initial-message.ts";
 import { listModels } from "./cli/list-models.ts";
+import { runDoctorCommand } from "./cli/doctor-command.ts";
 import { runInitCommand } from "./cli/init-command.ts";
 import { createProjectTrustContext } from "./cli/project-trust.ts";
 import { selectSession } from "./cli/session-picker.ts";
@@ -653,6 +654,11 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	const initResult = runInitCommand(args, cwd);
 	if (initResult.handled) {
 		process.exit(process.exitCode ?? 0);
+		return;
+	}
+
+	if (args[0] === "doctor") {
+		process.exitCode = await runDoctorCommand(args, { cwd });
 		return;
 	}
 

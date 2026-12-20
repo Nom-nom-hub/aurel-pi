@@ -4,13 +4,13 @@
                                          ▌
                                          ▌ verify the lead and verifier workflow
                                          ▌
-                                         ▌ ─ verify   VERIFIED  ───────────────────────────────────────────────────────────────────────────────── · ─
+                                         ▌ ─ verify   VERIFIED  ──────────────────────────────────────────────────────────────────────── 2/2 passed ─
                                          ▌  ✓ PASS  C1  scope parsing rejects a task with fewer than two criteria
                                          ▌        src/aurel/workflow.ts:214 rejects criteria.length < 2
                                          ▌  ✓ PASS  C2  the verify card shows the verdict badge and per-criterion evidence
                                          ▌        npx vitest run test/aurel-workflow.test.ts -> 14 passed
+                                         ▌  passed at 21:14:05 UTC · check: npx vitest run test/aurel-workflow.test.ts
                                          ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 
 
 

@@ -55,6 +55,8 @@ If no provider is signed in, run `/login` or set a key such as `ANTHROPIC_API_KE
 - `/plan` maps ordered steps to the criteria they advance. `/plan edit` changes the saved plan.
 - `/verify` runs the independent verifier in a fresh context with read-only tools. Edits after a verify mark the result stale.
 
+See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
+
 ![active turn](docs/screenshots/active-turn.svg)
 
 ![verify pass](docs/screenshots/verify-pass.svg)
@@ -92,6 +94,7 @@ Project settings, extensions, skills and packages are read from `.aurel/`. A pro
 
 ## docs and snapshots
 
+- [docs/workflow.md](docs/workflow.md) explains the lead and verifier workflow and when to run `/verify`.
 - [docs/screenshots](docs/screenshots) holds the 120x40 screens used in this README, rendered by `npm run ui:snapshots`.
 - [docs/ui-snapshots](docs/ui-snapshots) holds plain text and raw truecolor ANSI frames rendered by `npm run ui:snapshots`.
 - [CONTRIBUTING.md](CONTRIBUTING.md)

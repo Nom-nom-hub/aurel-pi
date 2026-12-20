@@ -4696,7 +4696,11 @@ export class InteractiveMode {
 			return true;
 		}
 		if (customType === AUREL_ENTRY_TYPES.verdict && data) {
-			this.chatContainer.addChild(new AurelVerifyCard(data as VerificationVerdict));
+			const verdict = data as VerificationVerdict;
+			const scopeCommands = this.workflow.scope?.criteria
+				.map((criterion) => criterion.command)
+				.filter((command): command is string => Boolean(command));
+			this.chatContainer.addChild(new AurelVerifyCard(verdict, { commands: verdict.commands ?? scopeCommands }));
 			return true;
 		}
 		return false;
@@ -4795,6 +4799,7 @@ export class InteractiveMode {
 
 	private applyVerifierOutput(output: string, scope: TaskScope): void {
 		const parsed = parseVerificationVerdict(output, scope);
+		const commands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
 		const verdict: VerificationVerdict =
 			parsed.verdict ??
 			({
@@ -4806,6 +4811,7 @@ export class InteractiveMode {
 					evidence: "verifier returned no structured verdict",
 				})),
 				gaps: parsed.errors.length > 0 ? parsed.errors : ["malformed verifier output"],
+				...(commands.length > 0 ? { commands } : {}),
 				raw: output,
 				timestamp: new Date().toISOString(),
 			});

@@ -1,7 +1,6 @@
 /** AUREL workflow cards: scope, plan, and independent verification verdict. */
 import type { Component } from "@earendil-works/pi-tui";
 import { cardBottom, cardRow, fit, RAIL_WIDTH, titledBorder, wrapText } from "./grid.ts";
-import { COMMON_STRINGS } from "./strings/common.ts";
 import { theme } from "../theme/theme.ts";
 import type { TaskPlan, TaskScope, VerificationVerdict } from "../../../aurel/workflow.ts";
 
@@ -110,12 +109,30 @@ function criterionMark(result: "PASS" | "FAIL" | "MISSING"): { glyph: string; to
 	return { glyph: "?", token: "warning" };
 }
 
+/** Short UTC time for the verify card footer. */
+export function formatVerificationTime(timestamp?: string): string | undefined {
+	if (!timestamp) return undefined;
+	const date = new Date(timestamp);
+	if (Number.isNaN(date.getTime())) return undefined;
+	const pad = (value: number) => String(value).padStart(2, "0");
+	return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())} UTC`;
+}
+
+function verdictCount(verdict: VerificationVerdict): string {
+	const total = verdict.criteria.length;
+	const passed = verdict.criteria.filter((criterion) => criterion.result === "PASS").length;
+	if (total > 0 && passed === total) return `${passed}/${total} passed`;
+	return `${total - passed} of ${total} failed`;
+}
+
 /** Verify card: verdict badge, criterion rows with marks and dim evidence, gaps. */
 export class AurelVerifyCard implements Component {
 	private readonly verdict: VerificationVerdict;
+	private readonly commands: readonly string[];
 
-	constructor(verdict: VerificationVerdict) {
+	constructor(verdict: VerificationVerdict, options: { commands?: readonly string[] } = {}) {
 		this.verdict = verdict;
+		this.commands = options.commands ?? verdict.commands ?? [];
 	}
 
 	invalidate(): void {}
@@ -129,7 +146,7 @@ export class AurelVerifyCard implements Component {
 		out.push(
 			titledBorder({
 				title: `${theme.fg("accent", theme.bold("verify"))}  ${badge}`,
-				right: theme.fg("dim", COMMON_STRINGS.dot),
+				right: theme.fg("dim", verdictCount(this.verdict)),
 				width: safeWidth,
 				border: borderFor("verify"),
 				bg: "surface",
@@ -147,6 +164,12 @@ export class AurelVerifyCard implements Component {
 			for (const evidence of wrapText(theme.fg("dim", criterion.evidence), Math.max(1, inner - 6))) {
 				row(`      ${evidence}`);
 			}
+		}
+		const time = formatVerificationTime(this.verdict.timestamp);
+		if (time || this.commands.length > 0) {
+			const timePart = time ? `${this.verdict.verdict === "VERIFIED" ? "passed at" : "checked at"} ${time}` : undefined;
+			const commandPart = this.commands.length > 0 ? `check: ${this.commands.join("; ")}` : "check: none declared";
+			row(theme.fg("dim", fit([timePart, commandPart].filter(Boolean).join(" · "), inner + 2)));
 		}
 		if (this.verdict.gaps.length > 0) {
 			row("");

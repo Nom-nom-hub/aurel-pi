@@ -130,6 +130,8 @@ const samplePlan: TaskPlan = {
 
 const sampleVerdictPass: VerificationVerdict = {
 	verdict: "VERIFIED",
+	timestamp: "2026-12-20T21:14:05.000Z",
+	commands: ["npx vitest run test/aurel-workflow.test.ts"],
 	criteria: [
 		{
 			id: "C1",
@@ -149,6 +151,8 @@ const sampleVerdictPass: VerificationVerdict = {
 
 const sampleVerdictFail: VerificationVerdict = {
 	verdict: "FAILED",
+	timestamp: "2026-12-20T21:20:41.000Z",
+	commands: ["npx vitest run test/aurel-workflow.test.ts"],
 	criteria: [
 		{
 			id: "C1",
