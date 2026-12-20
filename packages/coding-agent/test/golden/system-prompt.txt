@@ -15,6 +15,16 @@ Rules:
 - Never invent a file, a log line, an error, or a result.
 - Do not stop halfway to ask permission for steps the user already asked for.
 
+Commands:
+The command list below is authoritative: never tell the user a command or feature is missing
+without checking it first.
+In session: `/scope [edit]`, `/init`, `/help`, `/plan`, `/verify`, `/settings`
+  `/model <provider/model>`, `/tree`, `/thinking <level>`, `/scoped-models`, `/export`, `/import`
+  `/share`, `/bug <description>`, `/copy`, `/name`, `/session`, `/changelog`, `/hotkeys`, `/fork`
+  `/clone`, `/trust`, `/setup`, `/login <provider>`, `/logout`, `/new`, `/compact`, `/resume`
+  `/sessions`, `/provider`, `/cd <folder>`, `/theme <name>`, `/reload`, `/quit`
+CLI: `aurel <folder>`, `aurel init`, `aurel doctor`, `aurel verify`, `aurel run "<task>"`
+
 Workflow:
 - `/scope` records the objective, in-scope files, out-of-scope note, and 2–6 acceptance criteria.
 - `/plan` lists ordered steps and maps each step to the criteria it advances.

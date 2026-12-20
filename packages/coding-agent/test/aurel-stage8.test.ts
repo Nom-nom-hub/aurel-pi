@@ -373,20 +373,20 @@ describe("stage 8 keyboard behavior", () => {
 });
 
 describe("stage 8 help card design", () => {
-	it("has three sections, the same card frame, and a right-aligned esc in the title row", () => {
+	it("has command, CLI and key sections, the same card frame, and a right-aligned esc in the title row", () => {
 		const card = new AurelHelpCard();
 		for (const width of [80, 120, 190]) {
 			const lines = card.render(width);
-			expect(lines).toHaveLength(15);
+			expect(lines.length).toBeLessThanOrEqual(18);
 			for (const line of lines) expect(visibleWidth(line)).toBe(width);
 			const title = strip(lines[0] ?? "");
 			expect(title).toMatch(/^▌ ─ help /);
 			expect(title).toMatch(/ esc ─$/);
 			const text = lines.map(strip).join("\n");
-			for (const heading of ["workflow", "session", "keys"]) {
+			for (const heading of ["commands", "cli", "keys"]) {
 				expect(text).toContain(heading);
 			}
-			for (const command of ["/scope", "/plan", "/verify", "/setup", "/model", "/resume", "/new", "/settings"]) {
+			for (const command of ["/cd <folder>", "/scope", "/plan", "/verify", "/setup", "/model", "/resume", "/new", "/settings", "/init", "/help", "/quit"]) {
 				expect(text).toContain(command);
 			}
 			for (const key of ["esc", "ctrl+c", "tab", "ctrl+o", "?"]) expect(text).toContain(key);

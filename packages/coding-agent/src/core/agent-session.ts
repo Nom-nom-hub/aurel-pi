@@ -57,6 +57,7 @@ import {
 	resetApiProviders,
 	streamSimple,
 } from "@earendil-works/pi-ai/compat";
+import { splitReasoningFromText } from "../aurel/reasoning.ts";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
@@ -4692,7 +4693,7 @@ export class AgentSession {
 		let text = "";
 		for (const content of (lastAssistant as AssistantMessage).content) {
 			if (content.type === "text") {
-				text += content.text;
+				text += splitReasoningFromText(content.text).text;
 			}
 		}
 

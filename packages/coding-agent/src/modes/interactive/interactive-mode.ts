@@ -3559,6 +3559,11 @@ export class InteractiveMode {
 				this.openHelp();
 				return;
 			}
+			if (text === "/init") {
+				this.editor.setText("");
+				await this.createStarterProjectFile();
+				return;
+			}
 			if (text === "/setup") {
 				this.editor.setText("");
 				this.handleSetupCommand();

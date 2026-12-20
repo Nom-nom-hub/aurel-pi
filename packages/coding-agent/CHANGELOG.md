@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.4
+
+AUREL now knows its own command surface. The built-in prompt lists every registered slash command and the `aurel` CLI commands, and states that the list is authoritative, so the model checks it before saying a command or feature is missing. `/help` renders the same list from the live registry, and a parity test keeps the prompt, help card, and registry in step. `/init` now works inside a session.
+
+Model reasoning stays out of the reply. Thinking streams in its own labelled, muted block above the answer, including reasoning tags that providers put inside text content. Copying the last reply returns only the answer.
+
+New projects created with `aurel init` now record the commit attribution rule: commit as the user, with no AI co-author trailers.
+
 ## 0.1.3
 
 Fixed a crash in the packaged single-file builds. Built-in themes now live inside the executable, so `/settings`, `/theme`, and every screen that lists themes no longer read `theme/*.json` from next to the binary. If an embedded built-in is missing or unreadable, AUREL falls back to the compiled-in default theme and logs a short warning instead of exiting.

@@ -1,3 +1,28 @@
+import { BUILTIN_SLASH_COMMANDS } from "../core/slash-commands.ts";
+import { AUREL_CLI_COMMANDS, formatSlashCommand } from "./command-surface.ts";
+
+const MAX_LINE = 104;
+
+function wrapCommandTokens(label: string, tokens: readonly string[]): string {
+	const lines: string[] = [];
+	let line = `${label} `;
+	for (const [index, token] of tokens.entries()) {
+		const piece = `\`${token}\``;
+		const next = line.endsWith(`${label} `) ? `${line}${piece}` : `${line}, ${piece}`;
+		if (index > 0 && next.length > MAX_LINE) {
+			lines.push(line);
+			line = `  ${piece}`;
+		} else {
+			line = next;
+		}
+	}
+	lines.push(line);
+	return lines.join("\n");
+}
+
+const IN_SESSION_COMMANDS = BUILTIN_SLASH_COMMANDS.map(formatSlashCommand);
+const CLI_COMMANDS = AUREL_CLI_COMMANDS.map((item) => item.command);
+
 /**
  * AUREL's built-in system prompt. Engine hooks and tool sections stay in
  * `core/system-prompt.ts`; this file owns the behaviour layer.
@@ -18,6 +43,12 @@ Rules:
 - Use markdown. Reference files as \`path:line\`. Put a language on every code block.
 - Never invent a file, a log line, an error, or a result.
 - Do not stop halfway to ask permission for steps the user already asked for.
+
+Commands:
+The command list below is authoritative: never tell the user a command or feature is missing
+without checking it first.
+${wrapCommandTokens("In session:", IN_SESSION_COMMANDS)}
+${wrapCommandTokens("CLI:", CLI_COMMANDS)}
 
 Workflow:
 - \`/scope\` records the objective, in-scope files, out-of-scope note, and 2–6 acceptance criteria.

@@ -1,8 +1,10 @@
-/** Designed help card with three sections: workflow, session, and keys. */
+/** Designed help card: every registered command, the CLI surface, and keys. */
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
+import { AUREL_CLI_COMMANDS, formatSlashCommand } from "../../../aurel/command-surface.ts";
+import { BUILTIN_SLASH_COMMANDS } from "../../../core/slash-commands.ts";
+import { theme } from "../theme/theme.ts";
 import { cardBottom, cardRow, fit, RAIL_WIDTH, titledBorder } from "./grid.ts";
 import { HELP_STRINGS } from "./strings/help.ts";
-import { theme } from "../theme/theme.ts";
 
 interface HelpItem {
 	key: string;
@@ -32,6 +34,29 @@ function pairRows(items: readonly HelpItem[]): HelpItem[][] {
 	return rows;
 }
 
+function tokenLines(tokens: readonly string[], width: number): string[] {
+	const separator = ", ";
+	const lines: string[] = [];
+	let current: string[] = [];
+	let currentWidth = 0;
+	for (const token of tokens) {
+		const tokenWidth = visibleWidth(token);
+		const nextWidth = current.length === 0 ? tokenWidth : currentWidth + separator.length + tokenWidth;
+		if (current.length > 0 && nextWidth > width) {
+			lines.push(current.map((item) => theme.fg("accent", item)).join(theme.fg("muted", separator)));
+			current = [token];
+			currentWidth = tokenWidth;
+		} else {
+			current.push(token);
+			currentWidth = nextWidth;
+		}
+	}
+	if (current.length > 0) {
+		lines.push(current.map((item) => theme.fg("accent", item)).join(theme.fg("muted", separator)));
+	}
+	return lines;
+}
+
 export class AurelHelpCard implements Component {
 	invalidate(): void {}
 
@@ -50,15 +75,18 @@ export class AurelHelpCard implements Component {
 			}),
 		);
 		const row = (text: string) => out.push(cardRow(text, safeWidth, "surface"));
-		const section = (title: string, items: readonly HelpItem[]) => {
+		const section = (title: string, lines: readonly string[]) => {
 			row(theme.bold(theme.fg("accent2", title)));
-			for (const pair of pairRows(items)) row(pairRow(pair, inner));
+			for (const line of lines) row(line);
 		};
-		section(HELP_STRINGS.sections.workflow, HELP_STRINGS.workflow);
-		row("");
-		section(HELP_STRINGS.sections.session, HELP_STRINGS.session);
-		row("");
-		section(HELP_STRINGS.sections.keys, HELP_STRINGS.keys);
+		const commandTokens = BUILTIN_SLASH_COMMANDS.map(formatSlashCommand);
+		const cliTokens = AUREL_CLI_COMMANDS.map((item) => item.command);
+		section(HELP_STRINGS.sections.commands, tokenLines(commandTokens, inner));
+		section(HELP_STRINGS.sections.cli, tokenLines(cliTokens, inner));
+		section(
+			HELP_STRINGS.sections.keys,
+			pairRows(HELP_STRINGS.keys).map((pair) => pairRow(pair, inner)),
+		);
 		out.push(cardBottom(safeWidth, "borderStrong", "surface"));
 		const prefix = railPrefix();
 		return out.map((line) => `${prefix}${line}`);

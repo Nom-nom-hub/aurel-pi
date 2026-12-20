@@ -31,6 +31,7 @@ npm test
 - State the command and its real result for every build or test claim.
 - Add project rules here: formatting, naming, error handling, review flow.
 - Reference files as \`path:line\`.
+- Commit as the user, not as an AI: use their name and email, and add no AI co-author trailers.
 - Never touch generated files, secrets, or lockfiles unless asked.
 
 ## What done means

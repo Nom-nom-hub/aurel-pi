@@ -1,4 +1,5 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
+import { splitReasoningFromText } from "../../../aurel/reasoning.ts";
 import {
 	type Component,
 	Container,
@@ -9,6 +10,7 @@ import {
 	Text,
 } from "@earendil-works/pi-tui";
 import type { MarkdownTransformer } from "../../../core/extensions/types.ts";
+import { COMMON_STRINGS } from "../aurel/strings/common.ts";
 import { getMarkdownTheme, theme } from "../theme/theme.ts";
 import { createMarkdownTransform } from "./markdown-transform.ts";
 
@@ -148,10 +150,22 @@ export class AssistantMessageComponent extends Container {
 			this.contentContainer.addChild(child);
 		};
 
+		// Reasoning sent inside reply text moves into a thinking block above that reply.
+		const contentBlocks: AssistantMessage["content"] = [];
+		for (const content of message.content) {
+			if (content.type === "text") {
+				const split = splitReasoningFromText(content.text, { streaming: this.isStreaming });
+				if (split.thinking.trim()) contentBlocks.push({ type: "thinking", thinking: split.thinking });
+				if (split.text.trim()) contentBlocks.push({ type: "text", text: split.text });
+			} else {
+				contentBlocks.push(content);
+			}
+		}
+
 		// Render content in order
 		let thinkingRunIndex = 0;
-		for (let i = 0; i < message.content.length; i++) {
-			const content = message.content[i];
+		for (let i = 0; i < contentBlocks.length; i++) {
+			const content = contentBlocks[i];
 			if (content.type === "text" && content.text.trim()) {
 				// Assistant text messages with no background - trim the text
 				// Set paddingY=0 to avoid extra spacing before tool executions
@@ -174,8 +188,8 @@ export class AssistantMessageComponent extends Container {
 				);
 			} else if (content.type === "thinking") {
 				const thinkingBlocks: string[] = [];
-				for (; i < message.content.length; i++) {
-					const thinkingContent = message.content[i];
+				for (; i < contentBlocks.length; i++) {
+					const thinkingContent = contentBlocks[i];
 					if (thinkingContent.type !== "thinking") {
 						break;
 					}
@@ -197,9 +211,24 @@ export class AssistantMessageComponent extends Container {
 					continue;
 				}
 				const thinking = thinkingBlocks.join("\n\n");
-				const thinkingComponent = hidden
-					? new Text(theme.italic(theme.fg("thinkingText", this.hiddenThinkingLabel)), this.outputPad, 0)
-					: markdownBlock(
+				let thinkingComponent: Component;
+				if (hidden) {
+					thinkingComponent = new Text(
+						theme.italic(theme.fg("thinkingText", this.hiddenThinkingLabel)),
+						this.outputPad,
+						0,
+					);
+				} else {
+					const container = new Container();
+					container.addChild(
+						new Text(
+							theme.italic(theme.fg("thinkingText", COMMON_STRINGS.labels.thinking)),
+							this.outputPad,
+							0,
+						),
+					);
+					container.addChild(
+						markdownBlock(
 							"thinking",
 							thinking,
 							() =>
@@ -222,7 +251,10 @@ export class AssistantMessageComponent extends Container {
 										),
 									},
 								),
-						);
+						),
+					);
+					thinkingComponent = container;
+				}
 				addVisibleChild(
 					new MouseRegion(thinkingComponent, (event) => {
 						if (event.type !== "click" || event.button !== "left") return undefined;

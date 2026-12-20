@@ -149,6 +149,8 @@ describe("AUREL.md and instructions", () => {
 		for (const heading of ["What this project is", "The commands that must pass", "The rules", "What done means"]) {
 			expect(STARTER_AUREL_MD).toContain(heading);
 		}
+		expect(STARTER_AUREL_MD).toContain("Commit as the user, not as an AI");
+		expect(STARTER_AUREL_MD).toContain("no AI co-author trailers");
 	});
 
 	it("carries every behaviour rule in the built-in prompt", () => {

@@ -20,6 +20,8 @@ export interface BuiltinSlashCommand {
 
 export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
 	{ name: "scope", description: "Write or edit the task scope and acceptance criteria", argumentHint: "[edit]", group: "workflow" },
+	{ name: "init", description: "Write a starter AUREL.md in this project", group: "workflow" },
+	{ name: "help", description: "Show commands and keys", group: "session" },
 	{ name: "plan", description: "Order the steps and map each to acceptance criteria", group: "workflow" },
 	{ name: "verify", description: "Run an independent, read-only verifier on the scope", group: "workflow" },
 	{ name: "settings", description: "Open settings menu", group: "session" },

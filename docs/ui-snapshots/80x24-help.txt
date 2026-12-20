@@ -1,21 +1,21 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
     ▌ ─ help ───────────────────────────────────────────────────────── esc ─
-    ▌  workflow
-    ▌  /scope write or edit scope        /plan  order steps by criterion
-    ▌  /verify run independent check
-    ▌
-    ▌  session
-    ▌  /setup connect a model provider   /model select a model
-    ▌  /resume pick a previous session   /new    start a fresh session
-    ▌  /help     open this help          /settings change preferences
-    ▌
+    ▌  commands
+    ▌  /scope [edit], /init, /help, /plan, /verify, /settings
+    ▌  /model <provider/model>, /tree, /thinking <level>, /scoped-models
+    ▌  /export, /import, /share, /bug <description>, /copy, /name
+    ▌  /session, /changelog, /hotkeys, /fork, /clone, /trust, /setup
+    ▌  /login <provider>, /logout, /new, /compact, /resume, /sessions
+    ▌  /provider, /cd <folder>, /theme <name>, /reload, /quit
+    ▌  cli
+    ▌  aurel <folder>, aurel init, aurel doctor, aurel verify
+    ▌  aurel run "<task>"
     ▌  keys
     ▌  esc    cancel; esc twice clears   ctrl+c stop turn; twice exits
     ▌  tab    complete highlighted       ctrl+o expand the last result
     ▌  ↑ ↓ move in the slash panel       ?   open this help
     ▌ ──────────────────────────────────────────────────────────────────────
-
 
     ┌──────────────────────────────────────────────────────────────────────┐
     │                                                                      │

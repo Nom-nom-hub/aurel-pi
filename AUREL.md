@@ -35,6 +35,7 @@ npm run ui:snapshots
 - Keep user-facing copy short, specific, and calm. No exclamation marks or marketing words.
 - Update `test/golden/system-prompt.txt` in the same change when the system prompt changes.
 - Reference files as `path:line`.
+- Commit as the user, not as an AI: use their name and email, and add no AI co-author trailers.
 - Never touch `node_modules/`, `dist/`, generated model catalogs, secrets, or lockfiles unless asked.
 
 ## What done means

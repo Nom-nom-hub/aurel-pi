@@ -1,6 +1,7 @@
 /** AUREL transcript blocks: turns, tools, result cards, notices and welcome. */
 import type { Component } from "@earendil-works/pi-tui";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { splitReasoningFromText } from "../../../aurel/reasoning.ts";
 import { AurelMarkdown } from "./markdown.ts";
 import { cardBottom, cardRow, cut, fillRow, fit, RAIL_WIDTH, ruleRow, splitRow, titledBorder, wrapText } from "./grid.ts";
 import { COMMON_STRINGS } from "./strings/common.ts";
@@ -132,8 +133,18 @@ export class AurelAssistantMessage implements Component {
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
 		const contentWidth = Math.max(1, safeWidth - RAIL_WIDTH);
-		const out: string[] = [];
+		const blocks: AurelAssistantContentBlock[] = [];
 		for (const block of this.blocks) {
+			if (block.kind !== "text") {
+				blocks.push(block);
+				continue;
+			}
+			const split = splitReasoningFromText(block.text, { streaming: this.streaming });
+			if (split.thinking.trim()) blocks.push({ kind: "thinking", text: split.thinking });
+			if (split.text.trim()) blocks.push({ kind: "text", text: split.text });
+		}
+		const out: string[] = [];
+		for (const block of blocks) {
 			if (block.text.trim().length === 0) continue;
 			if (out.length > 0) out.push(railPrefix(block.kind === "thinking" ? "thinking" : "aurel").trimEnd());
 			if (block.kind === "thinking") {
