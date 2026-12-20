@@ -18,6 +18,7 @@ import {
 import { AUREL_DIR, ensureAurelIgnored } from "./evidence.ts";
 import { completeText, stripCodeFence } from "./headless.ts";
 import { recordProofCommand } from "./proof.ts";
+import { RewindStore } from "./rewind.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -491,6 +492,8 @@ export async function runGoal(options: GoalRunOptions): Promise<GoalReport> {
 		}
 
 		brakes.addStep(1);
+		const rewindStore = new RewindStore(options.cwd);
+		const rewindStart = rewindStore.maxStepId();
 		const proofs: GoalStepProof[] = [];
 		let stepDone = false;
 		let stoppedByCap: BrakeKind | undefined;
@@ -571,6 +574,13 @@ export async function runGoal(options: GoalRunOptions): Promise<GoalReport> {
 			proofs.push(proof);
 			try {
 				recordProofCommand(options.cwd, proof.command, proof.output, proof.passed, proof.exitCode);
+				rewindStore.annotateProofSince(rewindStart, {
+					command: proof.command,
+					exitCode: proof.exitCode,
+					passed: proof.passed,
+					output: proof.output.slice(0, 200),
+					at: proof.at,
+				});
 			} catch {
 				// Proof bookkeeping is best-effort.
 			}
@@ -594,7 +604,26 @@ export async function runGoal(options: GoalRunOptions): Promise<GoalReport> {
 				const message = `goal: step ${index + 1} - ${step}`.replace(/\s+/g, " ").slice(0, 72);
 				try {
 					const committed = await options.commit(message, options.cwd);
-					if (committed.ok && !committed.skipped && committed.hash) commitHash = committed.hash;
+					if (committed.ok && !committed.skipped && committed.hash) {
+						commitHash = committed.hash;
+						const latestProof = proofs[proofs.length - 1];
+						try {
+							rewindStore.recordCommit(
+								message,
+								latestProof
+									? {
+											command: latestProof.command,
+											exitCode: latestProof.exitCode,
+											passed: latestProof.passed,
+											output: latestProof.output.slice(0, 200),
+											at: latestProof.at,
+										}
+									: undefined,
+							);
+						} catch {
+							// Rewind bookkeeping is best-effort.
+						}
+					}
 					if (committed.message) commitNote = committed.message;
 					if (!committed.ok) {
 						commitNote = committed.skipped

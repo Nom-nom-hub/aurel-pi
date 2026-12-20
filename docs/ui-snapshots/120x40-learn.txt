@@ -1,0 +1,40 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                              ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+      ▌ you  ────────────────────────────────────────────────────────────────────────────────────────────────────
+      ▌
+      ▌ /learn add retry backoff
+      ▌
+      ▌ ─ learned skill ────────────────────────────────────────────────────────────────────── add-retry-backoff ─
+      ▌  Add retry backoff
+      ▌  How to add retries to the fetch client
+      ▌  /home/teck/.aurel/self/skills/add-retry-backoff.md
+      ▌
+      ▌  When to use
+      ▌
+      ▌  A task touches the fetch client retry path.
+      ▌
+      ▌  Exact steps
+      ▌
+      ▌  1. Edit `src/fetch.ts` (edit)
+      ▌
+      ▌     ```diff
+      ▌     -const retry = 1;
+      ▌     +const retry = 3;
+      ▌     ```
+      ▌
+      ▌  Proof
+      ▌
+      ▌  - `npm test` -> exit 0 (passed)
+      ▌
+      ▌  edit: /self edit add-retry-backoff · remove: /self remove add-retry-backoff
+      ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+      ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+      │                                                                                                          │
+      │ › ask aurel to read, change, or explain your code                                                        │
+      │                                                                                                          │
+      └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

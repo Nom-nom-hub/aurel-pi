@@ -4,10 +4,11 @@
                                          ▌
                                          ▌ /race make the prompt card report the last verification
                                          ▌
-                                         ▌ ─ race ───────────────────────────────────────────────────────────────────────────────────────────────────────── pick winner ─
+                                         ▌ ─ race ──────────────────────────────────────────────────────────────────────────────────────────────────────────── winner A ─
                                          ▌  make the prompt card report the last verification
+                                         ▌  check: npm test
                                          ▌
-                                         ▌  A  anthropic/claude-sonnet-4   passed
+                                         ▌  ★ A  anthropic/claude-sonnet-4   passed
                                          ▌    current · 142.0s · $0.18
                                          ▌    changes: ~src/modes/interactive/aurel/prompt.ts
                                          ▌    proof: npx vitest run test/aurel-workflow.test.ts -> 14 passed
@@ -17,10 +18,9 @@
                                          ▌    changes: +src/aurel/prompt-state.ts, ~src/modes/interactive/aurel/prompt.ts
                                          ▌    proof: npx vitest run test/aurel-workflow.test.ts -> 1 failed, 13 passed
                                          ▌
-                                         ▌  [a] keep A · [b] keep B · esc keeps both copies
+                                         ▌  why: proof passed; B failed proof
+                                         ▌  kept A copy; loser copy dropped: /work/aurel-pi/.aurel/race/m4k9-x2z1-a
                                          ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
 
 
 

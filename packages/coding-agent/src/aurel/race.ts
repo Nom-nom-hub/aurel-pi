@@ -4,9 +4,22 @@
  * dropped.
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync } from "node:fs";
-import { basename, join, relative, resolve } from "node:path";
+import {
+	copyFileSync,
+	type Dirent,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	readlinkSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+} from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { AUREL_DIR, ensureAurelIgnored } from "./evidence.ts";
+import { resolveGoalVerifyCommand, runGoalVerifyCommand } from "./goal.ts";
+import { recordProofCommand } from "./proof.ts";
 
 export interface RaceModelRef {
 	provider: string;
@@ -32,6 +45,8 @@ export interface RaceContender {
 	cost?: number;
 	error?: string;
 	resultText?: string;
+	/** Number of changed files; used to compare passing attempts. */
+	diffCount?: number;
 }
 
 export interface RaceRunResult {
@@ -42,8 +57,11 @@ export interface RaceRunResult {
 	finishedAt: string;
 	contenders: [RaceContender, RaceContender];
 	winner?: "A" | "B";
+	winnerReason?: string;
+	bothFailed?: boolean;
 	loserDropped?: boolean;
 	keptCopyDir?: string;
+	verifyCommand?: string;
 	warnings: string[];
 }
 
@@ -119,9 +137,16 @@ export function parseRaceArgs(args: string[]): RaceArgsParseResult {
 			keepLoser = true;
 			continue;
 		}
-		if (arg === "--second" || arg === "--model" || arg === "--winner" || arg === "--api-key" || arg === "--max-steps") {
+		if (
+			arg === "--second" ||
+			arg === "--model" ||
+			arg === "--winner" ||
+			arg === "--api-key" ||
+			arg === "--max-steps"
+		) {
 			const value = args[index + 1];
-			if (value === undefined || (arg !== "--api-key" && value.startsWith("-"))) return { ok: false, error: `${arg} requires a value` };
+			if (value === undefined || (arg !== "--api-key" && value.startsWith("-")))
+				return { ok: false, error: `${arg} requires a value` };
 			index += 1;
 			if (arg === "--second") second = value;
 			else if (arg === "--model") model = value;
@@ -132,7 +157,8 @@ export function parseRaceArgs(args: string[]): RaceArgsParseResult {
 				winner = upper;
 			} else {
 				const parsed = Number.parseInt(value, 10);
-				if (!Number.isFinite(parsed) || parsed < 1) return { ok: false, error: "--max-steps must be a positive integer" };
+				if (!Number.isFinite(parsed) || parsed < 1)
+					return { ok: false, error: "--max-steps must be a positive integer" };
 				maxSteps = parsed;
 			}
 			continue;
@@ -150,12 +176,17 @@ export function formatRaceModel(model: RaceModelRef): string {
 	return `${model.provider}/${model.id}`;
 }
 
-const COPY_SKIP = new Set([".git", "node_modules", AUREL_DIR, ".next", "dist", "coverage", ".turbo", ".cache", ".DS_Store"]);
-
-function copyFilter(source: string): boolean {
-	const name = basename(source);
-	return !COPY_SKIP.has(name);
-}
+const COPY_SKIP = new Set([
+	".git",
+	"node_modules",
+	AUREL_DIR,
+	".next",
+	"dist",
+	"coverage",
+	".turbo",
+	".cache",
+	".DS_Store",
+]);
 
 function copyTree(src: string, dst: string, skipAbs: string): void {
 	mkdirSync(dst, { recursive: true });
@@ -216,7 +247,7 @@ function hashFile(path: string, size: number): string {
 export function snapshotTree(root: string): Map<string, string> {
 	const snapshot = new Map<string, string>();
 	const walk = (dir: string) => {
-		let entries;
+		let entries: Dirent[];
 		try {
 			entries = readdirSync(dir, { withFileTypes: true });
 		} catch {
@@ -287,14 +318,23 @@ export function formatRaceResult(result: RaceRunResult): string[] {
 			lines.push(`  error: ${contender.error.replace(/\s+/g, " ").slice(0, 200)}`);
 			continue;
 		}
-		const changed = [...contender.changes.added.map((path) => `+${path}`), ...contender.changes.modified.map((path) => `~${path}`), ...contender.changes.deleted.map((path) => `-${path}`)];
+		const changed = [
+			...contender.changes.added.map((path) => `+${path}`),
+			...contender.changes.modified.map((path) => `~${path}`),
+			...contender.changes.deleted.map((path) => `-${path}`),
+		];
 		lines.push(`  changes: ${changed.length > 0 ? changed.join(", ") : "none"}`);
 		lines.push(`  proof: ${contender.proof.replace(/\s+/g, " ").slice(0, 240)}`);
 		lines.push(`  copy: ${contender.copyDir}`);
 	}
 	if (result.winner) {
-		lines.push(`winner: ${result.winner}${result.loserDropped ? " · loser copy dropped" : result.warnings.length ? ` · ${result.warnings.join("; ")}` : ""}`);
+		lines.push(
+			`winner: ${result.winner}${result.winnerReason ? ` · ${result.winnerReason}` : ""}${result.loserDropped ? " · loser copy dropped" : result.warnings.length ? ` · ${result.warnings.join("; ")}` : ""}`,
+		);
 		if (result.keptCopyDir) lines.push(`kept: ${result.keptCopyDir}`);
+	} else if (result.bothFailed) {
+		lines.push(`result: both attempts failed proof${result.winnerReason ? ` · ${result.winnerReason}` : ""}`);
+		for (const contender of result.contenders) lines.push(`kept ${contender.id}: ${contender.copyDir}`);
 	}
 	return lines;
 }
@@ -310,6 +350,8 @@ export interface RunRaceOptions {
 	pickWinner?: (result: RaceRunResult) => Promise<"A" | "B" | undefined>;
 	keepLoser?: boolean;
 	runId?: string;
+	/** Command to run in both copies after the task; defaults to the project verify command. */
+	verifyCommand?: string;
 }
 
 async function runContender(options: {
@@ -318,6 +360,7 @@ async function runContender(options: {
 	copyDir: string;
 	task: string;
 	runner: RaceRunner;
+	verifyCommand?: string;
 	signal?: AbortSignal;
 	onLine?: (line: string) => void;
 }): Promise<RaceContender> {
@@ -326,23 +369,53 @@ async function runContender(options: {
 	let output: RaceRunOutput = {};
 	let error: string | undefined;
 	try {
-		output = (await options.runner({ task: options.task, copyDir: options.copyDir, model: options.model, contender: options.id, signal: options.signal, onLine: options.onLine })) ?? {};
+		output =
+			(await options.runner({
+				task: options.task,
+				copyDir: options.copyDir,
+				model: options.model,
+				contender: options.id,
+				signal: options.signal,
+				onLine: options.onLine,
+			})) ?? {};
 	} catch (caught) {
 		error = caught instanceof Error ? caught.message : String(caught);
 	}
-	const durationMs = Date.now() - started;
-	const after = snapshotTree(options.copyDir);
-	const changes = diffSnapshots(before, after);
-	const testStatus = error
+	let testStatus: RaceContender["testStatus"] = error
 		? "not-run"
-		: output.testStatus ?? (output.verdict === "VERIFIED" ? "passed" : output.verdict ? "failed" : "not-run");
-	const proof =
+		: (output.testStatus ?? (output.verdict === "VERIFIED" ? "passed" : output.verdict ? "failed" : "not-run"));
+	let proof =
 		output.proof ??
 		(error
 			? `run failed: ${error.replace(/\s+/g, " ").slice(0, 200)}`
 			: output.testStatus === "not-run" || (!output.verdict && !output.proof)
 				? "unverified — no check was run"
 				: `verdict ${output.verdict ?? output.testStatus ?? "unverified"}`);
+	if (options.verifyCommand && !error) {
+		try {
+			const checked = await runGoalVerifyCommand(options.verifyCommand, options.copyDir, options.signal);
+			testStatus = checked.passed ? "passed" : "failed";
+			proof = `${options.verifyCommand} -> exit ${checked.exitCode} (${checked.passed ? "passed" : "failed"})${checked.output ? ` · ${checked.output.replace(/\s+/g, " ").slice(0, 160)}` : ""}`;
+			try {
+				recordProofCommand(
+					options.copyDir,
+					options.verifyCommand,
+					checked.output,
+					checked.passed,
+					checked.exitCode,
+				);
+			} catch {
+				// Proof bookkeeping is best-effort.
+			}
+		} catch (caught) {
+			testStatus = "failed";
+			proof = `${options.verifyCommand} -> check could not run: ${caught instanceof Error ? caught.message : String(caught)}`;
+		}
+	}
+	const durationMs = Date.now() - started;
+	const after = snapshotTree(options.copyDir);
+	const changes = diffSnapshots(before, after);
+	const diffCount = changes.added.length + changes.modified.length + changes.deleted.length;
 	return {
 		id: options.id,
 		label: options.id === "A" ? "current" : "challenger",
@@ -352,6 +425,7 @@ async function runContender(options: {
 		changes,
 		testStatus,
 		proof,
+		diffCount,
 		...(output.verdict ? { verdict: output.verdict } : {}),
 		...(output.cost !== undefined ? { cost: output.cost } : {}),
 		...(output.resultText ? { resultText: output.resultText } : {}),
@@ -359,7 +433,44 @@ async function runContender(options: {
 	};
 }
 
-/** Run a race: two isolated copies, one model each, then optional winner selection. */
+/** Pick a winner from proof first, then smaller diff. Both failed means no winner and both copies stay. */
+async function pickRaceWinner(result: RaceRunResult, options: RunRaceOptions): Promise<"A" | "B" | undefined> {
+	const [a, b] = result.contenders;
+	const passedA = a.testStatus === "passed" && !a.error;
+	const passedB = b.testStatus === "passed" && !b.error;
+	if (passedA && !passedB) {
+		result.winnerReason = `proof passed; B ${b.testStatus === "not-run" ? "had no check" : "failed proof"}`;
+		return "A";
+	}
+	if (!passedA && passedB) {
+		result.winnerReason = `proof passed; A ${a.testStatus === "not-run" ? "had no check" : "failed proof"}`;
+		return "B";
+	}
+	if (!passedA && !passedB) {
+		result.bothFailed = true;
+		result.winnerReason = "both attempts failed proof; both copies are kept";
+		return undefined;
+	}
+	const diffA = a.diffCount ?? a.changes.added.length + a.changes.modified.length + a.changes.deleted.length;
+	const diffB = b.diffCount ?? b.changes.added.length + b.changes.modified.length + b.changes.deleted.length;
+	if (diffA < diffB) {
+		result.winnerReason = `both passed; A has the smaller diff (${diffA} vs ${diffB} files)`;
+		return "A";
+	}
+	if (diffB < diffA) {
+		result.winnerReason = `both passed; B has the smaller diff (${diffB} vs ${diffA} files)`;
+		return "B";
+	}
+	const picked = options.pickWinner ? await options.pickWinner(result) : undefined;
+	if (picked) {
+		result.winnerReason = `both passed with the same diff size (${diffA} files); you picked ${picked}`;
+		return picked;
+	}
+	result.winnerReason = `both passed with the same diff size (${diffA} files); kept A by default`;
+	return "A";
+}
+
+/** Run a race: two isolated copies, one model each, proof check in both, then automatic winner. */
 export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 	const task = options.task.trim();
 	if (!task) throw new RaceError("race task is empty");
@@ -372,6 +483,7 @@ export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 	const runId = options.runId ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 	const dirA = join(baseDir, `${runId}-a`);
 	const dirB = join(baseDir, `${runId}-b`);
+	const verifyCommand = options.verifyCommand ?? resolveGoalVerifyCommand(options.cwd);
 	try {
 		createRaceCopy(options.cwd, dirA);
 		createRaceCopy(options.cwd, dirB);
@@ -383,7 +495,9 @@ export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 		} catch {
 			// Ignore cleanup.
 		}
-		throw new RaceError(`could not create isolated race copies: ${error instanceof Error ? error.message : String(error)}`);
+		throw new RaceError(
+			`could not create isolated race copies: ${error instanceof Error ? error.message : String(error)}`,
+		);
 	}
 	const startedAt = new Date().toISOString();
 	let contenders: [RaceContender, RaceContender];
@@ -395,6 +509,7 @@ export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 				copyDir: dirA,
 				task,
 				runner: options.runner,
+				...(verifyCommand ? { verifyCommand } : {}),
 				signal: options.signal,
 				onLine: options.onLine,
 			}),
@@ -404,6 +519,7 @@ export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 				copyDir: dirB,
 				task,
 				runner: options.runner,
+				...(verifyCommand ? { verifyCommand } : {}),
 				signal: options.signal,
 				onLine: options.onLine,
 			}),
@@ -418,22 +534,23 @@ export async function runRace(options: RunRaceOptions): Promise<RaceRunResult> {
 		startedAt,
 		finishedAt: new Date().toISOString(),
 		contenders,
+		...(verifyCommand ? { verifyCommand } : {}),
 		warnings: [],
 	};
-	if (options.pickWinner) {
-		const winner = await options.pickWinner(result);
-		if (winner && !options.keepLoser) {
-			result.winner = winner;
-			const loser = contenders.find((contender) => contender.id !== winner)!;
-			const kept = contenders.find((contender) => contender.id === winner)!;
-			try {
-				rmSync(loser.copyDir, { recursive: true, force: true });
-				result.loserDropped = true;
-				result.keptCopyDir = kept.copyDir;
-			} catch (error) {
-				result.warnings.push(`could not drop ${loser.id} copy: ${error instanceof Error ? error.message : String(error)}`);
-				result.keptCopyDir = kept.copyDir;
-			}
+	const winner = await pickRaceWinner(result, options);
+	if (winner && !options.keepLoser) {
+		result.winner = winner;
+		const loser = contenders.find((contender) => contender.id !== winner)!;
+		const kept = contenders.find((contender) => contender.id === winner)!;
+		try {
+			rmSync(loser.copyDir, { recursive: true, force: true });
+			result.loserDropped = true;
+			result.keptCopyDir = kept.copyDir;
+		} catch (error) {
+			result.warnings.push(
+				`could not drop ${loser.id} copy: ${error instanceof Error ? error.message : String(error)}`,
+			);
+			result.keptCopyDir = kept.copyDir;
 		}
 	}
 	return result;

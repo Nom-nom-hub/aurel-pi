@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { registerFauxProvider } from "@earendil-works/pi-ai/compat";
 import { Container } from "@earendil-works/pi-tui";
-import { fauxAssistantMessage, registerFauxProvider } from "@earendil-works/pi-ai/compat";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { VerificationWorkflow } from "../src/aurel/workflow.ts";
 import {
 	type CreateAgentSessionRuntimeFactory,
@@ -14,8 +14,8 @@ import {
 import { AuthStorage } from "../src/core/auth-storage.ts";
 import { getDefaultSessionDir, SessionManager } from "../src/core/session-manager.ts";
 import { hasAurelMd, resolveFolder, resolveFolderArgument } from "../src/core/working-folder.ts";
-import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
 import { NOTICE_STRINGS } from "../src/modes/interactive/aurel/strings/notices.ts";
+import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../src/utils/ansi.ts";
 
@@ -213,7 +213,13 @@ describe("/cd command and first-start key", () => {
 			setupAutocompleteProvider: vi.fn(),
 			showLoadedResources: vi.fn(),
 		};
-		for (const name of ["setupEditorSubmitHandler", "handleCdCommand", "addWorkflowNotice", "handleInitProjectKey", "createStarterProjectFile"]) {
+		for (const name of [
+			"setupEditorSubmitHandler",
+			"handleCdCommand",
+			"addWorkflowNotice",
+			"handleInitProjectKey",
+			"createStarterProjectFile",
+		]) {
 			context[name] = (InteractiveMode.prototype as any)[name].bind(context);
 		}
 		context.setupEditorSubmitHandler();

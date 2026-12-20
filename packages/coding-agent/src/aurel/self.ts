@@ -8,16 +8,7 @@
  *   log.jsonl / log.txt  one line per addition or decision
  */
 import { exec, execFile } from "node:child_process";
-import {
-	chmodSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	unlinkSync,
-	writeFileSync,
-} from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { promisify } from "node:util";
 import { AUREL_INSTRUCTIONS } from "./instructions.ts";
@@ -185,7 +176,7 @@ function shellQuote(path: string): string {
 	return `'${path.replace(/'/g, `'\\''`)}'`;
 }
 
-function detectRuntime(name: string, script: string, requested?: SelfToolRuntime): SelfToolRuntime {
+function detectRuntime(script: string, requested?: SelfToolRuntime): SelfToolRuntime {
 	if (requested) {
 		if (!["node", "python", "bash", "sh", "exec"].includes(requested)) {
 			throw new SelfError("runtime must be node, python, bash, sh, or exec");
@@ -275,11 +266,22 @@ async function runCheckCommand(
 		const stdout = String(error?.stdout ?? "");
 		const stderr = String(error?.stderr ?? error?.message ?? String(error));
 		const exitCode = typeof error?.code === "number" ? error.code : 1;
-		return { ok: false, exitCode, output: clipOutput(`${stdout}${stdout && stderr ? "\n" : ""}${stderr}`), command: resolved };
+		return {
+			ok: false,
+			exitCode,
+			output: clipOutput(`${stdout}${stdout && stderr ? "\n" : ""}${stderr}`),
+			command: resolved,
+		};
 	}
 }
 
-async function runToolScript(tool: SelfTool, argv: string[], input: string | undefined, cwd: string, timeoutMs = 120_000): Promise<SelfCheckResult> {
+async function runToolScript(
+	tool: SelfTool,
+	argv: string[],
+	input: string | undefined,
+	cwd: string,
+	timeoutMs = 120_000,
+): Promise<SelfCheckResult> {
 	const ext = extname(tool.file);
 	let command: string;
 	let args: string[];
@@ -342,7 +344,12 @@ async function runToolScript(tool: SelfTool, argv: string[], input: string | und
 		const stdout = String(error?.stdout ?? "");
 		const stderr = String(error?.stderr ?? error?.message ?? String(error));
 		const exitCode = typeof error?.code === "number" ? error.code : 1;
-		return { ok: false, exitCode, output: clipOutput(`${stdout}${stdout && stderr ? "\n" : ""}${stderr}`), command: shown };
+		return {
+			ok: false,
+			exitCode,
+			output: clipOutput(`${stdout}${stdout && stderr ? "\n" : ""}${stderr}`),
+			command: shown,
+		};
 	}
 }
 
@@ -388,7 +395,8 @@ export class SelfStore {
 
 	private roots(): string[] {
 		const roots = [this.root];
-		if (this.projectRoot && existsSync(this.projectRoot) && this.projectRoot !== this.root) roots.push(this.projectRoot);
+		if (this.projectRoot && existsSync(this.projectRoot) && this.projectRoot !== this.root)
+			roots.push(this.projectRoot);
 		return roots;
 	}
 
@@ -428,7 +436,10 @@ export class SelfStore {
 				const meta = readJson<SelfTool>(join(dir, entry));
 				if (!meta?.name || !SELF_TOOL_NAME.test(meta.name)) continue;
 				if (seen.has(meta.name)) continue;
-				const file = meta.file && isAbsolute(meta.file) ? meta.file : join(dir, meta.file ?? `${meta.name}${RUNTIME_EXT[meta.runtime] ?? ".mjs"}`);
+				const file =
+					meta.file && isAbsolute(meta.file)
+						? meta.file
+						: join(dir, meta.file ?? `${meta.name}${RUNTIME_EXT[meta.runtime] ?? ".mjs"}`);
 				if (!existsSync(file)) continue;
 				seen.add(meta.name);
 				tools.push({ ...meta, file, scope: root === this.root ? "user" : "project" });
@@ -456,7 +467,7 @@ export class SelfStore {
 				} catch {
 					continue;
 				}
-				let meta: Partial<SelfSkill> = {};
+				const meta: Partial<SelfSkill> = {};
 				let body = text;
 				const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
 				if (match) {
@@ -492,7 +503,9 @@ export class SelfStore {
 
 	findSkill(name: string): SelfSkill | undefined {
 		const needle = name.trim().toLowerCase();
-		return this.listSkills().find((skill) => skill.slug.toLowerCase() === needle || skill.title.toLowerCase() === needle);
+		return this.listSkills().find(
+			(skill) => skill.slug.toLowerCase() === needle || skill.title.toLowerCase() === needle,
+		);
 	}
 
 	listEdits(): SelfEdit[] {
@@ -573,20 +586,25 @@ export class SelfStore {
 		if (!SELF_TOOL_NAME.test(name)) {
 			throw new SelfError("invalid tool name: use lowercase letters, digits, underscores or hyphens (max 48 chars)");
 		}
-		const description = String(input.description ?? "").trim().replace(/\s+/g, " ");
+		const description = String(input.description ?? "")
+			.trim()
+			.replace(/\s+/g, " ");
 		if (!description || description.length > 240) {
 			throw new SelfError("tool description must be one line, 1-240 characters");
 		}
-		const usage = String(input.usage ?? name).trim().replace(/\s+/g, " ");
+		const usage = String(input.usage ?? name)
+			.trim()
+			.replace(/\s+/g, " ");
 		if (usage.length > 240) throw new SelfError("tool usage must be at most 240 characters");
 		const script = String(input.script ?? "");
 		if (!script.trim()) throw new SelfError("tool script is empty");
-		if (script.length > MAX_TOOL_SCRIPT) throw new SelfError(`tool script is too large (max ${MAX_TOOL_SCRIPT} bytes)`);
+		if (script.length > MAX_TOOL_SCRIPT)
+			throw new SelfError(`tool script is too large (max ${MAX_TOOL_SCRIPT} bytes)`);
 		const check = String(input.check ?? "").trim();
 		if (!check) throw new SelfError("a check command is required; a tool is kept only after its check passes");
 		assertSelfSafe("tool", `${name}\n${description}\n${usage}\n${script}`);
 
-		const runtime = detectRuntime(name, script, input.runtime);
+		const runtime = detectRuntime(script, input.runtime);
 		const scope = input.scope === "project" ? "project" : "user";
 		const root = scope === "project" ? join(this.projectCwd, ".aurel", "self") : this.root;
 		const toolsDir = join(root, "tools");
@@ -640,12 +658,17 @@ export class SelfStore {
 	}
 
 	addSkill(input: SelfSkillInput): SelfSkill {
-		const title = String(input.title ?? "").trim().replace(/\s+/g, " ");
+		const title = String(input.title ?? "")
+			.trim()
+			.replace(/\s+/g, " ");
 		if (!title || title.length > 120) throw new SelfError("skill title must be one line, 1-120 characters");
 		const body = String(input.body ?? "").trim();
 		if (!body) throw new SelfError("skill body is empty");
 		if (body.length > MAX_SKILL_BODY) throw new SelfError(`skill body is too large (max ${MAX_SKILL_BODY} bytes)`);
-		const description = String(input.description ?? "").trim().replace(/\s+/g, " ").slice(0, 240);
+		const description = String(input.description ?? "")
+			.trim()
+			.replace(/\s+/g, " ")
+			.slice(0, 240);
 		assertSelfSafe("skill", `${title}\n${description}\n${body}`);
 		const scope = input.scope === "project" ? "project" : "user";
 		const root = scope === "project" ? join(this.projectCwd, ".aurel", "self") : this.root;
@@ -669,7 +692,59 @@ export class SelfStore {
 		writeFileSync(file, frontmatter, "utf8");
 		this.recordSelfFile("self_add_skill", file, null, frontmatter);
 		this.appendLog("added skill", title, reason ?? description);
-		return { slug, title, description: description || title, body, file, ...(reason ? { reason } : {}), createdAt, scope };
+		return {
+			slug,
+			title,
+			description: description || title,
+			body,
+			file,
+			...(reason ? { reason } : {}),
+			createdAt,
+			scope,
+		};
+	}
+
+	/** Edit an existing self skill in place, keeping its slug and file path. */
+	updateSkill(name: string, input: Partial<SelfSkillInput>): SelfSkill {
+		const existing = this.findSkill(name);
+		if (!existing) throw new SelfError(`no self skill named ${name}`);
+		const title = String(input.title ?? existing.title)
+			.trim()
+			.replace(/\s+/g, " ");
+		if (!title || title.length > 120) throw new SelfError("skill title must be one line, 1-120 characters");
+		const body = String(input.body ?? existing.body).trim();
+		if (!body) throw new SelfError("skill body is empty");
+		if (body.length > MAX_SKILL_BODY) throw new SelfError(`skill body is too large (max ${MAX_SKILL_BODY} bytes)`);
+		const description = String(input.description ?? existing.description)
+			.trim()
+			.replace(/\s+/g, " ")
+			.slice(0, 240);
+		assertSelfSafe("skill", `${title}\n${description}\n${body}`);
+		const before = existsSync(existing.file) ? readFileSync(existing.file, "utf8") : null;
+		const reason = input.reason ? String(input.reason).trim().slice(0, 200) : existing.reason;
+		const createdAt = existing.createdAt || nowIso();
+		const frontmatter = [
+			"---",
+			`title: ${title}`,
+			`description: ${description || title}`,
+			`createdAt: ${createdAt}`,
+			...(reason ? [`reason: ${reason}`] : []),
+			"---",
+			"",
+			body,
+			"",
+		].join("\n");
+		writeFileSync(existing.file, frontmatter, "utf8");
+		this.recordSelfFile("self_update_skill", existing.file, before, frontmatter);
+		this.appendLog("updated skill", title, reason ?? description);
+		return {
+			...existing,
+			title,
+			description: description || title,
+			body,
+			...(reason ? { reason } : {}),
+			createdAt,
+		};
 	}
 
 	proposeEdit(input: { before: string; after: string; reason?: string; target?: string }): SelfEdit {
@@ -689,7 +764,9 @@ export class SelfStore {
 		}
 		const effective = this.getEffectiveInstructions();
 		if (!effective.includes(before)) {
-			throw new SelfError("edit before text was not found in the current AUREL rules; read the prompt again before proposing");
+			throw new SelfError(
+				"edit before text was not found in the current AUREL rules; read the prompt again before proposing",
+			);
 		}
 		const edits = this.listEdits();
 		const id = `edit-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -698,7 +775,9 @@ export class SelfStore {
 			target: input.target?.trim() || "system-prompt",
 			before,
 			after,
-			reason: String(input.reason ?? "self improvement").trim().slice(0, 240),
+			reason: String(input.reason ?? "self improvement")
+				.trim()
+				.slice(0, 240),
 			status: "proposed",
 			createdAt: nowIso(),
 		};
@@ -793,13 +872,23 @@ export class SelfStore {
 		if (tool) {
 			if (!tool.check) throw new SelfError(`tool ${tool.name} has no stored check command`);
 			const result = await runCheckCommand(tool.check, tool.file, this.root, this.projectCwd);
-			this.appendLog(result.ok ? "tested tool" : "tool check failed", tool.name, result.ok ? "check passed" : `exit ${result.exitCode}`);
+			this.appendLog(
+				result.ok ? "tested tool" : "tool check failed",
+				tool.name,
+				result.ok ? "check passed" : `exit ${result.exitCode}`,
+			);
 			return { ...result, kind: "tool" };
 		}
 		const skill = this.findSkill(needle);
 		if (skill) {
 			const ok = Boolean(skill.title && skill.body);
-			return { ok, exitCode: ok ? 0 : 1, output: ok ? `${skill.title} (${skill.body.length} chars)` : "skill is empty", command: `read ${skill.file}`, kind: "skill" };
+			return {
+				ok,
+				exitCode: ok ? 0 : 1,
+				output: ok ? `${skill.title} (${skill.body.length} chars)` : "skill is empty",
+				command: `read ${skill.file}`,
+				kind: "skill",
+			};
 		}
 		const edit = this.findEdit(needle);
 		if (edit) {
@@ -814,7 +903,12 @@ export class SelfStore {
 		throw new SelfError(`nothing in self named ${needle}`);
 	}
 
-	async runTool(name: string, argsInput: string | undefined, input: string | undefined, cwd: string): Promise<SelfCheckResult & { tool: SelfTool }> {
+	async runTool(
+		name: string,
+		argsInput: string | undefined,
+		input: string | undefined,
+		cwd: string,
+	): Promise<SelfCheckResult & { tool: SelfTool }> {
 		const tool = this.findTool(name);
 		if (!tool) throw new SelfError(`no self tool named ${name}`);
 		const result = await runToolScript(tool, parseArgv(argsInput ?? ""), input, cwd);
@@ -834,7 +928,10 @@ export class SelfStore {
 			`Use self_read_skill to read a skill, self_list to inspect self, self_add_tool/self_add_skill to add, self_propose_edit to propose a rule edit, self_test to check, self_remove to remove.`,
 		];
 		if (tools.length > 0) lines.push(`Self tools: ${tools.map((tool) => tool.name).join(", ")}`);
-		if (skills.length > 0) lines.push(`Self skills: ${skills.map((skill) => skill.title).join(", ")}`);
+		if (skills.length > 0)
+			lines.push(`Self skills: ${skills.map((skill) => `${skill.title} [${skill.slug}]`).join("; ")}`);
+		if (skills.length > 0)
+			lines.push("When a task matches a self skill, read it with self_read_skill and follow its exact steps.");
 		return lines.join("\n");
 	}
 
@@ -846,12 +943,16 @@ export class SelfStore {
 		lines.push(`tools (${tools.length})`);
 		if (tools.length === 0) lines.push("- none");
 		for (const tool of tools) {
-			lines.push(`- ${tool.name} · ${tool.description} · usage: ${tool.usage} · added ${tool.createdAt}${tool.reason ? ` · ${tool.reason}` : ""}`);
+			lines.push(
+				`- ${tool.name} · ${tool.description} · usage: ${tool.usage} · added ${tool.createdAt}${tool.reason ? ` · ${tool.reason}` : ""}`,
+			);
 		}
 		lines.push(`skills (${skills.length})`);
 		if (skills.length === 0) lines.push("- none");
 		for (const skill of skills) {
-			lines.push(`- ${skill.title}${skill.description ? ` · ${skill.description}` : ""} · added ${skill.createdAt}${skill.reason ? ` · ${skill.reason}` : ""}`);
+			lines.push(
+				`- ${skill.title}${skill.description ? ` · ${skill.description}` : ""} · added ${skill.createdAt}${skill.reason ? ` · ${skill.reason}` : ""}`,
+			);
 		}
 		lines.push(`self edits (${edits.length})`);
 		if (edits.length === 0) lines.push("- none");

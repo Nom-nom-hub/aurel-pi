@@ -1,11 +1,11 @@
 /** AUREL self-extension, rewind, race, and proof cards. Same window language as the workflow cards. */
 import { type Component, type Focusable, matchesKey } from "@earendil-works/pi-tui";
-import { cardBottom, cardRow, fit, RAIL_WIDTH, titledBorder, wrapText } from "./grid.ts";
-import { theme } from "../theme/theme.ts";
-import type { SelfSummary } from "../../../aurel/self.ts";
-import type { RewindStep } from "../../../aurel/rewind.ts";
-import type { RaceRunResult } from "../../../aurel/race.ts";
 import type { ProofRecord } from "../../../aurel/proof.ts";
+import type { RaceRunResult } from "../../../aurel/race.ts";
+import type { RewindStep } from "../../../aurel/rewind.ts";
+import type { SelfSummary } from "../../../aurel/self.ts";
+import { theme } from "../theme/theme.ts";
+import { cardBottom, cardRow, fit, RAIL_WIDTH, titledBorder, wrapText } from "./grid.ts";
 
 function railPrefix(): string {
 	return theme.fg("accent2", "▌ ");
@@ -17,7 +17,14 @@ function shortDate(value: string | undefined): string {
 }
 
 function badge(text: string, token: "success" | "error" | "warning" | "muted"): string {
-	const bg = token === "success" ? "toolSuccessBg" : token === "error" ? "toolErrorBg" : token === "warning" ? "selectedBg" : "surface2";
+	const bg =
+		token === "success"
+			? "toolSuccessBg"
+			: token === "error"
+				? "toolErrorBg"
+				: token === "warning"
+					? "selectedBg"
+					: "surface2";
 	return theme.bg(bg, theme.bold(theme.fg(token, ` ${text} `)));
 }
 
@@ -70,7 +77,10 @@ export class AurelSelfCard implements Component {
 		for (const tool of this.summary.tools) {
 			const line = `${theme.fg("accent2", "•")} ${theme.bold(theme.fg("text", tool.name))}  ${theme.fg("dim", shortDate(tool.createdAt))}${tool.reason ? theme.fg("muted", `  · ${tool.reason}`) : ""}`;
 			for (const row of wrapText(line, Math.max(1, safeWidth - 6))) out.push(cardRow(row, safeWidth, "surface"));
-			for (const row of wrapText(theme.fg("dim", `  ${tool.description} · usage: ${tool.usage}`), Math.max(1, safeWidth - 6))) {
+			for (const row of wrapText(
+				theme.fg("dim", `  ${tool.description} · usage: ${tool.usage}`),
+				Math.max(1, safeWidth - 6),
+			)) {
 				out.push(cardRow(row, safeWidth, "surface"));
 			}
 		}
@@ -88,10 +98,16 @@ export class AurelSelfCard implements Component {
 			const token = edit.status === "applied" ? "success" : edit.status === "proposed" ? "warning" : "muted";
 			const line = `${badge(edit.status, token)} ${theme.fg("text", edit.id)}  ${theme.fg("dim", shortDate(edit.createdAt))}  ${theme.fg("muted", edit.reason)}`;
 			for (const row of wrapText(line, Math.max(1, safeWidth - 6))) out.push(cardRow(row, safeWidth, "surface"));
-			for (const row of wrapText(`${theme.fg("error", "- ")}${theme.fg("dim", edit.before.replace(/\s+/g, " ").slice(0, 100))}`, Math.max(1, safeWidth - 8))) {
+			for (const row of wrapText(
+				`${theme.fg("error", "- ")}${theme.fg("dim", edit.before.replace(/\s+/g, " ").slice(0, 100))}`,
+				Math.max(1, safeWidth - 8),
+			)) {
 				out.push(cardRow(row, safeWidth, "surface"));
 			}
-			for (const row of wrapText(`${theme.fg("success", "+ ")}${theme.fg("dim", edit.after.replace(/\s+/g, " ").slice(0, 100))}`, Math.max(1, safeWidth - 8))) {
+			for (const row of wrapText(
+				`${theme.fg("success", "+ ")}${theme.fg("dim", edit.after.replace(/\s+/g, " ").slice(0, 100))}`,
+				Math.max(1, safeWidth - 8),
+			)) {
 				out.push(cardRow(row, safeWidth, "surface"));
 			}
 		}
@@ -127,13 +143,31 @@ export class AurelRewindCard implements Component {
 		} else {
 			for (const step of this.steps) {
 				const id = String(step.id).padStart(3, " ");
-				const action = step.existedBefore ? theme.fg("muted", "edited") : theme.fg("success", "created");
-				const line = `${theme.fg("accent2", id)}  ${theme.fg("text", step.displayPath)}  ${action}  ${theme.fg("dim", `${step.tool} · ${shortDate(step.timestamp)}`)}`;
+				const isCommit = step.kind === "commit";
+				const action = isCommit
+					? theme.fg("warning", "commit")
+					: step.existedBefore
+						? theme.fg("muted", "edited")
+						: theme.fg("success", "created");
+				const detail = isCommit ? shortDate(step.timestamp) : `${step.tool} · ${shortDate(step.timestamp)}`;
+				const line = `${theme.fg("accent2", id)}  ${theme.fg("text", step.displayPath)}  ${action}  ${theme.fg("dim", detail)}`;
 				for (const row of wrapText(line, Math.max(1, safeWidth - 4))) out.push(cardRow(row, safeWidth, "surface"));
+				if (step.proof) {
+					const token = step.proof.passed ? "success" : "error";
+					const proofLine = `     proof: ${step.proof.command} -> exit ${step.proof.exitCode} (${step.proof.passed ? "passed" : "failed"})`;
+					for (const row of wrapText(theme.fg(token, proofLine), Math.max(1, safeWidth - 4)))
+						out.push(cardRow(row, safeWidth, "surface"));
+				}
 			}
 			out.push(cardRow("", safeWidth, "surface"));
-			addRows(out, width, "/rewind <step> restores files the agent touched to before that step; your own edits stay.", "dim");
+			addRows(
+				out,
+				width,
+				"/rewind <step> or /rewind last <n> restores files and commits; your own edits stay, and a backup ref is kept.",
+				"dim",
+			);
 		}
+		// biome-ignore lint/suspicious/noFocusedTests: fit is the text clipping helper from grid.ts, not a focused test.
 		const row = cardRow(fit(theme.fg("dim", "type a step number, or esc"), safeWidth - 4), safeWidth, "surface");
 		out.push(row);
 		return finish(out, width);
@@ -168,18 +202,29 @@ export class AurelRaceCard implements Component, Focusable {
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
 		const inner = Math.max(1, safeWidth - 4);
-		const out = cardShell("race", this.result.winner ? `winner ${this.result.winner}` : "pick winner", width);
+		const header = this.result.winner
+			? `winner ${this.result.winner}`
+			: this.result.bothFailed
+				? "both failed"
+				: "pick winner";
+		const out = cardShell("race", header, width);
 		addRows(out, width, this.result.task, "text");
+		if (this.result.verifyCommand) addRows(out, width, `check: ${this.result.verifyCommand}`, "dim");
 		out.push(cardRow("", safeWidth, "surface"));
 		for (const contender of this.result.contenders) {
 			const isWinner = this.result.winner === contender.id;
-			const statusToken = contender.testStatus === "passed" ? "success" : contender.testStatus === "failed" ? "error" : "warning";
+			const statusToken =
+				contender.testStatus === "passed" ? "success" : contender.testStatus === "failed" ? "error" : "warning";
 			const title = `${isWinner ? theme.fg("accent", "★ ") : ""}${theme.fg("accent", theme.bold(contender.id))}  ${theme.fg("text", `${contender.model.provider}/${contender.model.id}`)}  ${badge(contender.testStatus, statusToken)}`;
 			for (const row of wrapText(title, inner)) out.push(cardRow(row, safeWidth, "surface"));
 			const meta = `${contender.label} · ${(contender.durationMs / 1000).toFixed(1)}s · ${contender.cost !== undefined ? `$${contender.cost.toFixed(2)}` : "cost unknown"}`;
 			for (const row of wrapText(theme.fg("dim", `  ${meta}`), inner)) out.push(cardRow(row, safeWidth, "surface"));
 			if (contender.error) {
-				for (const row of wrapText(theme.fg("error", `  error: ${contender.error.replace(/\s+/g, " ").slice(0, 160)}`), inner)) out.push(cardRow(row, safeWidth, "surface"));
+				for (const row of wrapText(
+					theme.fg("error", `  error: ${contender.error.replace(/\s+/g, " ").slice(0, 160)}`),
+					inner,
+				))
+					out.push(cardRow(row, safeWidth, "surface"));
 				continue;
 			}
 			const changed = [
@@ -187,12 +232,30 @@ export class AurelRaceCard implements Component, Focusable {
 				...contender.changes.modified.map((path) => `~${path}`),
 				...contender.changes.deleted.map((path) => `-${path}`),
 			];
-			for (const row of wrapText(theme.fg("muted", `  changes: ${changed.length > 0 ? changed.join(", ") : "none"}`), inner)) out.push(cardRow(row, safeWidth, "surface"));
-			for (const row of wrapText(theme.fg("dim", `  proof: ${contender.proof.replace(/\s+/g, " ").slice(0, 160)}`), inner)) out.push(cardRow(row, safeWidth, "surface"));
+			for (const row of wrapText(
+				theme.fg("muted", `  changes: ${changed.length > 0 ? changed.join(", ") : "none"}`),
+				inner,
+			))
+				out.push(cardRow(row, safeWidth, "surface"));
+			for (const row of wrapText(
+				theme.fg("dim", `  proof: ${contender.proof.replace(/\s+/g, " ").slice(0, 160)}`),
+				inner,
+			))
+				out.push(cardRow(row, safeWidth, "surface"));
 			out.push(cardRow("", safeWidth, "surface"));
 		}
+		if (this.result.winnerReason)
+			addRows(out, width, `why: ${this.result.winnerReason}`, this.result.bothFailed ? "warning" : "muted");
 		if (this.result.winner) {
-			addRows(out, width, `kept ${this.result.winner} copy${this.result.loserDropped ? "; loser copy dropped" : ""}${this.result.keptCopyDir ? `: ${this.result.keptCopyDir}` : ""}`, "muted");
+			addRows(
+				out,
+				width,
+				`kept ${this.result.winner} copy${this.result.loserDropped ? "; loser copy dropped" : ""}${this.result.keptCopyDir ? `: ${this.result.keptCopyDir}` : ""}`,
+				"muted",
+			);
+		} else if (this.result.bothFailed) {
+			for (const contender of this.result.contenders)
+				addRows(out, width, `kept ${contender.id}: ${contender.copyDir}`, "dim");
 		} else {
 			addRows(out, width, "[a] keep A · [b] keep B · esc keeps both copies", "dim");
 		}
@@ -284,15 +347,34 @@ export class AurelProofCard implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
 		const verified = Boolean(this.record?.status === "verified" && this.record?.command);
 		const out = cardShell("proof", verified ? "verified" : "unverified", width);
 		if (!this.record || !this.record.command) {
-			addRows(out, width, this.record?.note ?? "no command has been run for this project yet. the task is unverified.", "warning");
+			addRows(
+				out,
+				width,
+				this.record?.note ?? "no command has been run for this project yet. the task is unverified.",
+				"warning",
+			);
 		} else {
-			addRows(out, width, `command: ${this.record.command}${this.record.commandExit !== undefined ? `  (exit ${this.record.commandExit})` : ""}`, "text");
-			addRows(out, width, `result: ${(this.record.commandResult ?? "(no output)").replace(/\s+/g, " ").slice(0, 300)}`, this.record.status === "verified" ? "success" : "warning");
-			addRows(out, width, `file: ${this.record.file ? `${this.record.file}${this.record.line ? `:${this.record.line}` : ""}` : "none changed"}`, "accent2");
+			addRows(
+				out,
+				width,
+				`command: ${this.record.command}${this.record.commandExit !== undefined ? `  (exit ${this.record.commandExit})` : ""}`,
+				"text",
+			);
+			addRows(
+				out,
+				width,
+				`result: ${(this.record.commandResult ?? "(no output)").replace(/\s+/g, " ").slice(0, 300)}`,
+				this.record.status === "verified" ? "success" : "warning",
+			);
+			addRows(
+				out,
+				width,
+				`file: ${this.record.file ? `${this.record.file}${this.record.line ? `:${this.record.line}` : ""}` : "none changed"}`,
+				"accent2",
+			);
 			if (this.record.verdict) addRows(out, width, `verdict: ${this.record.verdict}`, "muted");
 			if (this.record.note) addRows(out, width, `note: ${this.record.note}`, "warning");
 			addRows(out, width, `saved ${shortDate(this.record.updatedAt)} · ${this.record.status}`, "dim");

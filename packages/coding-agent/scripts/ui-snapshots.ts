@@ -14,6 +14,7 @@ import {
 	AurelErrorCard,
 	AurelGoalCard,
 	AurelHelpCard,
+	AurelNotesCard,
 	AurelNotice,
 	AurelPanel,
 	type AurelPanelItem,
@@ -32,6 +33,7 @@ import {
 	AurelRaceCard,
 	AurelRewindCard,
 	AurelSelfCard,
+	AurelSkillCard,
 	AurelUpdateCard,
 	APPROVAL_STRINGS,
 	createAurelLayout,
@@ -48,7 +50,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "goal", "brakes", "unproven", "update", "update-prompt"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "learn", "notes", "goal", "brakes", "unproven", "update", "update-prompt"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -294,9 +296,29 @@ const sampleGoal = {
 
 const sampleRewind = [
 	{ id: 1, timestamp: "2026-12-20T20:10:00.000Z", tool: "write", path: "/work/aurel-pi/src/note.ts", displayPath: "src/note.ts", existedBefore: false, before: null, after: "export const note = 1;\n", diff: "--- /dev/null\n+++ b/src/note.ts\n+export const note = 1;" },
-	{ id: 2, timestamp: "2026-12-20T20:12:00.000Z", tool: "edit", path: "/work/aurel-pi/src/note.ts", displayPath: "src/note.ts", existedBefore: true, before: "export const note = 1;\n", after: "export const note = 2;\n", diff: "--- a/src/note.ts\n+++ b/src/note.ts\n-export const note = 1;\n+export const note = 2;" },
-	{ id: 3, timestamp: "2026-12-20T20:14:00.000Z", tool: "self_add_tool", path: "/home/teck/.aurel/self/tools/word_count.mjs", displayPath: "~/.aurel/self/tools/word_count.mjs", existedBefore: false, before: null, after: "const text = ...", diff: "--- /dev/null\n+++ b/~/.aurel/self/tools/word_count.mjs\n+const text = ..." },
+	{ id: 2, timestamp: "2026-12-20T20:12:00.000Z", tool: "edit", path: "/work/aurel-pi/src/note.ts", displayPath: "src/note.ts", existedBefore: true, before: "export const note = 1;\n", after: "export const note = 2;\n", diff: "--- a/src/note.ts\n+++ b/src/note.ts\n-export const note = 1;\n+export const note = 2;", proof: { command: "npm test", exitCode: 0, passed: true, output: "12 passed", at: "2026-12-20T20:12:30.000Z" } },
+	{ id: 3, timestamp: "2026-12-20T20:13:00.000Z", tool: "commit", kind: "commit" as const, path: "/work/aurel-pi", displayPath: "commit a1b2c3d4e5 · goal: step 1 - note fix", existedBefore: true, before: null, after: null, diff: "" },
+	{ id: 4, timestamp: "2026-12-20T20:14:00.000Z", tool: "self_add_tool", path: "/home/teck/.aurel/self/tools/word_count.mjs", displayPath: "~/.aurel/self/tools/word_count.mjs", existedBefore: false, before: null, after: "const text = ...", diff: "--- /dev/null\n+++ b/~/.aurel/self/tools/word_count.mjs\n+const text = ..." },
 ];
+
+const sampleSkill = {
+	slug: "add-retry-backoff",
+	title: "Add retry backoff",
+	description: "How to add retries to the fetch client",
+	body: "## When to use\n\nA task touches the fetch client retry path.\n\n## Exact steps\n\n1. Edit `src/fetch.ts` (edit)\n\n   ```diff\n   -const retry = 1;\n   +const retry = 3;\n   ```\n\n## Proof\n\n- `npm test` -> exit 0 (passed)",
+	file: "/home/teck/.aurel/self/skills/add-retry-backoff.md",
+	reason: "learned from recent changes",
+	createdAt: "2026-12-20T20:30:00.000Z",
+	scope: "user" as const,
+};
+
+const sampleNotes = {
+	path: "/work/aurel-pi/.aurel/notes.md",
+	notes: [
+		{ id: "note-1", text: "user prefers `const retry = 3;` over `const retry = 1;` in src/fetch.ts", createdAt: "2026-12-20T20:32:00.000Z", source: "src/fetch.ts · after step 2" },
+		{ id: "note-2", text: "user prefers pnpm over npm", createdAt: "2026-12-20T20:35:00.000Z", source: "user added" },
+	],
+};
 
 const sampleRace = {
 	task: "make the prompt card report the last verification",
@@ -304,6 +326,11 @@ const sampleRace = {
 	baseDir: "/work/aurel-pi/.aurel/race",
 	startedAt: "2026-12-20T20:20:00.000Z",
 	finishedAt: "2026-12-20T20:23:10.000Z",
+	winner: "A" as const,
+	winnerReason: "proof passed; B failed proof",
+	loserDropped: true,
+	keptCopyDir: "/work/aurel-pi/.aurel/race/m4k9-x2z1-a",
+	verifyCommand: "npm test",
 	contenders: [
 		{
 			id: "A" as const,
@@ -558,6 +585,20 @@ const scenarios: Scenario[] = [
 		build: () => ({
 			document: [new AurelUserMessage("/race make the prompt card report the last verification"), new AurelRaceCard(sampleRace)],
 			prompt: makePrompt({ state: "waiting" }),
+		}),
+	},
+	{
+		name: "learn",
+		build: () => ({
+			document: [new AurelUserMessage("/learn add retry backoff"), new AurelSkillCard(sampleSkill)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "notes",
+		build: () => ({
+			document: [new AurelUserMessage("/notes"), new AurelNotesCard(sampleNotes.path, sampleNotes.notes)],
+			prompt: makePrompt(),
 		}),
 	},
 	{

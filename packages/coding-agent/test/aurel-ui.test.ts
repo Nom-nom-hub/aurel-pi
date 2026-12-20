@@ -218,7 +218,7 @@ const promptData = {
 function makePrompt(
 	options: {
 		text?: string;
-		state?: typeof promptData.state;
+		state?: AurelRailState;
 		elapsed?: string;
 		spinnerFrame?: number;
 		focused?: boolean;
@@ -350,7 +350,7 @@ const sampleGoal = {
 	startedAt: "2026-12-20T22:00:00.000Z",
 	endedAt: "2026-12-20T22:08:00.000Z",
 	status: "stopped" as const,
-	stopReason: "step failed after one fix attempt",
+	stopReason: "failed-step" as const,
 	verifyCommand: "npx vitest run test/fetch.test.ts",
 	limits: { maxSteps: 30, maxMinutes: 120, maxTokens: 0, maxCost: 0 },
 	usage: { steps: 3, minutes: 8, tokens: 48000, cost: 0.12 },
@@ -1047,6 +1047,8 @@ describe("snapshot harness output", () => {
 		"self",
 		"rewind",
 		"race",
+		"learn",
+		"notes",
 		"proof",
 		"update",
 		"update-prompt",

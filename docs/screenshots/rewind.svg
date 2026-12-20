@@ -29,7 +29,7 @@
 <rect x="904.5" y="120" width="59.5" height="18" fill="#12141b"/>
 <rect x="964" y="120" width="8.5" height="18" fill="#12141b"/>
 <rect x="972.5" y="120" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">─ </tspan><tspan fill="#f0b45f" font-weight="bold">rewind</tspan><tspan fill="#5d667e"> ───────────────────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#7b849b">3 steps</tspan><tspan> </tspan><tspan fill="#5d667e">─</tspan><tspan>      </tspan></text>
+<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">─ </tspan><tspan fill="#f0b45f" font-weight="bold">rewind</tspan><tspan fill="#5d667e"> ───────────────────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#7b849b">4 steps</tspan><tspan> </tspan><tspan fill="#5d667e">─</tspan><tspan>      </tspan></text>
 <rect x="80" y="138" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="138" width="25.5" height="18" fill="#12141b"/>
 <rect x="114" y="138" width="17" height="18" fill="#12141b"/>
@@ -51,30 +51,44 @@
 <rect x="505" y="156" width="476" height="18" fill="#12141b"/>
 <text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0">  2</tspan><tspan>  </tspan><tspan fill="#e6e8ee">src/note.ts</tspan><tspan>  </tspan><tspan fill="#8b93a7">edited</tspan><tspan>  </tspan><tspan fill="#7b849b">edit · 2026-12-20 20:12</tspan><tspan>                                                        </tspan><tspan>      </tspan></text>
 <rect x="80" y="174" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="174" width="25.5" height="18" fill="#12141b"/>
-<rect x="114" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="131" y="174" width="289" height="18" fill="#12141b"/>
-<rect x="420" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="437" y="174" width="59.5" height="18" fill="#12141b"/>
-<rect x="496.5" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="513.5" y="174" width="272" height="18" fill="#12141b"/>
-<rect x="785.5" y="174" width="195.5" height="18" fill="#12141b"/>
-<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0">  3</tspan><tspan>  </tspan><tspan fill="#e6e8ee">~/.aurel/self/tools/word_count.mjs</tspan><tspan>  </tspan><tspan fill="#7fd88a">created</tspan><tspan>  </tspan><tspan fill="#7b849b">self_add_tool · 2026-12-20 20:14</tspan><tspan>                       </tspan><tspan>      </tspan></text>
-<rect x="80" y="192" width="901" height="18" fill="#12141b"/>
-<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="174" width="331.5" height="18" fill="#12141b"/>
+<rect x="420" y="174" width="561" height="18" fill="#12141b"/>
+<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7fd88a">     proof: npm test -&gt; exit 0 (passed)</tspan><tspan>                                                                  </tspan><tspan>      </tspan></text>
+<rect x="80" y="192" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="192" width="25.5" height="18" fill="#12141b"/>
+<rect x="114" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="131" y="192" width="365.5" height="18" fill="#12141b"/>
+<rect x="496.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="513.5" y="192" width="51" height="18" fill="#12141b"/>
+<rect x="564.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="581.5" y="192" width="136" height="18" fill="#12141b"/>
+<rect x="717.5" y="192" width="263.5" height="18" fill="#12141b"/>
+<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0">  3</tspan><tspan>  </tspan><tspan fill="#e6e8ee">commit a1b2c3d4e5 · goal: step 1 - note fix</tspan><tspan>  </tspan><tspan fill="#f2c879">commit</tspan><tspan>  </tspan><tspan fill="#7b849b">2026-12-20 20:13</tspan><tspan>                               </tspan><tspan>      </tspan></text>
 <rect x="80" y="210" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="210" width="756.5" height="18" fill="#12141b"/>
-<rect x="845" y="210" width="136" height="18" fill="#12141b"/>
-<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">/rewind &lt;step&gt; restores files the agent touched to before that step; your own edits stay.</tspan><tspan>                </tspan><tspan>      </tspan></text>
-<rect x="80" y="228" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="228" width="221" height="18" fill="#12141b"/>
-<rect x="309.5" y="228" width="671.5" height="18" fill="#12141b"/>
-<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">type a step number, or esc</tspan><tspan>                                                                               </tspan><tspan>      </tspan></text>
-<rect x="80" y="246" width="901" height="18" fill="#12141b"/>
-<text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
-<text x="12" y="278" xml:space="preserve" fill="#c8ccd6"></text>
-<text x="12" y="296" xml:space="preserve" fill="#c8ccd6"></text>
-<text x="12" y="314" xml:space="preserve" fill="#c8ccd6"></text>
+<rect x="88.5" y="210" width="25.5" height="18" fill="#12141b"/>
+<rect x="114" y="210" width="17" height="18" fill="#12141b"/>
+<rect x="131" y="210" width="289" height="18" fill="#12141b"/>
+<rect x="420" y="210" width="17" height="18" fill="#12141b"/>
+<rect x="437" y="210" width="59.5" height="18" fill="#12141b"/>
+<rect x="496.5" y="210" width="17" height="18" fill="#12141b"/>
+<rect x="513.5" y="210" width="272" height="18" fill="#12141b"/>
+<rect x="785.5" y="210" width="195.5" height="18" fill="#12141b"/>
+<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0">  4</tspan><tspan>  </tspan><tspan fill="#e6e8ee">~/.aurel/self/tools/word_count.mjs</tspan><tspan>  </tspan><tspan fill="#7fd88a">created</tspan><tspan>  </tspan><tspan fill="#7b849b">self_add_tool · 2026-12-20 20:14</tspan><tspan>                       </tspan><tspan>      </tspan></text>
+<rect x="80" y="228" width="901" height="18" fill="#12141b"/>
+<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="246" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="246" width="892.5" height="18" fill="#12141b"/>
+<text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">/rewind &lt;step&gt; or /rewind last &lt;n&gt; restores files and commits; your own edits stay, and a backup ref     </tspan><tspan fill="#7b849b">      </tspan></text>
+<rect x="80" y="264" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="264" width="68" height="18" fill="#12141b"/>
+<rect x="156.5" y="264" width="824.5" height="18" fill="#12141b"/>
+<text x="12" y="278" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">is kept.</tspan><tspan>                                                                                                 </tspan><tspan>      </tspan></text>
+<rect x="80" y="282" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="282" width="221" height="18" fill="#12141b"/>
+<rect x="309.5" y="282" width="671.5" height="18" fill="#12141b"/>
+<text x="12" y="296" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">type a step number, or esc</tspan><tspan>                                                                               </tspan><tspan>      </tspan></text>
+<rect x="80" y="300" width="901" height="18" fill="#12141b"/>
+<text x="12" y="314" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
 <text x="12" y="332" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="350" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="368" xml:space="preserve" fill="#c8ccd6"></text>

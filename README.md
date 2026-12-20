@@ -59,6 +59,10 @@ node packages/coding-agent/dist/bundle/cli.js
 - `/plan` maps ordered steps to the criteria they advance. `/plan edit` changes the saved plan.
 - `/verify` runs the independent verifier in a fresh context with read-only tools. Edits after a verify mark the result stale.
 - `/goal <goal>` works a goal in small steps with checks and commits, then writes `.aurel/goal-report.md`.
+- `/learn [name]` or "remember how I fixed that" saves the recent change or your words as a skill in `~/.aurel/self/skills`.
+- `/notes` reviews, adds, edits and deletes project preferences learned when you change AUREL's work.
+- `/race <task>` runs the task twice in isolated copies; the proof-passing attempt wins, or the smaller diff if both pass.
+- `/rewind list` shows steps and proofs; `/rewind last [n]` or `/rewind <step>` undoes files and commits after confirmation, keeping a backup ref.
 
 See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
 
@@ -81,6 +85,33 @@ settings cap one run: `maxSteps` (30 by default), `maxMinutes` (120 by default),
 safe mode asks before destructive actions and shows the exact command that would run: deletes, force push, `reset --hard`, package installs, redirects, and broad shell removes or overwrites. a trusted project can relax it with `"safeMode": false` in `.aurel/settings.json`; the global `safeMode` setting also relaxes it.
 
 ![brake status](docs/screenshots/brakes.svg)
+
+## teach by watching and learn from edits
+
+After a task, run `/learn [name]`, or say "remember how I fixed that". AUREL turns the change it just saw, or words you give (`/learn name: steps`), into a named skill in `~/.aurel/self/skills`. The file has `When to use`, `Exact steps` with the real diff, and proof when one was recorded. Secrets are scrubbed. A new skill card shows the full text so you can read it, and `/self edit <name>` edits it in place. Later matching turns see the skill's title and slug in the prompt and read it with `self_read_skill`.
+
+When you change AUREL's own work after a turn, AUREL compares the file with the last agent step before the next turn and records one preference line in `.aurel/notes.md`, for example `user prefers X over Y in path`. Secrets are never stored, and the notes are added to the prompt so the next turn follows them. `/notes` reviews them, `/notes add <text>` adds one, `/notes edit <id> [text]` edits one and `/notes delete <id>` removes one.
+
+![learned skill card](docs/screenshots/learn.svg)
+
+![project notes card](docs/screenshots/notes.svg)
+
+## race whole tasks
+
+`/race <task>` or `aurel race "<task>"` runs the task in two isolated copies. Both attempts run the project's verify command (tests, verify, or `--verify-command`). The proof-passing attempt wins. If both pass, the attempt with the smaller diff wins and the card says why. If both fail, both copies stay reachable and the card reports both failures. The comparison card shows what each attempt changed, verify result, winner and reason.
+
+```sh
+aurel race "make the check pass"
+aurel race "fix the parser edge case" --verify-command "npm test"
+```
+
+## full rewind
+
+`/rewind list` shows each file step, commit step and proof. `/rewind last [n]` or `/rewind <step>` shows exactly what it will undo, then restores files and commits together back to the known good point. In safe mode it asks first. Before changing anything AUREL keeps a backup ref under `refs/aurel/rewind-backup/` in git (or a backup folder outside git) so nothing is lost, and it rolls file writes back if a restore fails.
+
+![rewind card](docs/screenshots/rewind.svg)
+
+![race comparison card](docs/screenshots/race.svg)
 
 ## headless run
 

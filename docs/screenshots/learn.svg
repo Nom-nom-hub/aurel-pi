@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1044" height="744" viewBox="0 0 1044 744" font-family="'DejaVu Sans Mono','Liberation Mono',Menlo,Consolas,monospace" font-size="14">
+<rect width="100%" height="100%" fill="#0b0c10"/>
+<rect x="12" y="12" width="8.5" height="18" fill="#12141b"/>
+<rect x="20.5" y="12" width="42.5" height="18" fill="#12141b"/>
+<rect x="63" y="12" width="8.5" height="18" fill="#12141b"/>
+<rect x="71.5" y="12" width="42.5" height="18" fill="#12141b"/>
+<rect x="114" y="12" width="8.5" height="18" fill="#12141b"/>
+<rect x="122.5" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="131" y="12" width="59.5" height="18" fill="#171a23"/>
+<rect x="190.5" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="199" y="12" width="68" height="18" fill="#171a23"/>
+<rect x="267" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="284" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="292.5" y="12" width="34" height="18" fill="#171a23"/>
+<rect x="326.5" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="343.5" y="12" width="8.5" height="18" fill="#171a23"/>
+<rect x="352" y="12" width="68" height="18" fill="#171a23"/>
+<rect x="420" y="12" width="8.5" height="18" fill="#171a23"/>
+<text x="12" y="26" xml:space="preserve" fill="#c8ccd6"><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold" font-style="italic">aurel</tspan><tspan> </tspan><tspan fill="#7b849b">0.1.0</tspan><tspan> </tspan><tspan> </tspan><tspan fill="#8b93a7">project</tspan><tspan> </tspan><tspan fill="#e6e8ee">aurel-pi</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">main</tspan><tspan> </tspan><tspan> </tspan><tspan> </tspan><tspan fill="#e6e8ee">sonnet-4</tspan><tspan> </tspan><tspan>                                                             </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan> </tspan><tspan fill="#5ad2d0">◇</tspan><tspan> </tspan></text>
+<text x="12" y="44" xml:space="preserve" fill="#c8ccd6"><tspan fill="#262a36">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan></text>
+<text x="12" y="62" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#f0b45f">▌ </tspan><tspan fill="#f0b45f" font-weight="bold">you</tspan><tspan>  </tspan><tspan fill="#262a36">────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>       </tspan></text>
+<text x="12" y="80" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#f0b45f">▌ </tspan><tspan>                                                                                                                </tspan></text>
+<text x="12" y="98" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#f0b45f">▌ </tspan><tspan fill="#e6e8ee">/learn add retry backoff</tspan><tspan>                                                                                        </tspan></text>
+<text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#f0b45f">▌ </tspan><tspan>                                                                                                                </tspan></text>
+<rect x="80" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="97" y="120" width="110.5" height="18" fill="#12141b"/>
+<rect x="207.5" y="120" width="603.5" height="18" fill="#12141b"/>
+<rect x="811" y="120" width="8.5" height="18" fill="#12141b"/>
+<rect x="819.5" y="120" width="144.5" height="18" fill="#12141b"/>
+<rect x="964" y="120" width="8.5" height="18" fill="#12141b"/>
+<rect x="972.5" y="120" width="8.5" height="18" fill="#12141b"/>
+<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">─ </tspan><tspan fill="#f0b45f" font-weight="bold">learned skill</tspan><tspan fill="#5d667e"> ──────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#7b849b">add-retry-backoff</tspan><tspan> </tspan><tspan fill="#5d667e">─</tspan><tspan>      </tspan></text>
+<rect x="80" y="138" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="138" width="144.5" height="18" fill="#12141b"/>
+<rect x="233" y="138" width="748" height="18" fill="#12141b"/>
+<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#e6e8ee">Add retry backoff</tspan><tspan>                                                                                        </tspan><tspan>      </tspan></text>
+<rect x="80" y="156" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="156" width="323" height="18" fill="#12141b"/>
+<rect x="411.5" y="156" width="569.5" height="18" fill="#12141b"/>
+<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#8b93a7">How to add retries to the fetch client</tspan><tspan>                                                                   </tspan><tspan>      </tspan></text>
+<rect x="80" y="174" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="174" width="425" height="18" fill="#12141b"/>
+<rect x="513.5" y="174" width="467.5" height="18" fill="#12141b"/>
+<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">/home/teck/.aurel/self/skills/add-retry-backoff.md</tspan><tspan>                                                       </tspan><tspan>      </tspan></text>
+<rect x="80" y="192" width="901" height="18" fill="#12141b"/>
+<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="210" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="210" width="93.5" height="18" fill="#12141b"/>
+<rect x="182" y="210" width="799" height="18" fill="#12141b"/>
+<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">When to use</tspan><tspan>                                                                                              </tspan><tspan>      </tspan></text>
+<rect x="80" y="228" width="901" height="18" fill="#12141b"/>
+<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="246" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="246" width="365.5" height="18" fill="#12141b"/>
+<rect x="454" y="246" width="527" height="18" fill="#12141b"/>
+<text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#e6e8ee">A task touches the fetch client retry path.</tspan><tspan>                                                              </tspan><tspan>      </tspan></text>
+<rect x="80" y="264" width="901" height="18" fill="#12141b"/>
+<text x="12" y="278" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="282" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="282" width="93.5" height="18" fill="#12141b"/>
+<rect x="182" y="282" width="799" height="18" fill="#12141b"/>
+<text x="12" y="296" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">Exact steps</tspan><tspan>                                                                                              </tspan><tspan>      </tspan></text>
+<rect x="80" y="300" width="901" height="18" fill="#12141b"/>
+<text x="12" y="314" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="318" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="318" width="246.5" height="18" fill="#12141b"/>
+<rect x="335" y="318" width="646" height="18" fill="#12141b"/>
+<text x="12" y="332" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#e6e8ee">1. Edit `src/fetch.ts` (edit)</tspan><tspan>                                                                            </tspan><tspan>      </tspan></text>
+<rect x="80" y="336" width="901" height="18" fill="#12141b"/>
+<text x="12" y="350" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="354" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="354" width="85" height="18" fill="#12141b"/>
+<rect x="173.5" y="354" width="807.5" height="18" fill="#12141b"/>
+<text x="12" y="368" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">   ```diff</tspan><tspan>                                                                                               </tspan><tspan>      </tspan></text>
+<rect x="80" y="372" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="372" width="170" height="18" fill="#12141b"/>
+<rect x="258.5" y="372" width="722.5" height="18" fill="#12141b"/>
+<text x="12" y="386" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#e6e8ee">   -const retry = 1;</tspan><tspan>                                                                                     </tspan><tspan>      </tspan></text>
+<rect x="80" y="390" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="390" width="170" height="18" fill="#12141b"/>
+<rect x="258.5" y="390" width="722.5" height="18" fill="#12141b"/>
+<text x="12" y="404" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#e6e8ee">   +const retry = 3;</tspan><tspan>                                                                                     </tspan><tspan>      </tspan></text>
+<rect x="80" y="408" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="408" width="51" height="18" fill="#12141b"/>
+<rect x="139.5" y="408" width="841.5" height="18" fill="#12141b"/>
+<text x="12" y="422" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">   ```</tspan><tspan>                                                                                                   </tspan><tspan>      </tspan></text>
+<rect x="80" y="426" width="901" height="18" fill="#12141b"/>
+<text x="12" y="440" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="444" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="444" width="42.5" height="18" fill="#12141b"/>
+<rect x="131" y="444" width="850" height="18" fill="#12141b"/>
+<text x="12" y="458" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">Proof</tspan><tspan>                                                                                                    </tspan><tspan>      </tspan></text>
+<rect x="80" y="462" width="901" height="18" fill="#12141b"/>
+<text x="12" y="476" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="480" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="480" width="263.5" height="18" fill="#12141b"/>
+<rect x="352" y="480" width="629" height="18" fill="#12141b"/>
+<text x="12" y="494" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0727f">- `npm test` -&gt; exit 0 (passed)</tspan><tspan>                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="498" width="901" height="18" fill="#12141b"/>
+<text x="12" y="512" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>                                                                                                          </tspan><tspan>      </tspan></text>
+<rect x="80" y="516" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="516" width="637.5" height="18" fill="#12141b"/>
+<rect x="726" y="516" width="255" height="18" fill="#12141b"/>
+<text x="12" y="530" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7b849b">edit: /self edit add-retry-backoff · remove: /self remove add-retry-backoff</tspan><tspan>                              </tspan><tspan>      </tspan></text>
+<rect x="80" y="534" width="901" height="18" fill="#12141b"/>
+<text x="12" y="548" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
+<text x="12" y="566" xml:space="preserve" fill="#c8ccd6"></text>
+<text x="12" y="584" xml:space="preserve" fill="#c8ccd6"></text>
+<text x="12" y="602" xml:space="preserve" fill="#c8ccd6"></text>
+<text x="12" y="620" xml:space="preserve" fill="#c8ccd6"></text>
+<text x="12" y="638" xml:space="preserve" fill="#c8ccd6"></text>
+<rect x="63" y="642" width="918" height="18" fill="#12141b"/>
+<text x="12" y="656" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐</tspan><tspan>      </tspan></text>
+<rect x="63" y="660" width="8.5" height="18" fill="#12141b"/>
+<rect x="71.5" y="660" width="901" height="18" fill="#12141b"/>
+<rect x="972.5" y="660" width="8.5" height="18" fill="#12141b"/>
+<text x="12" y="674" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
+<rect x="63" y="678" width="8.5" height="18" fill="#12141b"/>
+<rect x="71.5" y="678" width="8.5" height="18" fill="#12141b"/>
+<rect x="80" y="678" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="678" width="8.5" height="18" fill="#12141b"/>
+<rect x="97" y="678" width="867" height="18" fill="#12141b"/>
+<rect x="964" y="678" width="8.5" height="18" fill="#12141b"/>
+<rect x="972.5" y="678" width="8.5" height="18" fill="#12141b"/>
+<text x="12" y="692" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan> </tspan><tspan fill="#f0b45f" font-weight="bold">›</tspan><tspan> </tspan><tspan fill="#7b849b">ask aurel to read, change, or explain your code                                                       </tspan><tspan> </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
+<rect x="63" y="696" width="8.5" height="18" fill="#12141b"/>
+<rect x="71.5" y="696" width="901" height="18" fill="#12141b"/>
+<rect x="972.5" y="696" width="8.5" height="18" fill="#12141b"/>
+<text x="12" y="710" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">│</tspan><tspan>                                                                                                          </tspan><tspan fill="#5d667e">│</tspan><tspan>      </tspan></text>
+<rect x="63" y="714" width="17" height="18" fill="#12141b"/>
+<rect x="80" y="714" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="714" width="34" height="18" fill="#12141b"/>
+<rect x="122.5" y="714" width="25.5" height="18" fill="#12141b"/>
+<rect x="148" y="714" width="42.5" height="18" fill="#12141b"/>
+<rect x="190.5" y="714" width="25.5" height="18" fill="#12141b"/>
+<rect x="216" y="714" width="93.5" height="18" fill="#12141b"/>
+<rect x="309.5" y="714" width="25.5" height="18" fill="#12141b"/>
+<rect x="335" y="714" width="85" height="18" fill="#12141b"/>
+<rect x="420" y="714" width="25.5" height="18" fill="#12141b"/>
+<rect x="445.5" y="714" width="59.5" height="18" fill="#12141b"/>
+<rect x="505" y="714" width="76.5" height="18" fill="#12141b"/>
+<rect x="581.5" y="714" width="8.5" height="18" fill="#12141b"/>
+<rect x="590" y="714" width="391" height="18" fill="#12141b"/>
+<text x="12" y="728" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5d667e">└─</tspan><tspan> </tspan><tspan fill="#5ad2d0">idle</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#f0b45f">ember</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">aurel/board</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">unverified</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan fill="#7b849b"> · ? help</tspan><tspan> </tspan><tspan fill="#5d667e">─────────────────────────────────────────────┘</tspan><tspan>      </tspan></text>
+</svg>

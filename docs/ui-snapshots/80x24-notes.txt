@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+    ▌ you  ────────────────────────────────────────────────────────────────
+    ▌
+    ▌ /notes
+    ▌
+    ▌ ─ project notes ──────────────────────────────────────────── 2 notes ─
+    ▌  /work/aurel-pi/.aurel/notes.md
+    ▌
+    ▌  note-1  user prefers `const retry = 3;` over `const retry = 1;`
+    ▌  in src/fetch.ts
+    ▌    src/fetch.ts · after step 2
+    ▌  note-2  user prefers pnpm over npm
+    ▌    user added
+    ▌
+    ▌  /notes add <text> · /notes edit <id> · /notes delete <id>
+    ▌ ──────────────────────────────────────────────────────────────────────
+
+
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

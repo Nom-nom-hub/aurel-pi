@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+Teach by watching: `/learn [name]` or saying "remember how I fixed that" turns the last agent changes, or words you give (`/learn name: steps`), into a named skill in `~/.aurel/self/skills`. The skill file has `When to use`, `Exact steps` with the real diff, and proof when one was recorded. Secrets are scrubbed. A fresh store loads it, `/self` lists it, the prompt lists its title and slug so later matching turns read it with `self_read_skill`, and a new skill card shows the full text with `/self edit <name>` to edit it in place.
+
+Learn from edits: when you change AUREL's work after a turn, AUREL compares the current file with the last agent step before the next turn and records one preference line in `.aurel/notes.md`, such as `user prefers X over Y in path`. Notes are scrubbed so secrets are never stored, are deduped, and are added to the prompt so later turns follow them. `/notes` reviews them, `/notes add <text>` adds one, `/notes edit <id> [text]` edits one, and `/notes delete <id>` removes one. A new notes card follows the ember look.
+
+Race mode for whole tasks: `/race <task>` and `aurel race "<task>"` run both attempts in isolated copies, then both run the project's verify command. The attempt whose proof passes wins. If both pass, the attempt with the smaller diff wins and the card says why. If both fail, neither is dropped: both copies stay reachable and the comparison card reports both failures. The race card shows changes, verify result, winner, reason and copy paths.
+
+Full rewind: `/rewind list` shows file steps, commits and their proofs. `/rewind last [n]` or `/rewind <step>` shows exactly what it will undo, asks first in safe mode, and restores files and commit steps together. Before changing anything it keeps a backup ref under `refs/aurel/rewind-backup/` in git (or a backup folder outside git) so nothing is lost. File writes roll back on failure, and commits are reset to the commit before the first selected commit. Goal steps and verified commands attach their proof to rewind steps.
+
 ## 0.3.0
 
 Proof in every reply: every assistant reply is checked in code, not only by prompt. When a reply says work is done, or files changed in that turn, AUREL looks for a passing test or verify run in the same turn. If there is none, the reply gets a clear `unproven` marker with what to run. If a run passed, the actual proof block (command, exit, output, changed file) is attached when the reply omitted it. `aurel verify` and `/verify` remain the proof source; no old result is reused.

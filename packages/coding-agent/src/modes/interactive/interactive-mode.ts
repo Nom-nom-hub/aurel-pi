@@ -74,6 +74,8 @@ import {
 	writeVerificationEvidence,
 } from "../../aurel/evidence.ts";
 import type { GoalReport } from "../../aurel/goal.ts";
+import { isRememberPhrase, learnSkill } from "../../aurel/learn.ts";
+import { NotesStore } from "../../aurel/notes.ts";
 import {
 	evaluateReplyProof,
 	formatProofBlock,
@@ -223,6 +225,7 @@ import { AurelDialogCard } from "./aurel/dialog.ts";
 import { AurelGoalCard } from "./aurel/goal-card.ts";
 import { AurelHelpCard } from "./aurel/help-card.ts";
 import { AurelLeftPanel, createAurelLayout } from "./aurel/layout.ts";
+import { AurelNotesCard, AurelSkillCard } from "./aurel/learn-card.ts";
 import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
 import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
@@ -3598,6 +3601,14 @@ export class InteractiveMode {
 			text = text.trim();
 			if (!text) return;
 
+			if (isRememberPhrase(text)) {
+				this.editor.setText("");
+				const colon = text.indexOf(":");
+				const words = colon >= 0 ? text.slice(colon + 1).trim() : "";
+				await this.handleLearnCommand(words ? `recent fix: ${words}` : "");
+				return;
+			}
+
 			if (this.setupFlow) {
 				await this.handleSetupInput(text);
 				return;
@@ -3736,6 +3747,16 @@ export class InteractiveMode {
 			if (text === "/self" || text.startsWith("/self ")) {
 				this.editor.setText("");
 				await this.handleSelfCommand(text);
+				return;
+			}
+			if (text === "/learn" || text.startsWith("/learn ")) {
+				this.editor.setText("");
+				await this.handleLearnCommand(text.slice("/learn".length).trim());
+				return;
+			}
+			if (text === "/notes" || text.startsWith("/notes ")) {
+				this.editor.setText("");
+				await this.handleNotesCommand(text);
 				return;
 			}
 			if (text === "/rewind" || text.startsWith("/rewind ")) {
@@ -5162,6 +5183,25 @@ export class InteractiveMode {
 		const [action, ...nameParts] = rest.split(/\s+/);
 		const name = nameParts.join(" ").trim();
 		try {
+			if (action === "edit") {
+				if (!name) {
+					this.showWarning("usage: /self edit <skill-name>");
+					return;
+				}
+				const skill = store.findSkill(name);
+				if (!skill) {
+					this.showError(`no self skill named ${name}`);
+					return;
+				}
+				const input = await this.showExtensionEditor(`edit skill · ${skill.slug}`, skill.body);
+				if (input === undefined) return;
+				const updated = store.updateSkill(skill.slug, { body: input });
+				this.session.refreshSelfExtensions();
+				this.chatContainer.addChild(new Spacer(1));
+				this.chatContainer.addChild(new AurelSkillCard(updated));
+				this.ui.requestRender();
+				return;
+			}
 			if (action === "remove") {
 				if (!name) {
 					this.showWarning("usage: /self remove <name>");
@@ -5203,7 +5243,93 @@ export class InteractiveMode {
 				this.addWorkflowNotice(`rejected self edit ${edit.id}`);
 				return;
 			}
-			this.showWarning("usage: /self [list|test <name>|remove <name>|apply <id>|reject <id>]");
+			this.showWarning("usage: /self [list|test <name>|edit <name>|remove <name>|apply <id>|reject <id>]");
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleLearnCommand(rest: string): Promise<void> {
+		try {
+			const skill = learnSkill({
+				cwd: this.sessionManager.getCwd(),
+				agentDir: getAgentDir(),
+				name: rest,
+			});
+			this.session.refreshSelfExtensions();
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelSkillCard(skill));
+			this.addWorkflowNotice(`learned skill ${skill.slug} · /self edit ${skill.slug} to edit`);
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private notesStore(): NotesStore {
+		return this.session.notesStore ?? new NotesStore(this.sessionManager.getCwd());
+	}
+
+	private async handleNotesCommand(text: string): Promise<void> {
+		const store = this.notesStore();
+		const rest = text.slice("/notes".length).trim();
+		try {
+			if (!rest || rest === "list") {
+				const added = store.detectFromUserEdits(this.session.rewindStore);
+				if (added.length > 0) this.session.refreshSelfExtensions();
+				const summary = store.summary();
+				this.chatContainer.addChild(new Spacer(1));
+				this.chatContainer.addChild(new AurelNotesCard(summary.path, summary.notes));
+				if (added.length > 0)
+					this.addWorkflowNotice(
+						`learned ${added.length} ${added.length === 1 ? "note" : "notes"} from your edits`,
+					);
+				this.ui.requestRender();
+				return;
+			}
+			const [action, ...parts] = rest.split(/\s+/);
+			if (action === "add") {
+				const value = parts.join(" ").trim();
+				if (!value) {
+					this.showWarning("usage: /notes add <text>");
+					return;
+				}
+				const note = store.add(value, "user added");
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`saved ${note.id}: ${note.text}`);
+				return;
+			}
+			if (action === "edit") {
+				const id = parts[0];
+				if (!id) {
+					this.showWarning("usage: /notes edit <id> [text]");
+					return;
+				}
+				const existing = store.list().find((note) => note.id === id);
+				if (!existing) {
+					this.showError(`no note named ${id}`);
+					return;
+				}
+				const inline = parts.slice(1).join(" ").trim();
+				const value = inline || (await this.showExtensionEditor(`notes · edit ${id}`, existing.text));
+				if (value === undefined) return;
+				const note = store.edit(id, value);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`updated ${note.id}: ${note.text}`);
+				return;
+			}
+			if (action === "delete") {
+				const id = parts[0];
+				if (!id) {
+					this.showWarning("usage: /notes delete <id>");
+					return;
+				}
+				const note = store.delete(id);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`deleted ${note.id}`);
+				return;
+			}
+			this.showWarning("usage: /notes [list|add <text>|edit <id>|delete <id>]");
 		} catch (error) {
 			this.showError(error instanceof Error ? error.message : String(error));
 		}
@@ -5244,6 +5370,12 @@ export class InteractiveMode {
 	private async handleRewindCommand(text: string): Promise<void> {
 		const store = this.session.rewindStore;
 		const arg = text.slice("/rewind".length).trim();
+		if (arg === "list") {
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelRewindCard(store.listSteps()));
+			this.ui.requestRender();
+			return;
+		}
 		if (!arg) {
 			const steps = store.listSteps();
 			if (steps.length === 0) {
@@ -5257,7 +5389,7 @@ export class InteractiveMode {
 				items: steps.map((step) => ({
 					name: String(step.id),
 					description: `${step.displayPath} · ${step.tool} · ${step.timestamp.replace("T", " ").slice(0, 16)}`,
-					hint: step.existedBefore ? "undo" : "remove",
+					hint: step.kind === "commit" ? "undo commit" : step.existedBefore ? "undo" : "remove",
 				})),
 				onSelect: (item) => {
 					void this.restoreRewindStep(Number(item.name));
@@ -5265,27 +5397,93 @@ export class InteractiveMode {
 			});
 			return;
 		}
+		const last = arg.match(/^last(?:\s+(\d+))?$/);
+		if (last) {
+			const count = last[1] ? Number(last[1]) : 1;
+			try {
+				const steps = store.listSteps();
+				if (steps.length === 0) {
+					this.showWarning("no rewind steps yet.");
+					return;
+				}
+				const target = steps[Math.max(0, steps.length - count)]!.id;
+				await this.confirmAndRestoreRewind(target, `last ${count} ${count === 1 ? "step" : "steps"}`);
+			} catch (error) {
+				this.showError(error instanceof Error ? error.message : String(error));
+			}
+			return;
+		}
 		if (!/^\d+$/.test(arg)) {
-			this.showWarning("usage: /rewind [step]");
+			this.showWarning("usage: /rewind [list|last [n]|<step>]");
 			return;
 		}
 		await this.restoreRewindStep(Number(arg));
 	}
 
-	private async restoreRewindStep(step: number): Promise<void> {
+	private rewindPlanText(target: number): string {
+		const plan = this.session.rewindStore.planRewind(target);
+		const lines = [`${plan.steps.length} ${plan.steps.length === 1 ? "step" : "steps"} will be undone:`];
+		for (const file of plan.files)
+			lines.push(`- ${file.action === "delete" ? "remove" : "restore"} ${file.displayPath}`);
+		for (const commit of plan.commits) {
+			lines.push(
+				`- undo commit ${commit.after?.slice(0, 10) ?? `#${commit.id}`}${commit.message ? ` (${commit.message})` : ""}`,
+			);
+		}
+		if (plan.commits.length > 0 && !plan.desiredCommit) {
+			lines.push("- no parent commit is recorded; the commit itself will stay");
+		}
+		lines.push("a backup ref is created before anything changes.");
+		return lines.join("\n");
+	}
+
+	private async confirmAndRestoreRewind(target: number, label: string): Promise<void> {
+		let summary: string;
 		try {
-			const result = this.session.rewindStore.restoreBefore(step);
+			summary = this.rewindPlanText(target);
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+			return;
+		}
+		const safeMode =
+			typeof this.settingsManager?.getSafeMode === "function" ? this.settingsManager.getSafeMode() : true;
+		if (safeMode) {
+			let choice: string | undefined;
+			try {
+				choice = await this.showAurelDialog({
+					kind: "confirm",
+					title: `rewind ${label}?`,
+					body: summary,
+					choices: ["undo", "cancel"],
+				});
+			} catch (error) {
+				this.showError(error instanceof Error ? error.message : String(error));
+				return;
+			}
+			if (choice !== "undo") {
+				this.addWorkflowNotice("rewind cancelled; nothing changed.");
+				return;
+			}
+		}
+		try {
+			const result = this.session.rewindStore.restoreBefore(target);
 			this.session.refreshSelfExtensions();
 			this.markWorkflowStale();
 			const lines = result.restored.map(
 				(item) =>
 					`${item.displayPath}: ${item.action === "restored" ? "restored" : item.action === "deleted" ? "removed" : "left as user edit"}`,
 			);
-			this.addWorkflowNotice(`rewound to before step ${step}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`);
+			for (const commit of result.undoneCommits) lines.push(`commit ${commit.slice(0, 10)} undone`);
+			if (result.backupRef) lines.push(`backup: ${result.backupRef}`);
+			this.addWorkflowNotice(`rewound to before step ${target}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`);
 			for (const warning of result.warnings) this.showWarning(warning);
 		} catch (error) {
 			this.showError(error instanceof Error ? error.message : String(error));
 		}
+	}
+
+	private async restoreRewindStep(step: number): Promise<void> {
+		await this.confirmAndRestoreRewind(step, `step ${step}`);
 	}
 
 	private showRaceWinnerDialog(result: RaceRunResult): Promise<"A" | "B" | undefined> {
@@ -5311,7 +5509,9 @@ export class InteractiveMode {
 			return;
 		}
 		if (parsed.args.help || !parsed.args.task) {
-			this.showWarning('usage: /race [--second <provider/model>] "<task>"');
+			this.showWarning(
+				'usage: /race [--second <provider/model>] "<task>". both copies run verify; proof wins, then smaller diff.',
+			);
 			return;
 		}
 		const model = this.session.state.model;

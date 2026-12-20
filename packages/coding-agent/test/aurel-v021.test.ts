@@ -2,14 +2,6 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthStorage } from "../src/core/auth-storage.ts";
-import { createAgentSession } from "../src/core/sdk.ts";
-import { SessionManager } from "../src/core/session-manager.ts";
-import { SettingsManager } from "../src/core/settings-manager.ts";
-import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
-import { AurelUpdateCard } from "../src/modes/interactive/aurel/self-card.ts";
-import { initTheme } from "../src/modes/interactive/theme/theme.ts";
-import { stripAnsi } from "../src/utils/ansi.ts";
 import {
 	buildWindowsUpdateHelperScript,
 	checkForAurelUpdate,
@@ -21,9 +13,17 @@ import {
 	sha256Hex,
 	type UpdateRelease,
 } from "../src/aurel/update.ts";
+import { AuthStorage } from "../src/core/auth-storage.ts";
+import { createAgentSession } from "../src/core/sdk.ts";
+import { SessionManager } from "../src/core/session-manager.ts";
+import { SettingsManager } from "../src/core/settings-manager.ts";
+import { AurelUpdateCard } from "../src/modes/interactive/aurel/self-card.ts";
+import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
+import { initTheme } from "../src/modes/interactive/theme/theme.ts";
+import { stripAnsi } from "../src/utils/ansi.ts";
 import { createModelRegistry, getModelRuntime } from "./model-runtime-test-utils.ts";
-import { createTestResourceLoader } from "./utilities.ts";
 import { allowNetwork } from "./test-network-env.ts";
+import { createTestResourceLoader } from "./utilities.ts";
 
 const dirs: string[] = [];
 
@@ -155,10 +155,9 @@ describe("saved default model", () => {
 			updateEditorBorderColor: vi.fn(),
 			maybeWarnAboutAnthropicSubscriptionAuth: vi.fn(),
 		};
-		await (InteractiveMode.prototype as unknown as { runModelCommand(this: typeof context, term: string): Promise<void> }).runModelCommand.call(
-			context,
-			"local-gw/my-model",
-		);
+		await (
+			InteractiveMode.prototype as unknown as { runModelCommand(this: typeof context, term: string): Promise<void> }
+		).runModelCommand.call(context, "local-gw/my-model");
 		expect(setModel).toHaveBeenCalledWith(expect.objectContaining({ provider: "local-gw", id: "my-model" }), {
 			persist: true,
 		});
@@ -203,7 +202,7 @@ function fakeFetch(bodies: Record<string, Buffer | string | object>, status = 20
 		if (typeof body === "object" && !Buffer.isBuffer(body)) {
 			return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 		}
-		return new Response(Buffer.isBuffer(body) ? body : Buffer.from(body), { status: 200 });
+		return new Response(typeof body === "string" ? body : body.toString("utf8"), { status: 200 });
 	}) as unknown as typeof fetch;
 }
 
@@ -435,7 +434,9 @@ describe("update card", () => {
 		card.handleInput("n");
 		expect(decisions).toEqual([true, false, false]);
 
-		const upToDate = stripAnsi(new AurelUpdateCard({ state: "up-to-date", currentVersion: "0.2.1" }).render(120).join("\n"));
+		const upToDate = stripAnsi(
+			new AurelUpdateCard({ state: "up-to-date", currentVersion: "0.2.1" }).render(120).join("\n"),
+		);
 		expect(upToDate).toContain("latest version");
 	});
 });

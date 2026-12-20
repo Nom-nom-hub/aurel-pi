@@ -75,6 +75,7 @@ Workflow:
 - Do not report a task as complete while it is unverified or stale.
   Say what is unverified, then run \`/verify\`.
 - \`/goal <goal>\` works a goal in steps, checks each, commits passing steps, writes \`goal-report.md\` in \`.aurel\`.
-- \`/proof\` shows the last proof record; \`/rewind\` reviews or undoes agent file steps;
-  \`/race <task>\` runs the task with two models in isolated copies; \`/self\` lists self additions.
+- \`/proof\` shows the last proof record; \`/rewind\` reviews or undoes steps and commits;
+  \`/race <task>\` runs the task with two models and picks the proven winner; \`/self\` lists self additions.
+- \`/learn [name]\` saves a skill from recent changes; \`/notes\` reviews user-edit preferences.
 - \`/update\` checks for a newer AUREL release now and installs it only after you say yes.`;

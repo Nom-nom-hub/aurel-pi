@@ -14,7 +14,7 @@ import { AurelApprovalCard } from "../src/modes/interactive/aurel/approval-card.
 import { createAurelLayout } from "../src/modes/interactive/aurel/index.ts";
 import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
-import { createHarness, type Harness } from "./test-harness.ts";
+import { createHarness, type Harness, type HarnessOptions } from "./test-harness.ts";
 
 process.env.COLORTERM = "truecolor";
 
@@ -69,7 +69,9 @@ function createApprovalContext(harness: Harness) {
 		"getAurelState",
 	];
 	for (const name of methods) {
-		context[name] = (InteractiveMode.prototype as unknown as Record<string, (...args: any[]) => any>)[name]!.bind(context);
+		context[name] = (InteractiveMode.prototype as unknown as Record<string, (...args: any[]) => any>)[name]!.bind(
+			context,
+		);
 	}
 	const realShow = context.showApprovalDialog;
 	context.showApprovalDialog = vi.fn((request, signal) => realShow(request, signal));
@@ -233,7 +235,7 @@ describe("stage 9 approval card", () => {
 });
 
 describe("stage 9 approval behavior", () => {
-	async function setupHarness(responses: Parameters<typeof createHarness>[0] extends { responses?: infer R } ? R : never) {
+	async function setupHarness(responses: NonNullable<HarnessOptions["responses"]>) {
 		const harness = await createHarness({ responses });
 		harnesses.push(harness);
 		const context = createApprovalContext(harness);

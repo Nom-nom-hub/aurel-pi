@@ -4,16 +4,16 @@
                                          ▌
                                          ▌ /rewind
                                          ▌
-                                         ▌ ─ rewind ─────────────────────────────────────────────────────────────────────────────────────────────────────────── 3 steps ─
+                                         ▌ ─ rewind ─────────────────────────────────────────────────────────────────────────────────────────────────────────── 4 steps ─
                                          ▌    1  src/note.ts  created  write · 2026-12-20 20:10
                                          ▌    2  src/note.ts  edited  edit · 2026-12-20 20:12
-                                         ▌    3  ~/.aurel/self/tools/word_count.mjs  created  self_add_tool · 2026-12-20 20:14
+                                         ▌       proof: npm test -> exit 0 (passed)
+                                         ▌    3  commit a1b2c3d4e5 · goal: step 1 - note fix  commit  2026-12-20 20:13
+                                         ▌    4  ~/.aurel/self/tools/word_count.mjs  created  self_add_tool · 2026-12-20 20:14
                                          ▌
-                                         ▌  /rewind <step> restores files the agent touched to before that step; your own edits stay.
+                                         ▌  /rewind <step> or /rewind last <n> restores files and commits; your own edits stay, and a backup ref is kept.
                                          ▌  type a step number, or esc
                                          ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
 
 
 

@@ -51,7 +51,19 @@ export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
 	{
 		name: "self",
 		description: "List or manage self-added tools, skills, and prompt edits",
-		argumentHint: "[test|remove|apply|reject] [name]",
+		argumentHint: "[test|edit|remove|apply|reject] [name]",
+		group: "workflow",
+	},
+	{
+		name: "learn",
+		description: "Turn recent changes or your words into a reusable self skill",
+		argumentHint: "[name] [: words]",
+		group: "workflow",
+	},
+	{
+		name: "notes",
+		description: "Review, add, edit, or delete project notes learned from user edits",
+		argumentHint: "[add|edit|delete] [text]",
 		group: "workflow",
 	},
 	{ name: "update", description: "Check for a newer AUREL release and install it", group: "session" },

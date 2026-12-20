@@ -15,7 +15,6 @@
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname } from "node:path";
-import { Type } from "typebox";
 import {
 	type AfterToolCallContext,
 	type AfterToolCallResult,
@@ -58,18 +57,20 @@ import {
 	resetApiProviders,
 	streamSimple,
 } from "@earendil-works/pi-ai/compat";
-import { getAgentDir } from "../config.ts";
-import { recordProofCommand, recordProofFile } from "../aurel/proof.ts";
+import { Type } from "typebox";
+import { NotesStore } from "../aurel/notes.ts";
+import { isVerifyCommand, recordProofCommand, recordProofFile } from "../aurel/proof.ts";
 import { splitReasoningFromText } from "../aurel/reasoning.ts";
 import { firstChangedLine, RewindStore } from "../aurel/rewind.ts";
 import { SelfError, SelfStore, type SelfTool, type SelfToolRuntime } from "../aurel/self.ts";
+import { getAgentDir } from "../config.ts";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
-import { sleep } from "../utils/sleep.ts";
-import { normalizeToolResultImages } from "../utils/tool-result-images.ts";
 import { resolvePath } from "../utils/paths.ts";
 import { scrubSecrets, scrubSecretsDeep } from "../utils/secret-scrubber.ts";
+import { sleep } from "../utils/sleep.ts";
+import { normalizeToolResultImages } from "../utils/tool-result-images.ts";
 import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth-guidance.ts";
 import { type BashResult, executeBashWithOperations } from "./bash-executor.ts";
 import { generateBugReportSummary } from "./bug-report.ts";
@@ -508,6 +509,7 @@ export class AgentSession {
 	private _customTools: ToolDefinition[];
 	private _selfStore: SelfStore;
 	private _rewindStore: RewindStore;
+	private _notesStore: NotesStore;
 	private _rewindBefore = new Map<string, { path: string; before: string | null }>();
 	private _baseToolDefinitions: Map<string, ToolDefinition> = new Map();
 	private _cwd: string;
@@ -576,11 +578,13 @@ export class AgentSession {
 		const agentDir = config.agentDir ? resolvePath(config.agentDir) : getAgentDir();
 		this._selfStore = new SelfStore(agentDir, this._cwd);
 		this._rewindStore = new RewindStore(this._cwd);
+		this._notesStore = new NotesStore(this._cwd);
 		this._baseCustomTools = config.customTools ?? [];
 		const initial = config.initialActiveToolNames;
 		const hasDefaultInitial =
 			initial === undefined ||
-			(initial.length === DEFAULT_TOOL_NAMES.length && DEFAULT_TOOL_NAMES.every((name, index) => initial[index] === name));
+			(initial.length === DEFAULT_TOOL_NAMES.length &&
+				DEFAULT_TOOL_NAMES.every((name, index) => initial[index] === name));
 		this._selfToolsEnabled =
 			!config.baseToolsOverride &&
 			!config.allowedToolNames &&
@@ -639,6 +643,21 @@ export class AgentSession {
 		return this._rewindStore;
 	}
 
+	/** Project notes learned from user edits (`<cwd>/.aurel/notes.md`). */
+	get notesStore(): NotesStore {
+		return this._notesStore;
+	}
+
+	/** Compare user edits after the last turn and record preferences before the next turn. */
+	private _recordUserEditNotes(): void {
+		try {
+			const added = this._notesStore.detectFromUserEdits(this._rewindStore);
+			if (added.length > 0) this._rebuildSystemPrompt(this.getActiveToolNames());
+		} catch {
+			// Notes must never block a prompt.
+		}
+	}
+
 	/** Reload self tools and rebuild the prompt after a self addition, removal, or approved edit. */
 	refreshSelfExtensions(): void {
 		const activeNames = this.getActiveToolNames();
@@ -656,7 +675,8 @@ export class AgentSession {
 			{
 				name: "self_list",
 				label: "self_list",
-				description: "List AUREL self-added tools, skills, and proposed or applied prompt edits with dates and reasons.",
+				description:
+					"List AUREL self-added tools, skills, and proposed or applied prompt edits with dates and reasons.",
 				parameters: Type.Object({}),
 				async execute() {
 					return text(store.renderSummaryText());
@@ -670,8 +690,13 @@ export class AgentSession {
 				parameters: Type.Object({
 					name: Type.String({ description: "Lowercase tool name (letters, digits, underscore, hyphen)" }),
 					description: Type.String({ description: "One-line description of what the tool does" }),
-					script: Type.String({ description: "Full script source. Node, Python, bash, sh, or an executable script." }),
-					check: Type.String({ description: "Shell command that runs the tool and exits 0 only when it works. Use {tool} for the script path." }),
+					script: Type.String({
+						description: "Full script source. Node, Python, bash, sh, or an executable script.",
+					}),
+					check: Type.String({
+						description:
+							"Shell command that runs the tool and exits 0 only when it works. Use {tool} for the script path.",
+					}),
 					usage: Type.Optional(Type.String({ description: "One-line usage example" })),
 					runtime: Type.Optional(Type.String({ description: "node, python, bash, sh, or exec (optional)" })),
 					reason: Type.Optional(Type.String({ description: "Short reason this tool was added" })),
@@ -679,7 +704,10 @@ export class AgentSession {
 				}),
 				async execute(_id, params: Record<string, unknown>) {
 					try {
-						const runtime = typeof params.runtime === "string" && params.runtime.trim() ? (params.runtime.trim() as SelfToolRuntime) : undefined;
+						const runtime =
+							typeof params.runtime === "string" && params.runtime.trim()
+								? (params.runtime.trim() as SelfToolRuntime)
+								: undefined;
 						if (runtime && !["node", "python", "bash", "sh", "exec"].includes(runtime)) {
 							throw new SelfError("runtime must be node, python, bash, sh, or exec");
 						}
@@ -694,7 +722,9 @@ export class AgentSession {
 							scope: params.scope === "project" ? "project" : "user",
 						});
 						refresh();
-						return text(`kept self tool ${tool.name} after its check passed: ${tool.description}\nfile: ${tool.file}\nusage: ${tool.usage}`);
+						return text(
+							`kept self tool ${tool.name} after its check passed: ${tool.description}\nfile: ${tool.file}\nusage: ${tool.usage}`,
+						);
 					} catch (error) {
 						throw new Error(error instanceof Error ? error.message : String(error));
 					}
@@ -798,7 +828,11 @@ export class AgentSession {
 		];
 		const reserved = new Set(definitions.map((definition) => definition.name));
 		for (const tool of store.listTools()) {
-			if (reserved.has(tool.name) || ["read", "bash", "edit", "write", "grep", "find", "ls", "powershell"].includes(tool.name)) continue;
+			if (
+				reserved.has(tool.name) ||
+				["read", "bash", "edit", "write", "grep", "find", "ls", "powershell"].includes(tool.name)
+			)
+				continue;
 			reserved.add(tool.name);
 			definitions.push(this._selfToolDefinition(tool));
 		}
@@ -1090,7 +1124,11 @@ export class AgentSession {
 	): void {
 		const textOf = (value: readonly unknown[]): string =>
 			value
-				.map((item) => (item && typeof item === "object" && (item as { type?: string }).type === "text" ? String((item as { text?: unknown }).text ?? "") : ""))
+				.map((item) =>
+					item && typeof item === "object" && (item as { type?: string }).type === "text"
+						? String((item as { text?: unknown }).text ?? "")
+						: "",
+				)
 				.filter(Boolean)
 				.join("\n");
 		if (toolName === "write" || toolName === "edit") {
@@ -1101,7 +1139,11 @@ export class AgentSession {
 					const after = statSync(pending.path).isFile() ? readFileSync(pending.path, "utf8") : null;
 					if (after !== pending.before) {
 						const step = this._rewindStore.recordChange(toolName, pending.path, pending.before, after);
-						recordProofFile(this.sessionManager.getCwd(), step.displayPath, firstChangedLine(pending.before, after));
+						recordProofFile(
+							this.sessionManager.getCwd(),
+							step.displayPath,
+							firstChangedLine(pending.before, after),
+						);
 					}
 				} catch {
 					// Bookkeeping must never break the tool result.
@@ -1116,7 +1158,21 @@ export class AgentSession {
 			const exitCode = typeof rawDetails?.exitCode === "number" ? rawDetails.exitCode : isError ? 1 : 0;
 			const display = toolName === "bash" ? raw : `powershell: ${raw}`;
 			try {
-				recordProofCommand(this.sessionManager.getCwd(), display, textOf(content), !isError && exitCode === 0, exitCode);
+				recordProofCommand(
+					this.sessionManager.getCwd(),
+					display,
+					textOf(content),
+					!isError && exitCode === 0,
+					exitCode,
+				);
+				if (isVerifyCommand(raw)) {
+					this._rewindStore.annotateProofSince(0, {
+						command: display,
+						exitCode,
+						passed: !isError && exitCode === 0,
+						at: new Date().toISOString(),
+					});
+				}
 			} catch {
 				// Proof bookkeeping is best-effort.
 			}
@@ -1145,7 +1201,14 @@ export class AgentSession {
 			: undefined;
 
 		const content = hookResult?.content ?? result.content ?? [];
-		this._observeToolResult(toolCall.name, toolCall.id, args, content, hookResult?.isError ?? isError, hookResult?.details ?? result.details);
+		this._observeToolResult(
+			toolCall.name,
+			toolCall.id,
+			args,
+			content,
+			hookResult?.isError ?? isError,
+			hookResult?.details ?? result.details,
+		);
 		// Runs after the extension hook so images injected or replaced by extensions are normalized too.
 		const resizeOptions = this._limitsModel()?.inputLimits?.images?.resize;
 		const normalizedContent = await normalizeToolResultImages(content, {
@@ -2237,13 +2300,16 @@ export class AgentSession {
 		const loadedSkills = this._resourceLoader.getSkills().skills;
 		const loadedContextFiles = this._resourceLoader.getAgentsFiles().agentsFiles;
 
+		const selfPrompt = [this._selfStore.renderPromptSection(), this._notesStore.renderPromptSection()]
+			.filter(Boolean)
+			.join("\n\n");
 		this._baseSystemPromptOptions = normalizeBuildSystemPromptOptions({
 			cwd: this._cwd,
 			skills: loadedSkills,
 			contextFiles: loadedContextFiles,
 			customPrompt: loaderSystemPrompt,
 			builtInPrompt: this._selfStore.getEffectiveInstructions(),
-			selfPrompt: this._selfStore.renderPromptSection(),
+			selfPrompt,
 			appendSystemPrompt,
 			selectedTools: validToolNames,
 			hiddenTools: [...this._hiddenDeclarations],
@@ -2608,6 +2674,7 @@ export class AgentSession {
 	 * @throws Error if no model selected or no API key available (when not streaming)
 	 */
 	async prompt(text: string, options?: PromptOptions): Promise<void> {
+		this._recordUserEditNotes();
 		if (this._isEmittingAgentSettled) {
 			this._deferredSettledActions.push(async () => await this.prompt(text, options));
 			return;

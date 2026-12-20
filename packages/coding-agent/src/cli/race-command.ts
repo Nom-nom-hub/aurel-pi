@@ -1,19 +1,19 @@
 /** `aurel race "<task>"`: run one task twice with two models and keep the winner. */
 import { createInterface } from "node:readline";
 import type { Model } from "@earendil-works/pi-ai/compat";
-import { APP_NAME } from "../config.ts";
 import {
 	formatRaceModel,
 	formatRaceResult,
 	parseRaceArgs,
 	RaceError,
+	type RaceModelPair,
+	type RaceRunner,
+	type RaceRunResult,
 	RaceUnavailableError,
 	runRace,
-	type RaceModelPair,
-	type RaceRunResult,
-	type RaceRunner,
 } from "../aurel/race.ts";
 import { createHeadlessRaceRunner, resolveRaceModels } from "../aurel/race-runner.ts";
+import { APP_NAME } from "../config.ts";
 import { createAgentSessionServices } from "../core/agent-session-services.ts";
 import { applyHttpProxySettings, configureHttpDispatcher } from "../core/http-dispatcher.ts";
 import { findInitialModel, resolveCliModel } from "../core/model-resolver.ts";
@@ -23,9 +23,11 @@ import { SettingsManager } from "../core/settings-manager.ts";
 export const RACE_USAGE = `Usage: ${APP_NAME} race "<task>" [options]
 
 Runs the same task twice in two isolated copies of this folder: once with the
-current model (A) and once with a second model (B). Shows each result's changes,
-check status, proof, time and cost, then asks which copy to keep. The loser copy
-is dropped. If no second model is available it says so before starting.
+current model (A) and once with a second model (B). Both copies run the project's
+verify command. The attempt whose proof passes wins; if both pass, the smaller
+diff wins and the reason is shown. If both fail, both copies are kept and reported.
+The comparison shows changes, proof, time and cost. If no second model is available
+it says so before starting.
 
 Options:
   --second <provider/model>  Pick the second model (default: next available)
@@ -59,11 +61,14 @@ function askWinner(result: RaceRunResult, output: NodeJS.WritableStream): Promis
 	if (!process.stdin.isTTY) return Promise.resolve(undefined);
 	return new Promise((resolve) => {
 		const rl = createInterface({ input: process.stdin, output });
-		rl.question(`keep [a] ${result.contenders[0].id} or [b] ${result.contenders[1].id} (esc/enter keeps both): `, (answer) => {
-			rl.close();
-			const value = answer.trim().toUpperCase();
-			resolve(value === "A" || value === "B" ? value : undefined);
-		});
+		rl.question(
+			`keep [a] ${result.contenders[0].id} or [b] ${result.contenders[1].id} (esc/enter keeps both): `,
+			(answer) => {
+				rl.close();
+				const value = answer.trim().toUpperCase();
+				resolve(value === "A" || value === "B" ? value : undefined);
+			},
+		);
 	});
 }
 
@@ -145,7 +150,14 @@ export async function runRaceCliCommand(args: string[], options: RaceCommandOpti
 				second: raceArgs.second,
 			});
 		}
-		const runner = options.runner ?? createHeadlessRaceRunner({ agentDir: options.agentDir, modelRuntime: modelRuntime!, models, maxSteps: raceArgs.maxSteps });
+		const runner =
+			options.runner ??
+			createHeadlessRaceRunner({
+				agentDir: options.agentDir,
+				modelRuntime: modelRuntime!,
+				models,
+				maxSteps: raceArgs.maxSteps,
+			});
 		if (!wantsJson) err(`race: A ${formatRaceModel(models.current)} vs B ${formatRaceModel(models.second)}`);
 		let promptWinner = options.promptWinner;
 		if (!promptWinner && !raceArgs.keepLoser) {
@@ -175,7 +187,8 @@ export async function runRaceCliCommand(args: string[], options: RaceCommandOpti
 			else err(`race failed: ${error.message}`);
 			return 1;
 		}
-		if (wantsJson) out(JSON.stringify({ task: raceArgs.task, error: error instanceof Error ? error.message : String(error) }));
+		if (wantsJson)
+			out(JSON.stringify({ task: raceArgs.task, error: error instanceof Error ? error.message : String(error) }));
 		else err(`race failed: ${error instanceof Error ? error.message : String(error)}`);
 		return 1;
 	} finally {

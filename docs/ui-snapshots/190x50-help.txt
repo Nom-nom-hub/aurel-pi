@@ -3,10 +3,11 @@
                                          ▌ ─ help ───────────────────────────────────────────────────────────────────────────────────────────── esc ─
                                          ▌  commands
                                          ▌  /scope [edit], /init, /help, /plan, /verify, /proof, /rewind [step], /race <task>, /goal <goal>
-                                         ▌  /self [test|remove|apply|reject] [name], /update, /settings, /model <provider/model>, /tree
-                                         ▌  /thinking <level>, /scoped-models, /export, /import, /share, /bug <description>, /copy, /name
-                                         ▌  /session, /changelog, /hotkeys, /fork, /clone, /trust, /setup, /login <provider>, /logout, /new
-                                         ▌  /compact, /resume, /sessions, /provider, /cd <folder>, /theme <name>, /reload, /quit
+                                         ▌  /self [test|edit|remove|apply|reject] [name], /learn [name] [: words], /notes [add|edit|delete] [text]
+                                         ▌  /update, /settings, /model <provider/model>, /tree, /thinking <level>, /scoped-models, /export
+                                         ▌  /import, /share, /bug <description>, /copy, /name, /session, /changelog, /hotkeys, /fork, /clone
+                                         ▌  /trust, /setup, /login <provider>, /logout, /new, /compact, /resume, /sessions, /provider
+                                         ▌  /cd <folder>, /theme <name>, /reload, /quit
                                          ▌  cli
                                          ▌  aurel <folder>, aurel init, aurel doctor, aurel verify, aurel build "<goal>", aurel race "<task>"
                                          ▌  aurel run "<task>"
@@ -15,7 +16,6 @@
                                          ▌  tab    complete highlighted                         ctrl+o expand the last result
                                          ▌  ↑ ↓ move in the slash panel                         ?   open this help
                                          ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 
 
 

@@ -5,7 +5,10 @@ export const AUREL_CLI_COMMANDS = [
 	{ command: "aurel doctor", description: "check the install and configuration" },
 	{ command: "aurel verify", description: "run the verifier for the current scope" },
 	{ command: 'aurel build "<goal>"', description: "work a goal in small steps with checks and a morning report" },
-	{ command: 'aurel race "<task>"', description: "run a task twice with two models and pick a winner" },
+	{
+		command: 'aurel race "<task>"',
+		description: "run a task twice with two models, check proof, and keep the proven winner",
+	},
 	{ command: 'aurel run "<task>"', description: "run one task and print the result" },
 ] as const;
 

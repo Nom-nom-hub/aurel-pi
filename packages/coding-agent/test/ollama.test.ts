@@ -2,17 +2,17 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_NOT_RUNNING_TEXT } from "../src/core/ollama.ts";
-import { ModelRuntime } from "../src/core/model-runtime.ts";
+import { Container } from "@earendil-works/pi-tui";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getSetupProviders } from "../src/aurel/setup.ts";
+import { VerificationWorkflow } from "../src/aurel/workflow.ts";
+import { ModelRuntime } from "../src/core/model-runtime.ts";
+import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_NOT_RUNNING_TEXT } from "../src/core/ollama.ts";
 import { AurelSetupCard } from "../src/modes/interactive/aurel/index.ts";
 import { ModelSelectorComponent } from "../src/modes/interactive/components/model-selector.ts";
-import { initTheme, theme } from "../src/modes/interactive/theme/theme.ts";
-import { VerificationWorkflow } from "../src/aurel/workflow.ts";
-import { Container } from "@earendil-works/pi-tui";
 import { InteractiveMode } from "../src/modes/interactive/interactive-mode.ts";
+import { initTheme, theme } from "../src/modes/interactive/theme/theme.ts";
 import { stripAnsi } from "../src/utils/ansi.ts";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 const tempDirs: string[] = [];
 
@@ -96,13 +96,16 @@ describe("ollama provider", () => {
 				expect(model.contextWindow).toBe(32768);
 				expect(model.maxTokens).toBe(8192);
 				expect(model.input).toEqual(["text"]);
-				expect(model.compat?.supportsDeveloperRole).toBe(false);
-				expect(model.compat?.supportsReasoningEffort).toBe(false);
+				const compat = model.compat as
+					| { supportsDeveloperRole?: boolean; supportsReasoningEffort?: boolean }
+					| undefined;
+				expect(compat?.supportsDeveloperRole).toBe(false);
+				expect(compat?.supportsReasoningEffort).toBe(false);
 			}
 			const auth = await runtime.getAuth("ollama");
 			expect(auth?.auth.apiKey).toBe("ollama");
 			// Login needs no key prompt: the provider hands back the dummy key at once.
-			const credential = await provider?.auth.apiKey?.login({
+			const credential = await provider?.auth.apiKey?.login?.({
 				signal: new AbortController().signal,
 				prompt: async () => {
 					throw new Error("login must not ask for a key");
@@ -180,10 +183,7 @@ describe("ollama provider", () => {
 						baseUrl: "http://127.0.0.1:9/v1",
 						api: "openai-completions",
 						apiKey: "ollama",
-						models: [
-							{ id: "qwen2.5-coder:7b", name: "Qwen Coder" },
-							{ id: "custom-local:latest" },
-						],
+						models: [{ id: "qwen2.5-coder:7b", name: "Qwen Coder" }, { id: "custom-local:latest" }],
 					},
 					"local-ollama": {
 						baseUrl: "http://127.0.0.1:11434/v1",
@@ -214,7 +214,14 @@ describe("ollama provider", () => {
 		const runtime = await createRuntime({ host: `127.0.0.1:${port}` });
 		try {
 			const tui = { requestRender: () => {} } as any;
-			const selector = new ModelSelectorComponent(tui, undefined, runtime, [], () => {}, () => {});
+			const selector = new ModelSelectorComponent(
+				tui,
+				undefined,
+				runtime,
+				[],
+				() => {},
+				() => {},
+			);
 			const raw = selector.render(100).join("\n");
 			const text = stripAnsi(raw);
 			expect(text).toContain("ollama is not running here, start it.");
@@ -246,7 +253,11 @@ describe("ollama in /setup", () => {
 		const provider = {
 			id: "ollama",
 			name: "Ollama",
-			getStatus: () => ({ state, host: "http://localhost:11434", ...(state === "ready" ? { modelCount: models.length } : {}) }),
+			getStatus: () => ({
+				state,
+				host: "http://localhost:11434",
+				...(state === "ready" ? { modelCount: models.length } : {}),
+			}),
 			getDefaultModelId: () => models[0]?.id,
 		};
 		return {
@@ -305,9 +316,7 @@ describe("ollama in /setup", () => {
 		const runtime = fakeOllamaRuntime("ready", false);
 		const context = setupMode(runtime);
 		await context.defaultEditor.onSubmit("/setup");
-		const lines = context.chatContainer.children
-			.flatMap((child: any) => child.render(108))
-			.map(stripAnsi);
+		const lines = context.chatContainer.children.flatMap((child: any) => child.render(108)).map(stripAnsi);
 		const ollamaRow = lines.find((line: string) => line.includes("no key needed"));
 		expect(ollamaRow).toContain("ollama");
 		await context.defaultEditor.onSubmit("1");

@@ -76,6 +76,34 @@ deletes, force push, `reset --hard`, package installs, and broad shell removes o
 trusted project can relax it with `"safeMode": false` in `.aurel/settings.json`; the global
 `safeMode` setting also relaxes it.
 
+## Teach by watching and learn from edits
+
+After a task, `/learn [name]` or saying "remember how I fixed that" saves a named skill in
+`~/.aurel/self/skills`. AUREL builds the skill from the recent agent file changes, their diffs and
+proof, and any words the user gives (`/learn name: steps`). The skill has `When to use` and
+`Exact steps`, secrets are scrubbed, and the skill card shows the full text. `/self edit <name>`
+edits it in place; later matching turns see its title and slug in the prompt and can read it.
+
+When the user changes AUREL's work after a turn, AUREL compares the current file with the last
+agent step before the next turn and records one preference line in `.aurel/notes.md`. Notes never
+store secrets, are deduped, and are added to the prompt so later turns follow them. `/notes`
+reviews them, `/notes add <text>` adds one, `/notes edit <id> [text]` edits one, and
+`/notes delete <id>` removes one.
+
+## Race whole tasks
+
+`/race <task>` and `aurel race "<task>"` run both attempts in isolated copies, then both run the
+project's verify command. The proof-passing attempt wins. If both pass, the smaller diff wins and
+the card states why. If both fail, both copies stay reachable and the comparison card reports both
+failures. The card lists changes, verify result, winner and reason.
+
+## Full rewind
+
+`/rewind list` shows file steps, commit steps and their proofs. `/rewind last [n]` or
+`/rewind <step>` shows what it will undo and restores files and commits together to a known good
+point. Safe mode asks before restoring. A backup ref is kept under `refs/aurel/rewind-backup/` in
+git (or a backup folder outside git), and file writes are rolled back if a restore fails.
+
 ## Cards
 
 A passing verify card shows the verdict, the criteria, the evidence, the pass time, and the check
