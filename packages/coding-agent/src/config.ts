@@ -587,6 +587,9 @@ interface PackageJson {
 	};
 }
 
+/** Version embedded into compiled binaries, so a bare executable needs no package.json next to it. */
+declare const __AUREL_VERSION__: string | undefined;
+
 let pkg: PackageJson = {};
 /** The package.json this process started from, if one existed. */
 let startupPackageJsonPath: string | undefined;
@@ -604,7 +607,8 @@ export const PACKAGE_NAME: string = pkg.name || "@aurel/cli";
 export const APP_NAME: string = piConfigName || "aurel";
 export const APP_TITLE: string = piConfigName ? APP_NAME : "aurel";
 export const CONFIG_DIR_NAME: string = pkg.piConfig?.configDir || ".aurel";
-export const VERSION: string = pkg.version || "0.0.0";
+export const VERSION: string =
+	pkg.version || (typeof __AUREL_VERSION__ !== "undefined" ? __AUREL_VERSION__ : undefined) || "0.0.0";
 
 // Primary AUREL_* variables, with the old PI_* names accepted as fallbacks.
 export const ENV_AGENT_DIR = "AUREL_CODING_AGENT_DIR";

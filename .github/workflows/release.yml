@@ -31,8 +31,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: "22"
+          node-version: "22.19.0"
           cache: npm
+
+      - name: Check tag matches package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          version="$(node -p 'require("./packages/coding-agent/package.json").version')"
+          if [ "$tag" != "v$version" ]; then
+            echo "::error::tag $tag does not match package version $version (expected v$version)"
+            exit 1
+          fi
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -71,14 +82,8 @@ jobs:
             rm -rf "$stage"
             mkdir -p "$stage"
 
-            bun build --compile \
-              --no-compile-autoload-bunfig \
-              --no-compile-autoload-dotenv \
-              --compile-autoload-package-json \
-              --target="$target" \
-              ./dist/bun/cli.js \
-              ./src/utils/image-resize-worker.ts \
-              ./src/extensions/codemode/worker.ts \
+            node ../../scripts/build-aurel-binary.mjs \
+              --target "$target" \
               --outfile "$stage/$exe"
 
             # Runtime files that sit next to the executable, matching scripts/build-binaries.sh.
@@ -137,6 +142,24 @@ jobs:
           test "$version" = "$expected"
           footer="$(./release-assets/aurel-linux-x64 --help | tail -n 1)"
           test "$footer" = "$expected"
+
+          # The archive is the install path; check its layout and version too.
+          smoke_dir="$(mktemp -d)"
+          trap 'rm -rf "$smoke_dir"' EXIT
+          tar -xzf release-assets/aurel-linux-x64.tar.gz -C "$smoke_dir"
+          test "$("$smoke_dir/aurel/aurel" --version)" = "$expected"
+
+          # Empty verify and empty run fail cleanly with exit code 2.
+          set +e
+          (cd "$smoke_dir" && "$GITHUB_WORKSPACE/release-assets/aurel-linux-x64" verify >"$smoke_dir/verify.out" 2>"$smoke_dir/verify.err")
+          verify_code=$?
+          (cd "$smoke_dir" && "$GITHUB_WORKSPACE/release-assets/aurel-linux-x64" run >"$smoke_dir/run.out" 2>"$smoke_dir/run.err")
+          run_code=$?
+          set -e
+          test "$verify_code" -eq 2
+          test "$run_code" -eq 2
+          grep -qx 'no stored scope. run /scope first.' "$smoke_dir/verify.err"
+          grep -qx 'could not start: bad task: missing task' "$smoke_dir/run.err"
 
       - name: Upload release assets artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
