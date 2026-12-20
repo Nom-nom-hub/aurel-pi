@@ -321,6 +321,15 @@ export const SettingsSchema = Type.Object(
 				default: SETTINGS_DEFAULTS.collapseChangelog,
 			}),
 		),
+		checkForUpdates: Type.Optional(
+			Type.Boolean({
+				description: "Check quietly for a newer AUREL release at startup and every 6 hours; /update always checks now.",
+				default: SETTINGS_DEFAULTS.checkForUpdates,
+			}),
+		),
+		updateNoticeVersion: Type.Optional(
+			Type.String({ description: "Last release version announced by the background update check. Global only." }),
+		),
 		enableAnalytics: Type.Optional(
 			Type.Boolean({
 				description: "Opt in to analytics data sharing.",

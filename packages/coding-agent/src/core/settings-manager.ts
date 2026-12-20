@@ -1074,6 +1074,26 @@ export class SettingsManager {
 		this.save();
 	}
 
+	getCheckForUpdates(): boolean {
+		return this.settings.checkForUpdates ?? SETTINGS_DEFAULTS.checkForUpdates;
+	}
+
+	setCheckForUpdates(enabled: boolean): void {
+		this.globalSettings.checkForUpdates = enabled;
+		this.markModified("checkForUpdates");
+		this.save();
+	}
+
+	getUpdateNoticeVersion(): string | undefined {
+		return this.globalSettings.updateNoticeVersion;
+	}
+
+	setUpdateNoticeVersion(version: string): void {
+		this.globalSettings.updateNoticeVersion = version;
+		this.markModified("updateNoticeVersion");
+		this.save();
+	}
+
 	getEnableAnalytics(): boolean {
 		return this.settings.enableAnalytics ?? SETTINGS_DEFAULTS.enableAnalytics;
 	}

@@ -28,6 +28,7 @@ export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
 	{ name: "rewind", description: "List agent file steps or go back to before a step", argumentHint: "[step]", group: "workflow" },
 	{ name: "race", description: "Run a task twice with two models in isolated copies and pick a winner", argumentHint: "<task>", group: "workflow" },
 	{ name: "self", description: "List or manage self-added tools, skills, and prompt edits", argumentHint: "[test|remove|apply|reject] [name]", group: "workflow" },
+	{ name: "update", description: "Check for a newer AUREL release and install it", group: "session" },
 	{ name: "settings", description: "Open settings menu", group: "session" },
 	{ name: "model", description: "Select model (opens selector UI)", argumentHint: "<provider/model>" },
 	{ name: "tree", description: "Navigate session tree (switch branches)" },

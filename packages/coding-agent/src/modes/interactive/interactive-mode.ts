@@ -150,7 +150,6 @@ import { killTrackedDetachedChildren } from "../../utils/shell.ts";
 import { loadAllHighlightLanguages } from "../../utils/syntax-highlight.ts";
 import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
-import { checkForNewPiVersion, type LatestPiRelease } from "../../utils/version-check.ts";
 import { reportBug } from "./bug-report.ts";
 import {
 	AUREL_ENTRY_TYPES,
@@ -184,6 +183,17 @@ import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from 
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
 import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_PROVIDER_ID, refreshOllama } from "../../core/ollama.ts";
 import { hasAurelMd, resolveFolder } from "../../core/working-folder.ts";
+import {
+	areUpdateChecksDisabledByEnv,
+	checkForAurelUpdate,
+	downloadAndVerifyUpdate,
+	installPreparedUpdate,
+	runUpdateRestart,
+	UPDATE_CHECK_INITIAL_DELAY_MS,
+	UPDATE_CHECK_INTERVAL_MS,
+	type RestartPlan,
+	type UpdateRelease,
+} from "../../aurel/update.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
@@ -201,7 +211,7 @@ import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts
 import { AurelSetupCard } from "./aurel/setup-card.ts";
 import { PROMPT_STRINGS } from "./aurel/strings/prompt.ts";
 import { SETUP_STRINGS } from "./aurel/strings/setup.ts";
-import { AurelProofCard, AurelRaceCard, AurelRewindCard, AurelSelfCard } from "./aurel/self-card.ts";
+import { AurelProofCard, AurelRaceCard, AurelRewindCard, AurelSelfCard, AurelUpdateCard } from "./aurel/self-card.ts";
 import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
@@ -663,6 +673,11 @@ export class InteractiveMode {
 	private editorContainer: Container;
 	private activeSelectorToken?: object;
 	private activeSelectorDispose?: () => void;
+	private updateCheckTimer?: ReturnType<typeof setTimeout>;
+	private updateCheckInterval?: ReturnType<typeof setInterval>;
+	private updatePromptActive = false;
+	private pendingBackgroundUpdate?: UpdateRelease;
+	private pendingRestart?: RestartPlan;
 	private footer: FooterComponent;
 	private footerContainer: Container;
 	private footerDataProvider: FooterDataProvider;
@@ -1431,12 +1446,8 @@ export class InteractiveMode {
 				.finally(() => clearTimeout(timeout));
 		}
 
-		// Start version check asynchronously
-		checkForNewPiVersion(this.version).then((newRelease) => {
-			if (newRelease) {
-				this.showNewVersionNotification(newRelease);
-			}
-		});
+		// Check for a newer AUREL release shortly after start, then every 6 hours.
+		this.scheduleUpdateChecks?.();
 
 		// Start package update check asynchronously
 		this.checkForPackageUpdates()
@@ -3685,6 +3696,11 @@ export class InteractiveMode {
 				this.handleProofCommand();
 				return;
 			}
+			if (text === "/update") {
+				this.editor.setText("");
+				await this.handleUpdateCommand();
+				return;
+			}
 			if (text === "/self" || text.startsWith("/self ")) {
 				this.editor.setText("");
 				await this.handleSelfCommand(text);
@@ -3858,6 +3874,7 @@ export class InteractiveMode {
 		// The session file, and with it the resume command, appears when the first prompt is written, which
 		// happens after its message_end reaches listeners. The reply's message_start or the run's end sees it.
 		if (event.type === "message_start" || event.type === "agent_settled") this.programResume?.reportIfNone();
+		if (event.type === "agent_settled") void this.maybeShowPendingUpdate?.();
 
 		switch (event.type) {
 			case "agent_start":
@@ -4986,7 +5003,17 @@ export class InteractiveMode {
 		if (result.ok) {
 			if (result.model && typeof this.session.setModel === "function") {
 				try {
-					await this.session.setModel(result.model, { persist: true });
+					// Provider setup never overwrites a model the user already picked. If that model is
+					// available, put it back for this session; otherwise keep the new provider model
+					// for this session only.
+					const savedProvider = this.settingsManager?.getDefaultProvider?.();
+					const savedModelId = this.settingsManager?.getDefaultModel?.();
+					const hasSavedDefault = Boolean(savedProvider && savedModelId);
+					const savedModel =
+						hasSavedDefault && typeof this.session.modelRuntime?.getModel === "function"
+							? this.session.modelRuntime.getModel(savedProvider!, savedModelId!)
+							: undefined;
+					await this.session.setModel(savedModel ?? result.model, { persist: !hasSavedDefault });
 				} catch {
 					// The provider is connected even if this session keeps its current model.
 				}
@@ -5535,6 +5562,7 @@ export class InteractiveMode {
 	private async shutdown(options?: { fromSignal?: boolean }): Promise<void> {
 		if (this.isShuttingDown) return;
 		this.isShuttingDown = true;
+		this.stopUpdateChecker?.();
 		// Keep signal handlers registered until terminal cleanup has completed.
 		// `signal-exit` checks the listener list during the same SIGTERM/SIGHUP
 		// dispatch and re-sends the signal if only its own listeners remain.
@@ -5568,6 +5596,15 @@ export class InteractiveMode {
 
 		this.stop();
 		await this.runtimeHost.dispose();
+
+		if (this.pendingRestart) {
+			const restart = this.pendingRestart;
+			this.pendingRestart = undefined;
+			await flushStdout();
+			killTrackedDetachedChildren();
+			const code = await runUpdateRestart(restart);
+			process.exit(code);
+		}
 
 		const resumeCommand = formatResumeCommand(this.sessionManager);
 		if (resumeCommand) {
@@ -5911,34 +5948,158 @@ export class InteractiveMode {
 		this.ui.requestRender();
 	}
 
-	showNewVersionNotification(release: LatestPiRelease): void {
-		const updateInstruction = () =>
-			theme.fg("muted", `New version ${release.version} is available. Run `) +
-			theme.fg("accent", `${APP_NAME} update`);
-		const changelogUrl = "https://github.com/Nom-nom-hub/aurel-pi/blob/main/CHANGELOG.md";
-		const changelogLine = () => {
-			const changelogLink = getCapabilities().hyperlinks
-				? hyperlink(theme.fg("accent", changelogUrl), changelogUrl)
-				: theme.fg("accent", changelogUrl);
-			return theme.fg("muted", "Changelog: ") + changelogLink;
-		};
-		const note = release.note?.trim();
+	private scheduleUpdateChecks(): void {
+		if (this.updateCheckTimer || this.updateCheckInterval) return;
+		if (!this.settingsManager.getCheckForUpdates()) return;
+		if (areUpdateChecksDisabledByEnv()) return;
+		this.updateCheckTimer = setTimeout(() => {
+			this.updateCheckTimer = undefined;
+			void this.runBackgroundUpdateCheck();
+		}, UPDATE_CHECK_INITIAL_DELAY_MS);
+		this.updateCheckTimer.unref?.();
+		this.updateCheckInterval = setInterval(() => {
+			void this.runBackgroundUpdateCheck();
+		}, UPDATE_CHECK_INTERVAL_MS);
+		this.updateCheckInterval.unref?.();
+	}
 
-		this.chatContainer.addChild(new Spacer(1));
-		this.chatContainer.addChild(new DynamicBorder((text) => theme.fg("warning", text)));
-		this.chatContainer.addChild(
-			new ThemedText(() => `${theme.bold(theme.fg("warning", "Update Available"))}\n${updateInstruction()}`, 1, 0),
-		);
-		if (note) {
-			this.chatContainer.addChild(new Spacer(1));
-			this.chatContainer.addChild(
-				this.createChangelogMarkdown(note, 1, 0, { color: (text) => theme.fg("muted", text) }),
-			);
-			this.chatContainer.addChild(new Spacer(1));
+	private stopUpdateChecker(): void {
+		if (this.updateCheckTimer) {
+			clearTimeout(this.updateCheckTimer);
+			this.updateCheckTimer = undefined;
 		}
-		this.chatContainer.addChild(new ThemedText(changelogLine, 1, 0));
-		this.chatContainer.addChild(new DynamicBorder((text) => theme.fg("warning", text)));
+		if (this.updateCheckInterval) {
+			clearInterval(this.updateCheckInterval);
+			this.updateCheckInterval = undefined;
+		}
+	}
+
+	/** Background check: quiet on offline, errors, and no update; prompt at most once per version. */
+	private async runBackgroundUpdateCheck(): Promise<void> {
+		if (this.isShuttingDown || !this.isInitialized) return;
+		if (!this.settingsManager.getCheckForUpdates() || areUpdateChecksDisabledByEnv()) return;
+		if (this.updatePromptActive || this.pendingBackgroundUpdate) return;
+		const result = await checkForAurelUpdate(this.version);
+		if (result.status !== "available" || this.isShuttingDown) return;
+		if (!this.settingsManager.getCheckForUpdates()) return;
+		if (this.settingsManager.getUpdateNoticeVersion() === result.release.version) return;
+		if (this.session.isStreaming || this.activeSelectorToken || this.extensionDialogs.length > 0) {
+			this.pendingBackgroundUpdate = result.release;
+			return;
+		}
+		this.settingsManager.setUpdateNoticeVersion(result.release.version);
+		void this.showUpdatePrompt(result.release);
+	}
+
+	private async maybeShowPendingUpdate(): Promise<void> {
+		const release = this.pendingBackgroundUpdate;
+		if (!release || this.isShuttingDown || !this.isInitialized) return;
+		if (!this.settingsManager.getCheckForUpdates()) return;
+		if (this.updatePromptActive || this.session.isStreaming || this.activeSelectorToken || this.extensionDialogs.length > 0) return;
+		this.pendingBackgroundUpdate = undefined;
+		this.settingsManager.setUpdateNoticeVersion(release.version);
+		void this.showUpdatePrompt(release);
+	}
+
+	/** One update card in the prompt slot. Resolves true only when the user says yes. */
+	private showUpdatePrompt(release: UpdateRelease): Promise<boolean> {
+		if (this.updatePromptActive) return Promise.resolve(false);
+		this.updatePromptActive = true;
+		return new Promise<boolean>((resolve) => {
+			let host: AurelLeftPanel | undefined;
+			let settled = false;
+			const finish = (install: boolean) => {
+				if (settled) return;
+				settled = true;
+				if (host) this.removeExtensionDialog(host);
+				resolve(install);
+			};
+			const card = new AurelUpdateCard({
+				state: "available",
+				currentVersion: this.version,
+				release: { version: release.version, note: release.note },
+				onDecision: finish,
+			});
+			host = new AurelLeftPanel(card);
+			this.pushExtensionDialog(host, dialogBlockedStatus("question", "update"));
+		}).finally(() => {
+			this.updatePromptActive = false;
+		});
+	}
+
+	private showUpdateCard(options: {
+		state: "available" | "up-to-date" | "offline" | "error" | "installing" | "installed";
+		message?: string;
+		release?: { version: string; note?: string };
+	}): void {
+		this.chatContainer.addChild(new Spacer(1));
+		this.chatContainer.addChild(
+			new AurelUpdateCard({
+				state: options.state,
+				currentVersion: this.version,
+				message: options.message,
+				release: options.release,
+			}),
+		);
 		this.ui.requestRender();
+	}
+
+	private async handleUpdateCommand(): Promise<void> {
+		if (this.updatePromptActive) return;
+		this.showStatus("Checking for updates…");
+		try {
+			const result = await checkForAurelUpdate(this.version);
+			if (this.isShuttingDown) return;
+			if (result.status === "offline") {
+				this.showUpdateCard({ state: "offline" });
+				return;
+			}
+			if (result.status === "error") {
+				this.showUpdateCard({ state: "error", message: result.message });
+				return;
+			}
+			if (result.status === "up-to-date") {
+				this.showUpdateCard({ state: "up-to-date" });
+				return;
+			}
+			this.settingsManager.setUpdateNoticeVersion(result.release.version);
+			const install = await this.showUpdatePrompt(result.release);
+			if (!install || this.isShuttingDown) return;
+			await this.installUpdate(result.release);
+		} catch (error) {
+			this.showUpdateCard({
+				state: "error",
+				message: `could not check for updates: ${error instanceof Error ? error.message : String(error)}`,
+			});
+		}
+	}
+
+	private async installUpdate(release: UpdateRelease): Promise<void> {
+		this.showStatus(`Downloading AUREL ${release.version}…`);
+		const prepared = await downloadAndVerifyUpdate(release);
+		if (!prepared.ok) {
+			this.showUpdateCard({ state: "error", message: prepared.message });
+			return;
+		}
+		this.showStatus(`Installing AUREL ${release.version}…`);
+		const sessionArgs = getResumeArgs(this.sessionManager)?.slice(1) ?? [];
+		const installed = await installPreparedUpdate(prepared, {
+			execPath: process.execPath,
+			cwd: this.sessionManager.getCwd(),
+			sessionArgs,
+		});
+		if (!installed.ok) {
+			this.showUpdateCard({ state: "error", message: installed.message });
+			return;
+		}
+		this.pendingRestart = installed.restart;
+		this.showUpdateCard({
+			state: "installed",
+			release: { version: release.version, note: release.note },
+			message: `updated to v${release.version}. restarting…`,
+		});
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		await this.shutdown();
 	}
 
 	showPackageUpdateNotification(packages: string[]): void {
@@ -6386,6 +6547,7 @@ export class InteractiveMode {
 					mermaidRenderingMode: this.settingsManager.getMermaidRenderingMode(),
 					showLinkUrls: this.settingsManager.getShowLinkUrls(),
 					collapseChangelog: this.settingsManager.getCollapseChangelog(),
+					checkForUpdates: this.settingsManager.getCheckForUpdates(),
 					doubleEscapeAction: this.settingsManager.getDoubleEscapeAction(),
 					treeFilterMode: this.settingsManager.getTreeFilterMode(),
 					showHardwareCursor: this.settingsManager.getShowHardwareCursor(),
@@ -6500,6 +6662,11 @@ export class InteractiveMode {
 					},
 					onCollapseChangelogChange: (collapsed) => {
 						this.settingsManager.setCollapseChangelog(collapsed);
+					},
+					onCheckForUpdatesChange: (enabled) => {
+						this.settingsManager.setCheckForUpdates(enabled);
+						if (enabled) this.scheduleUpdateChecks();
+						else this.stopUpdateChecker();
 					},
 					onQuietStartupChange: (quiet) => {
 						this.settingsManager.setQuietStartup(quiet);
@@ -6662,10 +6829,10 @@ export class InteractiveMode {
 		const model = await this.findExactModelMatch(searchTerm);
 		if (model) {
 			try {
-				await this.session.setModel(model, { persist: false });
+				await this.session.setModel(model, { persist: true });
 				this.footer.invalidate();
 				this.updateEditorBorderColor();
-				this.showStatus(`Model: ${model.id}`);
+				this.showStatus(`Default model: ${model.provider}/${model.id}`);
 				void this.maybeWarnAboutAnthropicSubscriptionAuth(model);
 			} catch (error) {
 				this.showError(error instanceof Error ? error.message : String(error));
@@ -6811,13 +6978,13 @@ export class InteractiveMode {
 
 	private async openModelSelector(initialSearchInput?: string, providerFilter?: string): Promise<void> {
 		await this.refreshOllamaCatalog();
-		const selectModel = async (model: Model<any>, persist: boolean) => {
+		const selectModel = async (model: Model<any>) => {
 			try {
-				await this.session.setModel(model, { persist });
+				await this.session.setModel(model, { persist: true });
 				this.updateAvailableProviderCount();
 				this.footer.invalidate();
 				this.updateEditorBorderColor();
-				this.showStatus(persist ? `Default model: ${model.provider}/${model.id}` : `Model: ${model.id}`);
+				this.showStatus(`Default model: ${model.provider}/${model.id}`);
 				void this.maybeWarnAboutAnthropicSubscriptionAuth(model);
 			} catch (error) {
 				this.showError(error instanceof Error ? error.message : String(error));
@@ -6854,7 +7021,7 @@ export class InteractiveMode {
 			selectedIndex,
 			onSelect: (item) => {
 				const model = byId.get(`${item.description?.split(" ")[0]}/${item.name}`) ?? models.find((entry) => entry.id === item.name);
-				if (model) void selectModel(model, false);
+				if (model) void selectModel(model);
 			},
 		});
 	}
@@ -7677,24 +7844,35 @@ export class InteractiveMode {
 				} else if (providerModels.length === 0) {
 					selectionError = `${actionLabel}, but no models are available for that provider. Use /model to select a model.`;
 				} else {
+					// A key that loads after start must restore the user's saved model, not reset it to the
+					// newly connected provider's default. A session's previous model still wins when the
+					// provider has an account recommendation.
+					const savedProvider = session.settingsManager.getDefaultProvider();
+					const savedModelId = session.settingsManager.getDefaultModel();
+					const hasSavedDefault = Boolean(savedProvider && savedModelId);
+					const savedModel =
+						hasSavedDefault
+							? availableModels.find((model) => model.provider === savedProvider && model.id === savedModelId)
+							: undefined;
 					if (accountDefault) {
 						const previous = getBranchSelection(session.sessionManager.getBranch(), (provider, id) =>
 							session.modelRuntime.getModel(provider, id),
 						);
-						const find = (provider: string | undefined, id: string | undefined) =>
-							provider === providerId ? providerModels.find((model) => model.id === id) : undefined;
 						selectedModel =
-							find(previous?.provider, previous?.modelId) ??
-							find(session.settingsManager.getDefaultProvider(), session.settingsManager.getDefaultModel());
+							previous?.provider === providerId
+								? providerModels.find((model) => model.id === previous.modelId)
+								: undefined;
 					}
+					selectedModel ??= savedModel;
 					selectedModel ??= findProviderDefault(session.modelRuntime, providerId, providerModels);
 					if (!selectedModel && (accountDefault || providerId === "radius")) selectedModel = providerModels[0];
 					if (!selectedModel) {
 						selectionError = `${actionLabel}, but its default model "${defaultModelId}" is not available. Use /model to select a model.`;
 					} else {
 						try {
-							// An account recommendation isn't a user preference.
-							await this.session.setModel(selectedModel, { persist: !accountDefault });
+							// Automatic auth selection never overwrites a saved default, and an account
+							// recommendation is not a user preference.
+							await this.session.setModel(selectedModel, { persist: !accountDefault && !hasSavedDefault });
 						} catch (error: unknown) {
 							selectedModel = undefined;
 							const errorMessage = error instanceof Error ? error.message : String(error);

@@ -19,11 +19,11 @@ Commands:
 The command list below is authoritative: never tell the user a command or feature is missing
 without checking it first.
 In session: `/scope [edit]`, `/init`, `/help`, `/plan`, `/verify`, `/proof`, `/rewind [step]`
-  `/race <task>`, `/self [test|remove|apply|reject] [name]`, `/settings`, `/model <provider/model>`
-  `/tree`, `/thinking <level>`, `/scoped-models`, `/export`, `/import`, `/share`, `/bug <description>`
-  `/copy`, `/name`, `/session`, `/changelog`, `/hotkeys`, `/fork`, `/clone`, `/trust`, `/setup`
-  `/login <provider>`, `/logout`, `/new`, `/compact`, `/resume`, `/sessions`, `/provider`
-  `/cd <folder>`, `/theme <name>`, `/reload`, `/quit`
+  `/race <task>`, `/self [test|remove|apply|reject] [name]`, `/update`, `/settings`
+  `/model <provider/model>`, `/tree`, `/thinking <level>`, `/scoped-models`, `/export`, `/import`
+  `/share`, `/bug <description>`, `/copy`, `/name`, `/session`, `/changelog`, `/hotkeys`, `/fork`
+  `/clone`, `/trust`, `/setup`, `/login <provider>`, `/logout`, `/new`, `/compact`, `/resume`
+  `/sessions`, `/provider`, `/cd <folder>`, `/theme <name>`, `/reload`, `/quit`
 CLI: `aurel <folder>`, `aurel init`, `aurel doctor`, `aurel verify`, `aurel race "<task>"`
   `aurel run "<task>"`
 
@@ -51,6 +51,7 @@ Workflow:
   Say what is unverified, then run `/verify`.
 - `/proof` shows the last proof record; `/rewind` reviews or undoes agent file steps;
   `/race <task>` runs the task with two models in isolated copies; `/self` lists self additions.
+- `/update` checks for a newer AUREL release now and installs it only after you say yes.
 
 <tools>
 (none)

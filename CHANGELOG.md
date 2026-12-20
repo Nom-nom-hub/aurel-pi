@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+AUREL now remembers the model you pick. `/model` and the `/model` picker save the provider and model id as the user default, including ollama and custom `models.json` entries, and restore it on every start, `aurel <folder>`, new sessions and `/cd`. Loading a provider key later does not reset the saved default, and a one-session model choice from a run does not overwrite it.
+
+In-app updates: AUREL checks quietly for a newer release shortly after start and every 6 hours, and shows one short line with the new version and what changed. It waits for a yes before installing. `/update` checks immediately and shows the same notes. The download is verified against the release's `SHA256SUMS` before anything runs. On Windows, the verified `aurel-setup-<version>.exe` runs quietly after AUREL exits and AUREL starts again in the same folder with the session kept. On Linux and macOS, the verified tarball's binary replaces the current binary and AUREL restarts. Offline checks stay quiet, download or checksum failures show a clear message, and `/settings` has a "Check for updates" switch to turn background checks off. The update prompt and `/update` card use the existing theme and palette.
+
 ## 0.2.0
 
 AUREL can now extend itself. It keeps its own additions in `~/.aurel/self` (`C:\Users\<name>\.aurel\self` on Windows; a project can also use `.aurel/self`). Tools are small runnable scripts with a name, one-line description, usage, and a check command. AUREL writes one when it lacks a capability, runs the check, and keeps the tool only when the check passes; failing tools are rejected. Skills are short markdown how-tos listed in the prompt by title and read with `self_read_skill`. Prompt edits are proposed with exact before and after text, shown in the interface, and applied only after the user says yes; history is kept and capped. `/self` lists additions, `/self test <name>` runs a check, `/self remove <name>` takes an addition away, and `self_list`, `self_add_tool`, `self_add_skill`, `self_propose_edit`, `self_test`, `self_read_skill`, `self_remove` let the agent do the same. Every addition gets a one-line log entry. Self additions cannot weaken safety rules, add auto-run flags, remove user questions, or exfiltrate data. The prompt lists owned tool names and skill titles only, so the rules stay short.

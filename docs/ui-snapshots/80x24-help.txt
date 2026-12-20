@@ -2,7 +2,7 @@
 ────────────────────────────────────────────────────────────────────────────────
     ▌  /scope [edit], /init, /help, /plan, /verify, /proof
     ▌  /rewind [step], /race <task>
-    ▌  /self [test|remove|apply|reject] [name], /settings
+    ▌  /self [test|remove|apply|reject] [name], /update, /settings
     ▌  /model <provider/model>, /tree, /thinking <level>, /scoped-models
     ▌  /export, /import, /share, /bug <description>, /copy, /name
     ▌  /session, /changelog, /hotkeys, /fork, /clone, /trust, /setup

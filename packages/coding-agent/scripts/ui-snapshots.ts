@@ -31,6 +31,7 @@ import {
 	AurelRaceCard,
 	AurelRewindCard,
 	AurelSelfCard,
+	AurelUpdateCard,
 	APPROVAL_STRINGS,
 	createAurelLayout,
 	createPermissionCard,
@@ -46,7 +47,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "update", "update-prompt"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -508,6 +509,39 @@ const scenarios: Scenario[] = [
 		build: () => ({
 			document: [new AurelUserMessage("/proof"), new AurelProofCard(sampleProof)],
 			prompt: makePrompt({ verification: "verified" }),
+		}),
+	},
+	{
+		name: "update",
+		build: () => ({
+			document: [
+				new AurelUserMessage("/update"),
+				new AurelUpdateCard({
+					state: "available",
+					currentVersion: "0.2.0",
+					release: { version: "0.2.1", note: "saved model restore and in-app updates" },
+				}),
+			],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "update-prompt",
+		build: () => ({
+			document: [],
+			prompt: new AurelUpdateCard({
+				state: "available",
+				currentVersion: "0.2.0",
+				release: { version: "0.2.1", note: "saved model restore and in-app updates" },
+				onDecision: () => {},
+			}),
+		}),
+	},
+	{
+		name: "update-up-to-date",
+		build: () => ({
+			document: [new AurelUserMessage("/update"), new AurelUpdateCard({ state: "up-to-date", currentVersion: "0.2.1" })],
+			prompt: makePrompt(),
 		}),
 	},
 	{

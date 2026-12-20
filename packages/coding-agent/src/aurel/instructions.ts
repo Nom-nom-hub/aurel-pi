@@ -73,4 +73,5 @@ Workflow:
 - Do not report a task as complete while it is unverified or stale.
   Say what is unverified, then run \`/verify\`.
 - \`/proof\` shows the last proof record; \`/rewind\` reviews or undoes agent file steps;
-  \`/race <task>\` runs the task with two models in isolated copies; \`/self\` lists self additions.`;
+  \`/race <task>\` runs the task with two models in isolated copies; \`/self\` lists self additions.
+- \`/update\` checks for a newer AUREL release now and installs it only after you say yes.`;

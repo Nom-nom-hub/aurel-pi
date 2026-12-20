@@ -200,6 +200,78 @@ export class AurelRaceCard implements Component, Focusable {
 	}
 }
 
+export type UpdateCardState = "available" | "up-to-date" | "offline" | "error" | "installing" | "installed";
+
+export interface AurelUpdateCardOptions {
+	state: UpdateCardState;
+	currentVersion: string;
+	release?: { version: string; note?: string };
+	message?: string;
+	onDecision?: (install: boolean) => void;
+}
+
+/** `/update` and the quiet update prompt: one short line, then wait for yes. */
+export class AurelUpdateCard implements Component, Focusable {
+	readonly aurelWideCard = true;
+	focused = false;
+	private readonly options: AurelUpdateCardOptions;
+
+	constructor(options: AurelUpdateCardOptions) {
+		this.options = options;
+	}
+
+	invalidate(): void {}
+
+	handleInput(data: string): void {
+		if (this.options.state !== "available" || !this.options.onDecision) return;
+		if (matchesKey(data, "escape") || matchesKey(data, "ctrl+c")) {
+			this.options.onDecision(false);
+			return;
+		}
+		const key = data.toLowerCase();
+		if (key === "n") this.options.onDecision(false);
+		else if (matchesKey(data, "enter") || key === "y") this.options.onDecision(true);
+	}
+
+	render(width: number): readonly string[] {
+		const { state, currentVersion, release, message } = this.options;
+		const right =
+			state === "available" && release
+				? `v${release.version} available`
+				: state === "up-to-date"
+					? "up to date"
+					: state === "offline"
+						? "offline"
+						: state === "error"
+							? "check failed"
+							: state === "installing"
+								? "installing"
+								: "updated";
+		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
+		const out = cardShell("update", right, width);
+		if (state === "available" && release) {
+			const note = release.note?.trim() || "bug fixes and small improvements";
+			const line = `${badge("new", "warning")} ${theme.bold(theme.fg("text", `v${release.version}`))} ${theme.fg("muted", `· ${note}`)}`;
+			for (const row of wrapText(line, Math.max(1, safeWidth - 4))) out.push(cardRow(row, safeWidth, "surface"));
+			addRows(out, width, `installed: v${currentVersion}`, "dim");
+			addRows(out, width, "download is verified against SHA256SUMS before install.", "dim");
+			out.push(cardRow("", safeWidth, "surface"));
+			addRows(out, width, "[y] install and restart · [esc] not now", "muted");
+		} else if (state === "up-to-date") {
+			addRows(out, width, `v${currentVersion} is the latest version.`, "success");
+		} else if (state === "offline") {
+			addRows(out, width, "you are offline. could not check for updates.", "warning");
+		} else if (state === "error") {
+			addRows(out, width, message ?? "could not check for updates.", "error");
+		} else if (state === "installing") {
+			addRows(out, width, message ?? `installing v${release?.version ?? ""} and restarting…`, "warning");
+		} else {
+			addRows(out, width, message ?? `updated to v${release?.version ?? currentVersion}. restarting…`, "success");
+		}
+		return finish(out, width);
+	}
+}
+
 /** `/proof`: last recorded command result and changed file:line. */
 export class AurelProofCard implements Component {
 	readonly aurelWideCard = true;
