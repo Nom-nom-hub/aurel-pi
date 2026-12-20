@@ -1,24 +1,24 @@
- aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-│
-│  · arguments are checked first
-│  · configuration loads before the session
-│
-│  See the loader for details.
-│  https://example.invalid/loader
-│  ✓ tool  read_file  src/main.rs                                           done
-   ─ result · read_file ───────────────────────────────────── 4 lines · ctrl+o ─
-    1  fn main() -> Result<()> {
-    2      let args = Args::parse()?;
-    3      run(args)
-    4  }
-   ─────────────────────────────────────────────────────────────────────────────
-      1 @@ -1 +1 @@
-      2 -let quiet = false;
-      3 +let quiet = true;
-      4 +let ember = Theme::default();
-────────────────────────────────────────────────────────────────────────────────
+    ▌ · configuration loads before the session
+    ▌
+    ▌ See the loader for details.
+    ▌   https://example.invalid/loader
+    ▌ ✓ read_file  src/main.rs                                          done
+    ▌ ─ result · read_file ────────────────────────────── 4 lines · ctrl+o ─
+    ▌  1  fn main() -> Result<()> {
+    ▌  2      let args = Args::parse()?;
+    ▌  3      run(args)
+    ▌  4  }
+    ▌ ──────────────────────────────────────────────────────────────────────
+    ▌ ─ diff · src/main.rs ───────────────────────────────────────── +2 -1 ─
+    ▌     1 @@ -1 +1 @@
+    ▌     2 -let quiet = false;
+    ▌     3 +let quiet = true;
+    ▌     4 +let ember = Theme::default();
+    ▌ ──────────────────────────────────────────────────────────────────────
+    ────────────────────────────────────────────────────────────────────────
 
- › ask aurel to read, change, or explain your code
+     › ask aurel to read, change, or explain your code
 
-─ ⠹ working 0:12 · ember · aurel/board · unverified · ctx 12% · ? help ─────────
+    ─ ⠹ working 0:12 · ember · aurel/board · unverified · ctx 12% · ? help ─

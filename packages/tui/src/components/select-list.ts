@@ -278,4 +278,12 @@ export class SelectList implements Component {
 		const item = this.filteredItems[this.selectedIndex];
 		return item || null;
 	}
+
+	getFilteredItems(): readonly SelectItem[] {
+		return this.filteredItems;
+	}
+
+	getSelectedIndex(): number {
+		return this.selectedIndex;
+	}
 }

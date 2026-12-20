@@ -2569,6 +2569,22 @@ export class Editor implements Component, Focusable {
 		return this.autocompleteState !== null;
 	}
 
+	/** Read-only view of the open autocomplete list for custom shells (AUREL). */
+	public getAutocompleteSnapshot(): {
+		prefix: string;
+		items: readonly { value: string; label: string; description?: string }[];
+		selectedIndex: number;
+		maxVisible: number;
+	} | null {
+		if (!this.autocompleteState || !this.autocompleteList) return null;
+		return {
+			prefix: this.autocompletePrefix,
+			items: this.autocompleteList.getFilteredItems(),
+			selectedIndex: this.autocompleteList.getSelectedIndex(),
+			maxVisible: this.autocompleteMaxVisible,
+		};
+	}
+
 	private updateAutocomplete(): void {
 		if (!this.autocompleteState || !this.autocompleteProvider) return;
 		this.requestAutocomplete({ force: this.autocompleteState === "force", explicitTab: false });

@@ -35,9 +35,9 @@ import {
 import { requestTerminalColors } from "../modes/interactive/theme/theme-controller.ts";
 import { flushStdout } from "../utils/flush-stdout.ts";
 
-const OFFICIAL_PACKAGE_NAME = "@earendil-works/pi-coding-agent";
-const OFFICIAL_APP_NAME = "pi";
-const OFFICIAL_CONFIG_DIR_NAME = ".pi";
+const OFFICIAL_PACKAGE_NAME = "@aurel/cli";
+const OFFICIAL_APP_NAME = "aurel";
+const OFFICIAL_CONFIG_DIR_NAME = ".aurel";
 
 interface DistributionMetadata {
 	packageName: string;

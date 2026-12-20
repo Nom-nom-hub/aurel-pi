@@ -13,7 +13,7 @@
     },
     "radiusIntroShown": {
       "type": "boolean",
-      "description": "The Pi to Radius startup animation has played; remove to play it again."
+      "description": "The startup animation has played; remove to play it again."
     },
     "extensionChangelogVersions": {
       "type": "object",
@@ -272,7 +272,7 @@
         "type": "string"
       },
       "minItems": 1,
-      "description": "Command `pi update` runs to update Pi itself, in argv form such as [\"mise\", \"use\", \"-g\", \"npm:{packageName}@{version}\"]. Placeholders: {packageName}, {version}, {installSpec}. PI_SELF_UPDATE_COMMAND takes precedence. Global setting only."
+      "description": "Command `aurel update` runs to update AUREL itself, in argv form such as [\"mise\", \"use\", \"-g\", \"npm:{packageName}@{version}\"]. Placeholders: {packageName}, {version}, {installSpec}. AUREL_SELF_UPDATE_COMMAND takes precedence. Global setting only."
     },
     "collapseChangelog": {
       "type": "boolean",
@@ -722,6 +722,24 @@
         }
       ],
       "description": "WebSocket connect or open handshake timeout in milliseconds; 0 or \"disabled\" disables it."
+    },
+    "verification": {
+      "anyOf": [
+        {
+          "type": "string",
+          "const": "auto"
+        },
+        {
+          "type": "string",
+          "const": "always"
+        },
+        {
+          "type": "string",
+          "const": "off"
+        }
+      ],
+      "description": "Lead/Verifier workflow: \"auto\" offers /verify after edits, \"always\" runs one verifier per completed task, \"off\" disables offers and automatic runs.",
+      "default": "auto"
     },
     "tuiMode": {
       "anyOf": [

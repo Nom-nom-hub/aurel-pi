@@ -54,14 +54,14 @@ describe("generated configuration schemas", () => {
 		const accent = schema.properties.colors.properties.accent;
 		const colorValue = accent.$ref ? schema.$defs.ColorValue : accent;
 		expect(schema).toMatchObject({
-			title: "Pi Coding Agent Theme",
-			description: "Theme schema for Pi coding agent",
+			title: "AUREL Theme",
+			description: "Theme schema for the AUREL coding agent",
 			properties: {
 				colors: {
 					description: expect.stringContaining("use compatible fallbacks"),
 					properties: {
 						scrollbarTrack: { description: expect.stringContaining("falls back to muted") },
-						accent: { description: "Primary accent color (logo, selected items, cursor)" },
+						accent: { description: "Primary accent color (wordmark, selected items, cursor)" },
 					},
 				},
 				export: { description: expect.stringContaining("defaults derived from userMessageBg") },

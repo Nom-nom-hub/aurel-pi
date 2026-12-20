@@ -166,10 +166,14 @@ import {
 	VerificationWorkflow,
 } from "../../aurel/workflow.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
-import { createAurelLayout } from "./aurel/layout.ts";
-import { AurelPromptDock } from "./aurel/prompt-editor.ts";
+import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
+import { AurelDialogCard } from "./aurel/dialog.ts";
+import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
+import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
+import { MENU_STRINGS } from "./aurel/strings/menu.ts";
 import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
+import { COMMON_STRINGS } from "./aurel/strings/common.ts";
 import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
 import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
 import { createChatViewport } from "./chat-viewport.ts";
@@ -1161,6 +1165,10 @@ export class InteractiveMode {
 				rail: new AurelTopRail({ data: () => this.getAurelRailData() }),
 				document: this.documentContainer,
 				prompt: new AurelPromptDock(this.defaultEditor, this.editorContainer, () => this.getAurelPromptData()),
+				panel: new AurelLivePanel(
+					this.defaultEditor,
+					() => this.editorContainer.children.length === 1 && this.editorContainer.children[0] === this.editor,
+				),
 			});
 			this.transcriptScrollView = layout.transcript;
 			this.fullscreenLayoutRoot = layout.root;
@@ -1300,15 +1308,16 @@ export class InteractiveMode {
 			// AUREL welcome hero replaces the pi logo header in the fullscreen transcript.
 			this.headerContainer.clear();
 			const model = this.session.state.model;
-			const welcome = new AurelWelcome({
-				project: path.basename(this.sessionManager.getCwd()) || "/",
-				branch: this.footerDataProvider.getGitBranch() || "-",
-				model: model?.id && model.id !== "unknown" ? model.id : "no model",
-			});
+			const welcome = new AurelWelcome(
+				{
+					project: path.basename(this.sessionManager.getCwd()) || "/",
+					branch: this.footerDataProvider.getGitBranch() || "-",
+					model: model?.id && model.id !== "unknown" ? model.id : "no model",
+				},
+				{ availableRows: () => this.ui.terminal.rows - 2 - 5 },
+			);
 			this.builtInHeader = welcome;
-			this.headerContainer.addChild(new Spacer(1));
 			this.headerContainer.addChild(welcome);
-			this.headerContainer.addChild(new Spacer(1));
 			this.showFullscreenModelScopeNotice();
 		}
 		this.ui.requestRender();
@@ -3047,29 +3056,14 @@ export class InteractiveMode {
 		options: string[],
 		opts?: ExtensionUIDialogOptions,
 	): Promise<string | undefined> {
-		return new Promise((resolve) => {
-			if (opts?.signal?.aborted) {
-				resolve(undefined);
-				return;
-			}
-
-			const finish = (option: string | undefined) => {
-				opts?.signal?.removeEventListener("abort", onAbort);
-				selector.dispose();
-				this.removeExtensionDialog(selector);
-				resolve(option);
-			};
-			const onAbort = () => finish(undefined);
-			opts?.signal?.addEventListener("abort", onAbort, { once: true });
-
-			const selector = new ExtensionSelectorComponent(
-				title,
-				options,
-				(option) => finish(option),
-				() => finish(undefined),
-				{ tui: this.ui, timeout: opts?.timeout, onToggleToolsExpanded: () => this.toggleToolOutputExpansion() },
-			);
-			this.pushExtensionDialog(selector, dialogBlockedStatus(opts?.blockedKind ?? "question", title));
+		return this.showAurelDialog({
+			kind: "confirm",
+			title,
+			body: "",
+			choices: options,
+			timeout: opts?.timeout,
+			signal: opts?.signal,
+			blockedKind: opts?.blockedKind ?? "question",
 		});
 	}
 
@@ -3081,8 +3075,13 @@ export class InteractiveMode {
 		message: string,
 		opts?: ExtensionUIDialogOptions,
 	): Promise<boolean> {
-		const result = await this.showExtensionSelector(`${title}\n${message}`, ["Yes", "No"], {
-			...opts,
+		const result = await this.showAurelDialog({
+			kind: "permission",
+			title,
+			body: message,
+			choices: ["Yes", "No"],
+			timeout: opts?.timeout,
+			signal: opts?.signal,
 			blockedKind: opts?.blockedKind ?? "permission",
 		});
 		return result === "Yes";
@@ -3661,9 +3660,32 @@ export class InteractiveMode {
 				this.editor.setText("");
 				return;
 			}
-			if (text === "/resume") {
-				this.showSessionSelector();
+			if (text === "/sessions" || text === "/resume") {
+				void this.showSessionSelector();
 				this.editor.setText("");
+				return;
+			}
+			if (text === "/provider") {
+				this.showProviderSelector();
+				this.editor.setText("");
+				return;
+			}
+			if (text === "/theme" || text.startsWith("/theme ")) {
+				const requested = text.startsWith("/theme ") ? text.slice(7).trim() : undefined;
+				this.editor.setText("");
+				if (requested) {
+					const result = this.themeController.setThemeName(requested);
+					if (result.success) {
+						this.settingsManager.setTheme(requested);
+						this.ui.invalidate();
+						this.ui.requestRender();
+						this.showStatus(`Theme: ${requested}`);
+					} else {
+						this.showError(result.error ?? `Failed to load theme "${requested}"`);
+					}
+				} else {
+					this.showThemeSelector();
+				}
 				return;
 			}
 			if (text === "/quit") {
@@ -5575,6 +5597,80 @@ export class InteractiveMode {
 		this.ui.requestRender();
 	}
 
+	/** Show an AUREL panel picker in place of the editor (same component as snapshots). */
+	private showAurelPanel(options: {
+		title: string;
+		items: AurelPanelItem[];
+		selectedIndex?: number;
+		maxVisible?: number;
+		onSelect?: (item: AurelPanelItem, index: number) => void;
+		onCancel?: () => void;
+	}): void {
+		this.showSelector((done) => {
+			const panel = new AurelPanel({
+				title: options.title,
+				items: options.items,
+				selectedIndex: options.selectedIndex,
+				maxVisible: options.maxVisible ?? 6,
+				onSelect: (item, index) => {
+					done();
+					options.onSelect?.(item, index);
+				},
+				onCancel: () => {
+					done();
+					options.onCancel?.();
+					this.ui.requestRender();
+				},
+			});
+			return { component: new AurelLeftPanel(panel), focus: panel };
+		});
+	}
+
+	/** Show an AUREL dialog card for permission asks and confirmations. */
+	private showAurelDialog(options: {
+		kind: "permission" | "plan" | "confirm";
+		title?: string;
+		body: string;
+		choices: string[];
+		timeout?: number;
+		signal?: AbortSignal;
+		blockedKind?: "auth" | "permission" | "question";
+	}): Promise<string | undefined> {
+		return new Promise((resolve) => {
+			if (options.signal?.aborted) {
+				resolve(undefined);
+				return;
+			}
+			let settled = false;
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			let host: AurelLeftPanel | undefined;
+			const finish = (choice: string | undefined) => {
+				if (settled) return;
+				settled = true;
+				if (timer) clearTimeout(timer);
+				options.signal?.removeEventListener("abort", onAbort);
+				if (host) this.removeExtensionDialog(host);
+				resolve(choice);
+			};
+			const onAbort = () => finish(undefined);
+			options.signal?.addEventListener("abort", onAbort, { once: true });
+			const card = new AurelDialogCard({
+				kind: options.kind,
+				title: options.title,
+				body: options.body,
+				choices: options.choices,
+				onSelect: (choice) => finish(choice),
+				onCancel: () => finish(undefined),
+			});
+			host = new AurelLeftPanel(card);
+			if (options.timeout) timer = setTimeout(() => finish(undefined), options.timeout);
+			this.pushExtensionDialog(
+				host,
+				dialogBlockedStatus(options.blockedKind ?? "question", options.title ?? options.kind),
+			);
+		});
+	}
+
 	private showSettingsSelector(): void {
 		this.showSelector((done) => {
 			let selector: SettingsSelectorComponent | undefined;
@@ -6015,39 +6111,95 @@ export class InteractiveMode {
 		});
 	}
 
-	private showModelSelector(initialSearchInput?: string): void {
-		this.showSelector((done) => {
-			const selectModel = async (model: Model<any>, persist: boolean) => {
-				try {
-					await this.session.setModel(model, { persist });
-					this.updateAvailableProviderCount();
-					this.footer.invalidate();
-					this.updateEditorBorderColor();
-					done();
-					this.showStatus(persist ? `Default model: ${model.provider}/${model.id}` : `Model: ${model.id}`);
-					void this.maybeWarnAboutAnthropicSubscriptionAuth(model);
-				} catch (error) {
-					done();
-					this.showError(error instanceof Error ? error.message : String(error));
-				}
-			};
-			const defaultProvider = this.settingsManager.getDefaultProvider();
-			const defaultModel = this.settingsManager.getDefaultModel();
-			const selector = new ModelSelectorComponent(
-				this.ui,
-				this.session.model,
-				this.session.modelRuntime,
-				this.session.scopedModels,
-				(model) => selectModel(model, false),
-				() => {
-					done();
+	private showModelSelector(initialSearchInput?: string, providerFilter?: string): void {
+		const selectModel = async (model: Model<any>, persist: boolean) => {
+			try {
+				await this.session.setModel(model, { persist });
+				this.updateAvailableProviderCount();
+				this.footer.invalidate();
+				this.updateEditorBorderColor();
+				this.showStatus(persist ? `Default model: ${model.provider}/${model.id}` : `Model: ${model.id}`);
+				void this.maybeWarnAboutAnthropicSubscriptionAuth(model);
+			} catch (error) {
+				this.showError(error instanceof Error ? error.message : String(error));
+			}
+		};
+		const allModels =
+			this.session.scopedModels.length > 0
+				? this.session.scopedModels.map((scoped) => scoped.model)
+				: [...this.session.modelRuntime.getAvailableSnapshot()];
+		const query = initialSearchInput?.toLowerCase();
+		const models = allModels.filter((model) => {
+			if (providerFilter && model.provider !== providerFilter) return false;
+			if (!query) return true;
+			return `${model.provider}/${model.id}`.toLowerCase().includes(query) || model.id.toLowerCase().includes(query);
+		});
+		const byId = new Map(models.map((model) => [`${model.provider}/${model.id}`, model]));
+		const items: AurelPanelItem[] = models.map((model) => ({
+			name: model.id,
+			description: model.label ? `${model.provider} ${COMMON_STRINGS.dot} ${model.label}` : model.provider,
+			hint: model.provider === this.session.model?.provider && model.id === this.session.model?.id ? "current" : "enter",
+		}));
+		const selectedIndex = Math.max(
+			0,
+			models.findIndex((model) => model.provider === this.session.model?.provider && model.id === this.session.model?.id),
+		);
+		this.showAurelPanel({
+			title: MENU_STRINGS.titles.models,
+			items,
+			selectedIndex,
+			onSelect: (item) => {
+				const model = byId.get(`${item.description?.split(" ")[0]}/${item.name}`) ?? models.find((entry) => entry.id === item.name);
+				if (model) void selectModel(model, false);
+			},
+		});
+	}
+
+	private showProviderSelector(): void {
+		const models = [...this.session.modelRuntime.getAvailableSnapshot()];
+		const counts = new Map<string, number>();
+		for (const model of models) counts.set(model.provider, (counts.get(model.provider) ?? 0) + 1);
+		const items: AurelPanelItem[] = [...counts.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([provider, count]) => ({
+				name: provider,
+				description: `${count} ${count === 1 ? "model" : "models"}`,
+				hint: provider === this.session.model?.provider ? "current" : "enter",
+			}));
+		if (items.length === 0) {
+			this.showStatus("No model providers are configured.");
+			return;
+		}
+		this.showAurelPanel({
+			title: MENU_STRINGS.titles.providers,
+			items,
+			onSelect: (item) => this.showModelSelector(undefined, item.name),
+		});
+	}
+
+	private showThemeSelector(): void {
+		const themes = getAvailableThemes();
+		const current = this.themeController.getThemeSelection();
+		const items: AurelPanelItem[] = themes.map((name) => ({
+			name,
+			description: name === "ember" ? "warm amber on deep ink" : name === "graphite" ? "neutral dark" : name === "parchment" ? "warm paper" : "theme",
+			hint: name === current ? "current" : "enter",
+		}));
+		this.showAurelPanel({
+			title: MENU_STRINGS.titles.themes,
+			items,
+			selectedIndex: Math.max(0, themes.indexOf(current ?? "ember")),
+			onSelect: (item) => {
+				const result = this.themeController.setThemeName(item.name);
+				if (result.success) {
+					this.settingsManager.setTheme(item.name);
+					this.ui.invalidate();
 					this.ui.requestRender();
-				},
-				initialSearchInput,
-				(model) => selectModel(model, true),
-				defaultProvider && defaultModel ? { provider: defaultProvider, id: defaultModel } : undefined,
-			);
-			return { component: selector, focus: selector, dispose: () => selector.dispose() };
+					this.showStatus(`Theme: ${item.name}`);
+				} else {
+					this.showError(result.error ?? `Failed to load theme "${item.name}"`);
+				}
+			},
 		});
 	}
 
@@ -6387,44 +6539,37 @@ export class InteractiveMode {
 		});
 	}
 
-	private showSessionSelector(): void {
-		this.showSelector((done) => {
-			const selector = new SessionSelectorComponent(
-				(onProgress, signal) =>
-					SessionManager.list(
-						this.sessionManager.getCwd(),
-						this.sessionManager.getCustomSessionDir(),
-						onProgress,
-						signal,
-					),
-				(onProgress, signal) =>
-					SessionManager.listAll(this.sessionManager.getCustomSessionDir(), onProgress, signal),
-				async (sessionPath) => {
-					done();
-					await this.handleResumeSession(sessionPath);
-				},
-				() => {
-					done();
-					this.ui.requestRender();
-				},
-				() => {
-					void this.shutdown();
-				},
-				() => this.ui.requestRender(),
-				{
-					renameSession: async (sessionFilePath: string, nextName: string | undefined) => {
-						const next = (nextName ?? "").trim();
-						if (!next) return;
-						const mgr = SessionManager.open(sessionFilePath);
-						mgr.appendSessionInfo(next);
-					},
-					showRenameHint: true,
-					keybindings: this.keybindings,
-				},
-
-				this.sessionManager.getSessionFile(),
+	private async showSessionSelector(): Promise<void> {
+		let sessions: Awaited<ReturnType<typeof SessionManager.list>>;
+		try {
+			sessions = await SessionManager.list(
+				this.sessionManager.getCwd(),
+				this.sessionManager.getCustomSessionDir(),
 			);
-			return { component: selector, focus: selector };
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+			return;
+		}
+		if (sessions.length === 0) {
+			this.showStatus("No sessions found");
+			return;
+		}
+		const currentPath = this.sessionManager.getSessionFile();
+		const byPath = new Map(sessions.map((session) => [session.path, session]));
+		const items: AurelPanelItem[] = sessions.slice(0, 12).map((session) => ({
+			name: (session.name ?? session.firstMessage ?? path.basename(session.path)).slice(0, 32),
+			description: `${session.messageCount} ${session.messageCount === 1 ? "msg" : "msgs"}`,
+			hint: session.path === currentPath ? "current" : "enter",
+		}));
+		this.showAurelPanel({
+			title: MENU_STRINGS.titles.sessions,
+			items,
+			selectedIndex: Math.max(0, sessions.slice(0, 12).findIndex((session) => session.path === currentPath)),
+			onSelect: (item) => {
+				const index = items.indexOf(item);
+				const session = sessions.slice(0, 12)[index];
+				if (session && byPath.has(session.path)) void this.handleResumeSession(session.path);
+			},
 		});
 	}
 

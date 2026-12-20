@@ -1,40 +1,40 @@
- aurel v0.1.0 ▏ project aurel-pi ▕ ▏ branch main ▕ ▏ model claude-sonnet-4 ▕ ▏ provider anthropic ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                              ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-                                                         aurel
+
+
+
+                                              ███  █   █ █ ██  █████ ██
+                                             █   █ █   █ ██  █ █     █
+                                             █████ █   █ █   █ █████ █
+                                             █   █ █   █ █   █ █     █
+                                             █   █  ███  █   █ █████ █████
                                    point it at your code. it reads before it writes.
-                                           aurel-pi · main · claude-sonnet-4
+                                               aurel-pi · main · sonnet-4
 
-                                              │ explain this repository │
-                                               │ find the riskiest code │
+
+                                           │ explain this repository        │
+                                           │ find the riskiest code         │
                                            │ write a test for the main path │
-
-      welcome back. session restored.
-
+      ▌ welcome back. session restored.
 
 
 
 
+      ┌──────────────────────────────────────────────────────────────┐
+      │ commands                                                 esc │
+      │ WORKFLOW                                                     │
+      │ scope               write or edit the task scope       enter │
+      │ › plan              order steps and map criteria       enter │
+      │ verify              run the independent verifier       enter │
+      │ SESSION                                                      │
+      │ settings            open settings menu                 enter │
+      │ model               select a model                     enter │
+      │ tree                navigate the session tree          enter │
+      │                                                     ↓ 3 more │
+      └──────────────────────────────────────────────────────────────┘
+      ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+       › /
 
-
-
-
-                        ┌──────────────────────────────────────────────────────────────────────┐
-                        │ commands                                                             │
-                        │ workflow                                                             │
-                        │    scope                write or edit the task scope           enter │
-                        │  › plan                 order steps and map criteria           enter │
-                        │    verify               run the independent verifier           enter │
-                        │ session                                                              │
-                        │    settings             open settings menu                     enter │
-                        │    model                select a model                         enter │
-                        │    tree                 navigate the session tree              enter │
-                        │ ↓ 3 more                                                             │
-                        └──────────────────────────────────────────────────────────────────────┘
-
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
- › /
-
-─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────────────────────────────────────────────
+      ─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────────────────────────────────

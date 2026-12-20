@@ -2,6 +2,7 @@
 export const COMMON_STRINGS = {
 	product: "aurel",
 	wordmark: "aurel",
+	railGlyph: "▌",
 	versionPrefix: "v",
 	dot: "·",
 	noValue: "-",

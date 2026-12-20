@@ -1,8 +1,8 @@
- aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-│  you
-│  run the focused tests
-│  ◇ tool  bash  npm run test -- ui                                      working
+    ▌ you ──────────────────────────────────────────────────────────────────
+    ▌ run the focused tests
+    ▌ ◇ bash  npm run test -- ui                                     working
 
 
 
@@ -10,15 +10,15 @@
 
 
 
-    ─ permission · run bash ────────────────────────────────────────────────
+
+    ─ permission · run bash ────────────────────────────────────────
      npm run test -- ui
      in /work/aurel-pi
 
      │ allow │ │ deny (esc) │
+    ────────────────────────────────────────────────────────────────
     ────────────────────────────────────────────────────────────────────────
 
-────────────────────────────────────────────────────────────────────────────────
+     › ask aurel to read, change, or explain your code
 
- › ask aurel to read, change, or explain your code
-
-─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─────────
+    ─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─

@@ -97,7 +97,11 @@
       "properties": {
         "accent": {
           "$ref": "#/$defs/ColorValue",
-          "description": "Primary accent color (logo, selected items, cursor)"
+          "description": "Primary accent color (wordmark, selected items, cursor)"
+        },
+        "accent2": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Secondary accent color (Aurel rail, links, tool names; falls back to mdLink when omitted)"
         },
         "border": {
           "$ref": "#/$defs/ColorValue",
@@ -110,6 +114,10 @@
         "borderMuted": {
           "$ref": "#/$defs/ColorValue",
           "description": "Subtle borders"
+        },
+        "borderStrong": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Strong borders (chips, focus; falls back to borderAccent when omitted)"
         },
         "success": {
           "$ref": "#/$defs/ColorValue",
@@ -146,6 +154,18 @@
         "scrollbarThumb": {
           "$ref": "#/$defs/ColorValue",
           "description": "Fullscreen scrollbar thumb foreground (falls back to text when omitted)"
+        },
+        "bg": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Canvas background (falls back to userMessageBg when omitted)"
+        },
+        "surface": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Filled panels, top rail and cards (falls back to userMessageBg when omitted)"
+        },
+        "surface2": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Chips, inline code and second-level fills (falls back to customMessageBg when omitted)"
         },
         "selectedBg": {
           "$ref": "#/$defs/ColorValue",
@@ -243,9 +263,17 @@
           "$ref": "#/$defs/ColorValue",
           "description": "Added lines in tool diffs"
         },
+        "toolDiffAddedBg": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Background tint for added lines in tool diffs (falls back to toolSuccessBg when omitted)"
+        },
         "toolDiffRemoved": {
           "$ref": "#/$defs/ColorValue",
           "description": "Removed lines in tool diffs"
+        },
+        "toolDiffRemovedBg": {
+          "$ref": "#/$defs/ColorValue",
+          "description": "Background tint for removed lines in tool diffs (falls back to toolErrorBg when omitted)"
         },
         "toolDiffContext": {
           "$ref": "#/$defs/ColorValue",
@@ -343,8 +371,8 @@
       "additionalProperties": false
     }
   },
-  "title": "Pi Coding Agent Theme",
-  "description": "Theme schema for Pi coding agent",
+  "title": "AUREL Theme",
+  "description": "Theme schema for the AUREL coding agent",
   "additionalProperties": false,
   "$defs": {
     "ColorValue": {

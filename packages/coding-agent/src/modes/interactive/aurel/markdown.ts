@@ -75,7 +75,7 @@ function renderParagraph(text: string, width: number): string[] {
 	const { styled, links } = parseInline(text);
 	const out = wrapText(styled, width);
 	for (const url of links) {
-		out.push(theme.fg("dim", url));
+		out.push(`  ${theme.fg("dim", url)}`);
 	}
 	return out;
 }
@@ -118,8 +118,10 @@ export class AurelMarkdown implements Component {
 			if (heading) {
 				const marker = theme.fg("accent", MARKDOWN_STRINGS.headingMarker);
 				const text = theme.bold(theme.fg("text", heading[2] ?? ""));
-				const wrapped = wrapText(`${marker} ${text}`, Math.max(1, safeWidth - 2));
-				for (const row of wrapped) out.push(` ${row}`);
+				const wrapped = wrapText(text, Math.max(1, safeWidth - 2));
+				wrapped.forEach((row, rowIndex) => {
+					out.push(`${rowIndex === 0 ? marker : "  "}${row}`);
+				});
 				index += 1;
 				continue;
 			}
@@ -134,8 +136,8 @@ export class AurelMarkdown implements Component {
 					body.push((source[index] ?? "").replace(/^\s*>\s?/, ""));
 					index += 1;
 				}
-				const rail = theme.fg("mdQuoteBorder", MARKDOWN_STRINGS.quoteRail);
-				const wrapped = wrapText(theme.italic(theme.fg("mdQuote", body.join(" "))), Math.max(1, safeWidth - 2));
+				const rail = theme.fg("accent2", MARKDOWN_STRINGS.quoteRail);
+				const wrapped = wrapText(theme.fg("muted", body.join(" ")), Math.max(1, safeWidth - 2));
 				for (const row of wrapped) out.push(`${rail} ${row}`);
 				continue;
 			}

@@ -22,7 +22,9 @@ export interface AurelPanelOptions {
 	onSelectionChange?: (index: number) => void;
 }
 
-/** Filled surface panel with a filled title row, selection fill and scroll indicators. */
+const NAME_FIELD_WIDTH = 19;
+
+/** Filled surface panel: title row with esc, grouped rows with fixed columns, selection fill, scroll hints. */
 export class AurelPanel implements Component, Focusable {
 	focused = false;
 	private readonly title: string;
@@ -49,6 +51,14 @@ export class AurelPanel implements Component, Focusable {
 
 	getSelectedItem(): AurelPanelItem | undefined {
 		return this.items[this.selectedIndex];
+	}
+
+	getItems(): readonly AurelPanelItem[] {
+		return this.items;
+	}
+
+	getMaxVisible(): number {
+		return this.maxVisible;
 	}
 
 	setSelectedIndex(index: number): void {
@@ -98,58 +108,59 @@ export class AurelPanel implements Component, Focusable {
 		const safeWidth = Math.max(4, Math.floor(width));
 		const inner = safeWidth - 2;
 		const border = (text: string) => theme.bg("surface", theme.fg("border", text));
+		const edge = (text: string) => `${border("│")}${text}${border("│")}`;
 		const top = `${border("┌")}${theme.bg("surface", theme.fg("border", "─".repeat(inner)))}${border("┐")}`;
 		const bottom = `${border("└")}${theme.bg("surface", theme.fg("border", "─".repeat(inner)))}${border("┘")}`;
 		const out: string[] = [top];
-		// Filled title row.
-		const titleInner = fit(` ${theme.bold(theme.fg("text", this.title))} `, inner);
-		out.push(`${border("│")}${theme.bg("surface2", titleInner)}${border("│")}`);
+		const titleRow = `${theme.bold(theme.fg("text", ` ${this.title}`))}`;
+		const esc = theme.fg("dim", `${MENU_STRINGS.hints.esc} `);
+		const titleInner = splitRow(titleRow, esc, inner, 1);
+		out.push(edge(theme.bg("surface2", titleInner)));
 		if (this.items.length === 0) {
 			const empty = fit(` ${theme.fg("muted", MENU_STRINGS.empty)} `, inner);
-			out.push(`${border("│")}${theme.bg("surface", empty)}${border("│")}`);
+			out.push(edge(theme.bg("surface", empty)));
 		} else {
 			const { start, end } = this.visibleWindow();
-			if (start > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreAbove(start), inner, border));
+			if (start > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreAbove(start), inner, edge, "left"));
 			let visibleGroup: string | undefined;
 			for (let index = start; index < end; index++) {
 				const item = this.items[index];
 				if (!item) continue;
 				if (item.group && item.group !== visibleGroup) {
 					visibleGroup = item.group;
-					out.push(this.renderScrollRow(item.group, inner, border));
+					out.push(this.renderScrollRow(item.group.toUpperCase(), inner, edge, "left"));
 				}
-				out.push(this.renderItemRow(item, index === this.selectedIndex, inner, border));
+				out.push(this.renderItemRow(item, index === this.selectedIndex, inner, edge));
 			}
 			const below = this.items.length - end;
-			if (below > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreBelow(below), inner, border));
+			if (below > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreBelow(below), inner, edge, "right"));
 		}
 		out.push(bottom);
 		return out;
 	}
 
-	private renderScrollRow(text: string, inner: number, border: (text: string) => string): string {
-		const content = fit(` ${theme.fg("muted", text)} `, inner);
-		return `${border("│")}${theme.bg("surface", content)}${border("│")}`;
+	private renderScrollRow(text: string, inner: number, edge: (text: string) => string, align: "left" | "right"): string {
+		const styled = theme.fg("dim", text);
+		const content = align === "right" ? splitRow("", `${styled} `, inner, 0) : fit(` ${styled} `, inner);
+		return edge(theme.bg("surface", content));
 	}
 
-	private renderItemRow(item: AurelPanelItem, selected: boolean, inner: number, border: (text: string) => string): string {
-		const nameWidth = Math.min(22, Math.max(8, Math.floor(inner * 0.35)));
+	private renderItemRow(item: AurelPanelItem, selected: boolean, inner: number, edge: (text: string) => string): string {
 		const hint = item.hint ?? "";
-		const hintWidth = hint ? visibleWidth(hint) + 2 : 0;
-		const descWidth = Math.max(0, inner - nameWidth - hintWidth - 6);
+		const hintWidth = hint ? visibleWidth(hint) + 1 : 0;
+		const hintGap = hint ? 1 : 0;
+		const descStart = 21;
+		const descWidth = Math.max(0, inner - descStart - hintWidth - hintGap);
+		const description = fit(cut(item.description ?? "", descWidth), descWidth);
 		if (selected) {
 			const marker = theme.fg("accent", MENU_STRINGS.selectedMarker);
-			const name = theme.bold(theme.fg("accent", fit(cut(item.name, nameWidth - 2), nameWidth - 2)));
-			const description = item.description ? theme.fg("accent", cut(item.description, descWidth)) : "";
-			const rightHint = hint ? theme.fg("accent", hint) : "";
-			const body = splitRow(` ${marker} ${name} ${description}`, rightHint, inner - 2, 2);
-			// The whole inner row gets the selection background.
-			return `${border("│")}${theme.bg("selectedBg", fit(` ${body} `, inner))}${border("│")}`;
+			const nameWidth = NAME_FIELD_WIDTH - 2;
+			const name = fit(cut(item.name, nameWidth), nameWidth);
+			const body = ` ${marker} ${theme.bold(theme.fg("accent", name))} ${theme.fg("accent", description)}${hint ? ` ${theme.fg("accent", `${hint} `)}` : ""}`;
+			return edge(theme.bg("selectedBg", fit(body, inner)));
 		}
-		const name = theme.fg("text", fit(cut(item.name, nameWidth - 2), nameWidth - 2));
-		const description = item.description ? theme.fg("muted", cut(item.description, descWidth)) : "";
-		const rightHint = hint ? theme.fg("muted", hint) : "";
-		const body = splitRow(`   ${name} ${description}`, rightHint, inner - 2, 2);
-		return `${border("│")}${theme.bg("surface", fit(` ${body} `, inner))}${border("│")}`;
+		const name = fit(cut(item.name, NAME_FIELD_WIDTH), NAME_FIELD_WIDTH);
+		const body = ` ${theme.fg("text", name)} ${theme.fg("muted", description)}${hint ? ` ${theme.fg("muted", `${hint} `)}` : ""}`;
+		return edge(theme.bg("surface", fit(body, inner)));
 	}
 }

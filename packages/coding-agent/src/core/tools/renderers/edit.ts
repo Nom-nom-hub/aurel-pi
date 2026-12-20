@@ -7,6 +7,7 @@
  */
 
 import { Box, Container, Spacer, Text } from "@earendil-works/pi-tui";
+import { AurelDiff } from "../../../modes/interactive/aurel/diff.ts";
 import { renderDiff } from "../../../modes/interactive/components/diff.ts";
 import type { Theme } from "../../../modes/interactive/theme/theme.ts";
 import type { ToolDefinition } from "../../extensions/types.ts";
@@ -144,10 +145,13 @@ function buildEditCallComponent(
 		return component;
 	}
 
-	const body =
-		"error" in component.preview ? theme.fg("error", component.preview.error) : renderDiff(component.preview.diff);
 	component.addChild(new Spacer(1));
-	component.addChild(new Text(body, 0, 0));
+	if ("error" in component.preview) {
+		component.addChild(new Text(theme.fg("error", component.preview.error), 0, 0));
+	} else {
+		const filePath = str(args?.file_path ?? args?.path) ?? "file";
+		component.addChild(new AurelDiff(component.preview.diff, filePath));
+	}
 	return component;
 }
 function setEditPreview(

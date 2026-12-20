@@ -1,9 +1,13 @@
 /** AUREL workflow cards: scope, plan, and independent verification verdict. */
 import type { Component } from "@earendil-works/pi-tui";
-import { cardBottom, cardRow, fit, titledBorder, wrapText } from "./grid.ts";
+import { cardBottom, cardRow, fit, RAIL_WIDTH, titledBorder, wrapText } from "./grid.ts";
 import { COMMON_STRINGS } from "./strings/common.ts";
 import { theme } from "../theme/theme.ts";
 import type { TaskPlan, TaskScope, VerificationVerdict } from "../../../aurel/workflow.ts";
+
+function railPrefix(): string {
+	return theme.fg("accent2", "▌ ");
+}
 
 function borderFor(kind: "scope" | "plan" | "verify"): "border" | "borderStrong" {
 	return kind === "verify" ? "borderStrong" : "border";
@@ -24,7 +28,7 @@ export class AurelScopeCard implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		const safeWidth = Math.max(8, Math.floor(width));
+		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
 		const out: string[] = [];
 		out.push(
 			titledBorder({
@@ -53,7 +57,8 @@ export class AurelScopeCard implements Component {
 			for (const text of line(`    ${check}`, safeWidth, "dim")) row(text);
 		}
 		out.push(cardBottom(safeWidth, borderFor("scope"), "surface"));
-		return out;
+		const prefix = railPrefix();
+		return out.map((line) => `${prefix}${line}`);
 	}
 }
 
@@ -68,7 +73,7 @@ export class AurelPlanCard implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		const safeWidth = Math.max(8, Math.floor(width));
+		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
 		const inner = Math.max(1, safeWidth - 4);
 		const out: string[] = [];
 		void inner;
@@ -88,7 +93,8 @@ export class AurelPlanCard implements Component {
 			out.push(cardRow(theme.fg("dim", `   advances ${step.criteria.join(", ")}`), safeWidth, "surface"));
 		}
 		out.push(cardBottom(safeWidth, borderFor("plan"), "surface"));
-		return out;
+		const prefix = railPrefix();
+		return out.map((line) => `${prefix}${line}`);
 	}
 }
 
@@ -115,7 +121,7 @@ export class AurelVerifyCard implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		const safeWidth = Math.max(8, Math.floor(width));
+		const safeWidth = Math.max(8, Math.floor(width)) - RAIL_WIDTH;
 		const inner = Math.max(1, safeWidth - 4);
 		const out: string[] = [];
 		const badgeColor = verdictToken(this.verdict.verdict);
@@ -150,6 +156,7 @@ export class AurelVerifyCard implements Component {
 			}
 		}
 		out.push(cardBottom(safeWidth, borderFor("verify"), "surface"));
-		return out;
+		const prefix = railPrefix();
+		return out.map((line) => `${prefix}${line}`);
 	}
 }

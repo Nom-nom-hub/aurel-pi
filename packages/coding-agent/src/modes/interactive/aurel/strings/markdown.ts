@@ -1,6 +1,6 @@
 /** Markdown and diff copy. */
 export const MARKDOWN_STRINGS = {
-	headingMarker: "#",
+	headingMarker: "▌ ",
 	bullet: "·",
 	quoteRail: "│",
 	linkDivider: " · ",

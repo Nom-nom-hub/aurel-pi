@@ -450,12 +450,14 @@ describe("top rail", () => {
 			// No cell is covered by two spans.
 			expect(first.spans.reduce((sum, span) => sum + (span.end - span.start), 0)).toBe(width);
 			const groups = groupsOfBackground(first.cells, "#171a23");
-			expect(groups).toHaveLength(4);
+			expect(groups).toHaveLength(3);
 			const text = groups.map((group) => group.text).join("|");
 			expect(text).toContain("project");
-			expect(text).toContain("branch");
-			expect(text).toContain("model");
-			expect(text).toContain("provider");
+			expect(text).toContain("main");
+			expect(text).toContain("claude-sonnet-4");
+			expect(text).not.toContain("provider");
+			expect(strip(first.cells.map((cell) => cell.char).join(""))).not.toContain("▏");
+			expect(strip(first.cells.map((cell) => cell.char).join(""))).not.toContain("▕");
 			for (let i = 1; i < groups.length; i++) {
 				expect(groups[i]!.start).toBeGreaterThan(groups[i - 1]!.end);
 			}
@@ -465,7 +467,7 @@ describe("top rail", () => {
 	it("shows the wordmark, version, context and state at the right", () => {
 		const rail = new AurelTopRail({ data: () => railData });
 		const line = strip(rail.render(190)[0] ?? "");
-		expect(line.startsWith(" aurel v0.1.0 ")).toBe(true);
+		expect(line.startsWith(" aurel 0.1.0 ")).toBe(true);
 		expect(line.endsWith("ctx 12% ◇")).toBe(true);
 		const parsed = parseAnsi(rail.render(190)[0] ?? "");
 		const wordmark = parsed.cells.slice(1, 6).map((cell) => cell.char).join("");
@@ -634,8 +636,22 @@ describe("transcript components", () => {
 			}
 		}
 		const tool = strip(blocks[2]!.render(80)[0] ?? "");
-		expect(tool).toContain("✓ tool  read_file  src/main.rs");
+		expect(tool).toContain("▌ ✓ read_file  src/main.rs");
 		expect(tool.endsWith("done")).toBe(true);
+		const assistant = blocks[1]!.render(80).map((line) => strip(line));
+		const heading = assistant.find((line) => line.startsWith("▌ ▌"));
+		expect(heading).toBeDefined();
+		expect(heading).not.toContain("#");
+		expect(heading?.startsWith("▌ ▌ entry")).toBe(true);
+		const linkIndex = assistant.findIndex((line) => line.includes("See docs"));
+		expect(assistant[linkIndex + 1]).toBe("▌   https://example.invalid");
+		// Tool line, result card, diff card and notice all align at rail + 2.
+		for (const block of blocks.slice(2)) {
+			const line = strip(block.render(80)[0] ?? "");
+			expect(visibleWidth(line.slice(0, 2))).toBe(2);
+			expect(line.startsWith("▌ ")).toBe(true);
+			if (!line.startsWith("▌ ✓") && !line.startsWith("▌ one")) expect(line.slice(2).startsWith("─")).toBe(true);
+		}
 	});
 
 	it("renders the welcome hero with the tagline and three suggestion chips", () => {
@@ -645,6 +661,25 @@ describe("transcript components", () => {
 		expect(text).toContain("aurel-pi · main · claude-sonnet-4");
 		expect((text.match(/│/g) ?? []).length).toBe(6);
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(100);
+	});
+
+	it("renders a 5-row amber wordmark, equal 34-wide chips and vertical centering", () => {
+		const hero = new AurelWelcome(
+			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+			{ availableRows: 33 },
+		);
+		const lines = hero.render(108);
+		expect(lines.length).toBeGreaterThan(12);
+		expect(lines.slice(0, 10).every((line) => strip(line) === "")).toBe(true);
+		const content = lines.slice(10);
+		expect(content).toHaveLength(12);
+		const amber = parseAnsi(content[0] ?? "").cells.filter((cell) => cell.fg === "#f0b45f");
+		expect(amber.length).toBeGreaterThan(20);
+		const chipLines = content.slice(9);
+		expect(chipLines).toHaveLength(3);
+		for (const chip of chipLines) expect(visibleWidth(strip(chip).trim())).toBe(34);
+		const firstBorder = parseAnsi(chipLines[0] ?? "").cells.find((cell) => cell.char === "│");
+		expect(firstBorder?.fg).toBe("#f0b45f");
 	});
 });
 
@@ -691,7 +726,7 @@ describe("full screens through the real renderer", () => {
 			const line = ui.getScreenLines().find((entry) => strip(entry).includes("centered?"));
 			expect(line).toBeDefined();
 			const column = visibleWidth((line ?? "").slice(0, (line ?? "").indexOf("centered?")));
-			expect(column).toBe(Math.floor((190 - 108) / 2));
+			expect(column).toBe(Math.floor((190 - 108) / 2) + 2);
 		} finally {
 			ui.stop();
 		}

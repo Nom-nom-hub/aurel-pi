@@ -130,7 +130,7 @@ describe("formatResumeCommand", () => {
 
 	it("leaves out an agent dir that names the default one", () => {
 		setStdoutIsTTY(true);
-		process.env[ENV_AGENT_DIR] = join(homedir(), CONFIG_DIR_NAME, "agent");
+		process.env[ENV_AGENT_DIR] = join(homedir(), CONFIG_DIR_NAME);
 		const sessionFile = createTempFile();
 		const sessionManager = createSessionManager({ sessionFile, sessionId: "test-session" });
 

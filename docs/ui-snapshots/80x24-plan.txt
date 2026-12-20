@@ -1,12 +1,13 @@
- aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-│  you
-│  move the prompt card to a five-row layout
+    ▌ you ──────────────────────────────────────────────────────────────────
+    ▌ move the prompt card to a five-row layout
 
 
 
 
-    ─ plan ─────────────────────────────────────────────────────────────────
+
+    ─ plan ─────────────────────────────────────────────────────────
      review this plan. start when you are ready.
 
      1. add the grid helpers
@@ -15,10 +16,9 @@
      4. render snapshots and tests
 
      │ start │ │ deny (esc) │
+    ────────────────────────────────────────────────────────────────
     ────────────────────────────────────────────────────────────────────────
 
-────────────────────────────────────────────────────────────────────────────────
+     › ask aurel to read, change, or explain your code
 
- › ask aurel to read, change, or explain your code
-
-─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─────────
+    ─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─

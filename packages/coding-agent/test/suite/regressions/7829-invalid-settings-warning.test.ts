@@ -50,7 +50,7 @@ describe("issue #7829 invalid settings warning", () => {
 
 			await vi.waitFor(() => {
 				expect(render(chatContainer)).toContain(
-					"Warning: Invalid settings file /tmp/settings.json: malformed JSON",
+					"Invalid settings file /tmp/settings.json: malformed JSON",
 				);
 			});
 		} finally {

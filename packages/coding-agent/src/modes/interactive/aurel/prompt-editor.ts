@@ -1,8 +1,11 @@
 /** Adapter that renders the real CustomEditor inside the AUREL five-row prompt card. */
 import { type Component, type Container, CURSOR_MARKER } from "@earendil-works/pi-tui";
-import { fillRow, fit } from "./grid.ts";
+import { fit } from "./grid.ts";
+import { AurelPanel, type AurelPanelItem } from "./panel.ts";
 import { AurelPromptCard, type AurelPromptData } from "./prompt.ts";
+import { BUILTIN_SLASH_COMMANDS } from "../../../core/slash-commands.ts";
 import { PROMPT_STRINGS } from "./strings/prompt.ts";
+import { MENU_STRINGS } from "./strings/menu.ts";
 import { theme } from "../theme/theme.ts";
 import type { CustomEditor } from "../components/custom-editor.ts";
 
@@ -32,11 +35,6 @@ export class AurelPromptEditor implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
-		const innerWidth = Math.max(1, safeWidth - 3);
-		const raw = this.editor.render(innerWidth);
-		const info = this.editor as unknown as EditorRenderInternals;
-		const visibleCount = Math.max(1, Math.min(info.renderedVisibleLineCount ?? raw.length - 2, raw.length - 2));
-		const autocompleteLines = raw.slice(1 + visibleCount + 1);
 		const prefix = ` ${theme.bold(theme.fg("accent", "›"))} `;
 		const continuation = "   ";
 
@@ -60,10 +58,59 @@ export class AurelPromptEditor implements Component {
 			data: this.getData,
 			inputLines,
 		});
-		const cardLines = card.render(safeWidth);
-		if (autocompleteLines.length === 0) return cardLines;
-		const extra = autocompleteLines.map((line) => fillRow(`${prefix}${fit(line, innerWidth)}`, safeWidth, "surface"));
-		return [...cardLines, ...extra];
+		return card.render(safeWidth);
+	}
+}
+
+/** Shows the AUREL slash/argument menu from the editor's live autocomplete state. */
+export class AurelLivePanel implements Component {
+	private readonly editor: CustomEditor;
+	private readonly isActive: () => boolean;
+
+	constructor(editor: CustomEditor, isActive: () => boolean) {
+		this.editor = editor;
+		this.isActive = isActive;
+	}
+
+	invalidate(): void {}
+
+	render(width: number): readonly string[] {
+		if (!this.isActive() || !this.editor.isShowingAutocomplete()) return [];
+		const snapshot = this.editor.getAutocompleteSnapshot();
+		if (!snapshot || snapshot.items.length === 0) return [];
+		const text = this.editor.getText().trimStart();
+		const commandMenu = text.startsWith("/") && !text.includes(" ");
+		let title: string = MENU_STRINGS.titles.commands;
+		if (!commandMenu) {
+			const commandName = /^\/(\S+)/.exec(text)?.[1];
+			if (commandName === "model") title = MENU_STRINGS.titles.models;
+			else if (commandName === "login" || commandName === "logout") title = MENU_STRINGS.titles.providers;
+			else if (commandName === "thinking") title = "thinking";
+			else if (commandName === "theme") title = MENU_STRINGS.titles.themes;
+			else if (commandName === "sessions" || commandName === "resume") title = MENU_STRINGS.titles.sessions;
+			else title = "suggestions";
+		}
+		const groupFor = new Map<string, string>();
+		for (const command of BUILTIN_SLASH_COMMANDS) {
+			groupFor.set(command.name, command.group ?? "session");
+		}
+		const items: AurelPanelItem[] = snapshot.items.map((item) => {
+			const name = commandMenu ? item.value : item.label || item.value;
+			const description = item.description?.replace(/^(?:\[[^\]]+\]|<[^>]+>)\s*—\s*/, "");
+			return {
+				name,
+				description,
+				hint: MENU_STRINGS.hints.enter,
+				group: commandMenu ? (groupFor.get(name) ?? "session") : undefined,
+			};
+		});
+		const panel = new AurelPanel({
+			title,
+			items,
+			selectedIndex: snapshot.selectedIndex,
+			maxVisible: Math.min(6, snapshot.maxVisible),
+		});
+		return panel.render(width);
 	}
 }
 

@@ -2,8 +2,10 @@
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { type ThemeBg, type ThemeColor, theme } from "../theme/theme.ts";
 
-export const RAIL_PREFIX = "│  ";
-export const RAIL_WIDTH = 3;
+/** One-cell rail glyph followed by one space; every turn row aligns after these 2 cells. */
+export const RAIL_GLYPH = "▌";
+export const RAIL_PREFIX = "▌ ";
+export const RAIL_WIDTH = 2;
 
 /** Pad or cut text to exactly `width` cells. */
 export function fit(text: string, width: number, fill = " "): string {
@@ -26,6 +28,11 @@ export function fillRow(text: string, width: number, token: ThemeBg = "surface")
 export function ruleRow(width: number, color: ThemeColor = "border", bg?: ThemeBg): string {
 	const line = theme.fg(color, "─".repeat(Math.max(0, Math.floor(width))));
 	return bg ? theme.bg(bg, line) : line;
+}
+
+/** A rail prefix in the given token colour. */
+export function railPrefix(color: ThemeColor = "aurel" as ThemeColor): string {
+	return theme.fg(color, `${RAIL_GLYPH} `);
 }
 
 export interface TitledBorderOptions {
@@ -60,7 +67,7 @@ export function horizontalRule(width: number, bg?: ThemeBg): string {
 export function cardRow(text: string, width: number, bg: ThemeBg = "surface", pad = 1): string {
 	const inner = Math.max(0, Math.floor(width) - pad * 2);
 	const content = fit(text, inner);
-	return theme.bg(bg, `${' '.repeat(pad)}${content}${' '.repeat(pad)}`);
+	return theme.bg(bg, `${" ".repeat(pad)}${content}${" ".repeat(pad)}`);
 }
 
 /** Bottom border row of a filled card. */

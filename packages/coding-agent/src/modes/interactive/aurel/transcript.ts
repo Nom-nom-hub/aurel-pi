@@ -2,11 +2,12 @@
 import type { Component } from "@earendil-works/pi-tui";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { AurelMarkdown } from "./markdown.ts";
-import { cardBottom, cardRow, cut, fit, fillRow, RAIL_WIDTH, ruleRow, splitRow, titledBorder, wrapText } from "./grid.ts";
+import { cardBottom, cardRow, cut, fillRow, RAIL_WIDTH, ruleRow, splitRow, titledBorder, wrapText } from "./grid.ts";
 import { COMMON_STRINGS } from "./strings/common.ts";
 import { TRANSCRIPT_STRINGS } from "./strings/transcript.ts";
-import { WELCOME_STRINGS } from "./strings/welcome.ts";
+import { AUREL_WORDMARK_ROWS, WELCOME_STRINGS } from "./strings/welcome.ts";
 import { theme } from "../theme/theme.ts";
+import type { ThemeColor } from "../theme/theme.ts";
 
 export type TurnKind = "you" | "aurel" | "thinking";
 export type ToolStatus = "working" | "done" | "error" | "stopped";
@@ -15,12 +16,20 @@ function railToken(kind: TurnKind): "accent" | "accent2" | "dim" {
 	return kind === "you" ? "accent" : kind === "aurel" ? "accent2" : "dim";
 }
 
+/** Rail is one cell glyph plus one space; content aligns at column rail + 2. */
 function railPrefix(kind: TurnKind): string {
-	// Rail is 2 cells (bar + space), then a 1-cell gap.
-	return `${theme.fg(railToken(kind), "│ ")} `;
+	return theme.fg(railToken(kind), `${COMMON_STRINGS.railGlyph} `);
 }
 
-/** A turn block with a 2-cell left rail, a 1-cell gap, and a lowercase label. */
+function labelRule(kind: TurnKind, label: string, contentWidth: number): string {
+	const prefix = railPrefix(kind);
+	const styled = theme.bold(theme.fg(railToken(kind), label));
+	const ruleLength = Math.max(0, contentWidth - visibleWidth(label) - 1);
+	const rule = ruleLength > 0 ? ` ${theme.fg("border", "─".repeat(ruleLength))}` : "";
+	return `${prefix}${styled}${rule}`;
+}
+
+/** A turn block with a 2-cell rail and a label rule to the transcript right edge. */
 export class AurelTurnBlock implements Component {
 	private readonly kind: TurnKind;
 	private readonly content: string | Component;
@@ -42,16 +51,29 @@ export class AurelTurnBlock implements Component {
 		const prefix = railPrefix(this.kind);
 		const token = railToken(this.kind);
 		const label = this.labelOverride ?? COMMON_STRINGS.labels[this.kind];
-		const out = [`${prefix}${theme.bold(theme.fg(token, label))}`];
+		const out = [labelRule(this.kind, label, contentWidth)];
 		const lines =
 			typeof this.content === "string"
 				? wrapText(theme.fg("text", this.content), contentWidth)
 				: this.content.render(contentWidth);
+		void token;
 		for (const line of lines) {
-			out.push(`${prefix}${fit(line, contentWidth)}`.trimEnd());
+			out.push(`${prefix}${fitLine(line, contentWidth)}`.trimEnd());
 		}
 		return out;
 	}
+}
+
+function fitLine(text: string, width: number): string {
+	if (visibleWidth(text) <= width) return text;
+	const out: string[] = [];
+	let used = 0;
+	for (const char of Array.from(text.replace(/\x1b\[[0-9;]*m/g, ""))) {
+		if (used >= width) break;
+		out.push(char);
+		used += Math.max(1, visibleWidth(char));
+	}
+	return out.join("");
 }
 
 /** User turn: rail in amber, label `you`. */
@@ -72,7 +94,7 @@ export class AurelUserMessage implements Component {
 		const safeWidth = Math.max(1, Math.floor(width));
 		const contentWidth = Math.max(1, safeWidth - RAIL_WIDTH);
 		const prefix = railPrefix("you");
-		const out = [`${prefix}${theme.bold(theme.fg("accent", COMMON_STRINGS.labels.you))}`];
+		const out = [labelRule("you", COMMON_STRINGS.labels.you, contentWidth)];
 		const lines = wrapText(theme.fg("text", this.text), contentWidth);
 		for (const line of lines) out.push(`${prefix}${line}`);
 		return out;
@@ -107,31 +129,28 @@ export class AurelAssistantMessage implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
+		const contentWidth = Math.max(1, safeWidth - RAIL_WIDTH);
 		const out: string[] = [];
 		for (const block of this.blocks) {
 			if (block.text.trim().length === 0) continue;
-			if (out.length > 0) out.push("");
+			if (out.length > 0) out.push(railPrefix(block.kind === "thinking" ? "thinking" : "aurel").trimEnd());
 			if (block.kind === "thinking") {
-				const markdown = new AurelMarkdown(block.text.trim());
-				const body = markdown.render(Math.max(1, safeWidth - RAIL_WIDTH)).join("\n");
 				const prefix = railPrefix("thinking");
-				const label = theme.bold(theme.fg("dim", COMMON_STRINGS.labels.thinking));
-				out.push(`${prefix}${label}`);
-				for (const line of wrapText(theme.italic(theme.fg("thinkingText", body.replace(/\x1b\[[0-9;]*m/g, ""))), Math.max(1, safeWidth - RAIL_WIDTH))) {
-					out.push(`${prefix}${line}`);
-				}
+				out.push(labelRule("thinking", COMMON_STRINGS.labels.thinking, contentWidth));
+				const text = wrapText(theme.italic(theme.fg("thinkingText", block.text.trim())), contentWidth);
+				for (const line of text) out.push(`${prefix}${line}`);
 			} else {
 				const markdown = new AurelMarkdown(block.text.trim());
-				const body = markdown.render(Math.max(1, safeWidth - RAIL_WIDTH));
-				const prefix = railPrefix("aurel");
-				out.push(`${prefix}${theme.bold(theme.fg("accent2", COMMON_STRINGS.labels.aurel))}`);
-				for (const line of body) out.push(`${prefix}${line}`);
+				const body = markdown.render(contentWidth);
+				out.push(labelRule("aurel", COMMON_STRINGS.labels.aurel, contentWidth));
+				for (const line of body) out.push(`${railPrefix("aurel")}${line}`);
 			}
 		}
 		if (this.errorMessage) {
 			const error = new AurelErrorCard(this.errorMessage);
 			out.push(...error.render(safeWidth));
 		}
+		void this.streaming;
 		return out;
 	}
 }
@@ -142,7 +161,7 @@ export interface AurelToolLineOptions {
 	status: ToolStatus;
 }
 
-/** One compact tool call row. */
+/** One compact tool call row: glyph + tool name in accent2, path in text, status at the right edge. */
 export class AurelToolLine implements Component {
 	private readonly options: AurelToolLineOptions;
 
@@ -158,10 +177,10 @@ export class AurelToolLine implements Component {
 		const { toolName, arg, status } = this.options;
 		const glyph = status === "done" ? "✓" : status === "error" ? "×" : status === "stopped" ? "■" : "◇";
 		const glyphColor = status === "error" ? "error" : status === "stopped" ? "dim" : "accent2";
-		const left = `${theme.fg(glyphColor, glyph)} ${theme.fg("accent2", `${TRANSCRIPT_STRINGS.labels.tool}  ${toolName}`)}  ${theme.fg("text", arg)}`;
+		const left = `${theme.fg(glyphColor, glyph)} ${theme.fg("accent2", toolName)}${arg ? `  ${theme.fg("text", arg)}` : ""}`;
 		const statusWord = theme.fg("dim", TRANSCRIPT_STRINGS.status[status]);
 		const row = splitRow(left, statusWord, contentWidth, 2);
-		return [`${railPrefix("aurel")}${fit(row, contentWidth)}`.trimEnd()];
+		return [`${railPrefix("aurel")}${row}`.trimEnd()];
 	}
 }
 
@@ -169,13 +188,18 @@ export interface AurelResultCardOptions {
 	title: string;
 	lines: string[];
 	lineCount?: number;
-			expanded?: boolean;
-		error?: boolean;
-		rightHint?: string;
-		indent?: number;
+	expanded?: boolean;
+	error?: boolean;
+	rightHint?: string;
 }
 
-/** Filled surface card with a title row on its top border. */
+function renderCodeLine(line: string, width: number): string {
+	const match = /^(\s*\d+\s+)(.*)$/.exec(line);
+	if (!match) return cut(theme.fg("toolOutput", line), width);
+	return `${theme.fg("dim", match[1] ?? "")}${theme.fg("toolOutput", cut(match[2] ?? "", Math.max(0, width - visibleWidth(match[1] ?? ""))))}`;
+}
+
+/** Filled surface card with a title row on its top border, aligned at rail + 2. */
 export class AurelResultCard implements Component {
 	protected readonly options: AurelResultCardOptions;
 
@@ -185,11 +209,14 @@ export class AurelResultCard implements Component {
 
 	invalidate(): void {}
 
+	protected railColor(): ThemeColor {
+		return this.options.error ? "error" : "accent2";
+	}
+
 	render(width: number): readonly string[] {
 		const fullWidth = Math.max(4, Math.floor(width));
-		const indent = Math.min(this.options.indent ?? RAIL_WIDTH, Math.max(0, fullWidth - 4));
-		const safeWidth = fullWidth - indent;
-		const pad = " ".repeat(indent);
+		const safeWidth = Math.max(4, fullWidth - RAIL_WIDTH);
+		const prefix = theme.fg(this.railColor(), `${COMMON_STRINGS.railGlyph} `);
 		const { title, lines, expanded = false, error = false } = this.options;
 		const border = error ? "error" : "border";
 		const lineCount = this.options.lineCount ?? lines.length;
@@ -197,17 +224,19 @@ export class AurelResultCard implements Component {
 			this.options.rightHint ??
 			`${TRANSCRIPT_STRINGS.lineCount(lineCount)} ${theme.fg("dim", COMMON_STRINGS.dot)} ${TRANSCRIPT_STRINGS.expandHint}`;
 		const titleStyled = theme.fg(error ? "error" : "muted", title);
-		const out: string[] = [titledBorder({ title: titleStyled, right: theme.fg("dim", right), width: safeWidth, border, bg: "surface" })];
+		const out: string[] = [
+			titledBorder({ title: titleStyled, right: theme.fg("dim", right), width: safeWidth, border, bg: "surface" }),
+		];
 		const visible = expanded ? lines : lines.slice(0, 8);
 		for (const line of visible) {
-			out.push(cardRow(theme.fg("toolOutput", cut(line, Math.max(1, safeWidth - 2))), safeWidth, "surface"));
+			out.push(cardRow(renderCodeLine(line, Math.max(1, safeWidth - 2)), safeWidth, "surface"));
 		}
 		if (!expanded && lines.length > 8) {
 			const more = TRANSCRIPT_STRINGS.moreLines(lines.length - 8);
 			out.push(cardRow(theme.fg("dim", more), safeWidth, "surface"));
 		}
 		out.push(cardBottom(safeWidth, border, "surface"));
-		return out.map((line) => `${pad}${line}`);
+		return out.map((line) => `${prefix}${line}`);
 	}
 }
 
@@ -224,7 +253,7 @@ export class AurelErrorCard extends AurelResultCard {
 	}
 }
 
-/** One dim notice line, never a card. */
+/** One dim notice row aligned at rail + 2, never a card. */
 export class AurelNotice implements Component {
 	private readonly text: string;
 
@@ -235,20 +264,30 @@ export class AurelNotice implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		return wrapText(theme.fg("dim", this.text), Math.max(1, Math.floor(width)));
+		const safeWidth = Math.max(1, Math.floor(width));
+		const contentWidth = Math.max(1, safeWidth - RAIL_WIDTH);
+		const prefix = railPrefix("thinking");
+		return wrapText(theme.fg("dim", this.text), contentWidth).map((line) => `${prefix}${line}`);
 	}
 }
 
-/** Centered welcome hero with three bordered suggestion chips. */
+export interface AurelWelcomeOptions {
+	/** Rows available above the prompt card, so the 12-row hero can sit vertically centered. */
+	availableRows?: number | (() => number);
+}
+
+/** Centered welcome hero: 5-row wordmark, tagline, meta, then three 34-wide bordered chips. */
 export class AurelWelcome implements Component {
 	private readonly project: string;
 	private readonly branch: string;
 	private readonly model: string;
+	private readonly options: AurelWelcomeOptions;
 
-	constructor(meta: { project: string; branch: string; model: string }) {
+	constructor(meta: { project: string; branch: string; model: string }, options: AurelWelcomeOptions = {}) {
 		this.project = meta.project;
 		this.branch = meta.branch;
 		this.model = meta.model;
+		this.options = options;
 	}
 
 	invalidate(): void {}
@@ -261,18 +300,28 @@ export class AurelWelcome implements Component {
 			const left = Math.floor((safeWidth - w) / 2);
 			return `${" ".repeat(left)}${text}${" ".repeat(safeWidth - w - left)}`;
 		};
-		const out: string[] = [""];
-		out.push(center(theme.bold(theme.italic(theme.fg("accent", COMMON_STRINGS.wordmark)))));
-		out.push(center(theme.fg("muted", WELCOME_STRINGS.tagline)));
-		const meta = `${this.project} ${COMMON_STRINGS.dot} ${this.branch} ${COMMON_STRINGS.dot} ${this.model}`;
-		out.push(center(theme.fg("muted", meta)));
-		out.push("");
-		for (const suggestion of WELCOME_STRINGS.suggestions) {
-			const chipText = theme.fg("text", ` ${suggestion} `);
-			const chip = `${theme.fg("borderStrong", "│")}${chipText}${theme.fg("borderStrong", "│")}`;
-			out.push(center(chip));
+		const content: string[] = [];
+		for (const row of AUREL_WORDMARK_ROWS) {
+			content.push(center(theme.fg("accent", row)));
 		}
-		out.push("");
+		content.push(center(theme.fg("text", WELCOME_STRINGS.tagline)));
+		const meta = `${this.project} ${COMMON_STRINGS.dot} ${this.branch} ${COMMON_STRINGS.dot} ${this.model}`;
+		content.push(center(theme.fg("dim", meta)));
+		content.push("");
+		content.push("");
+		const chipWidth = 34;
+		for (let index = 0; index < WELCOME_STRINGS.suggestions.length; index++) {
+			const suggestion = WELCOME_STRINGS.suggestions[index] ?? "";
+			const borderToken: ThemeColor = index === 0 ? "accent" : "borderStrong";
+			const inner = ` ${theme.fg(index === 0 ? "text" : "muted", cut(suggestion, chipWidth - 4).padEnd(chipWidth - 4, " "))} `;
+			const chip = `${theme.fg(borderToken, "│")}${inner}${theme.fg(borderToken, "│")}`;
+			content.push(center(chip));
+		}
+		const available = typeof this.options.availableRows === "function" ? this.options.availableRows() : this.options.availableRows;
+		const top = available === undefined ? 0 : Math.max(0, Math.floor((available - content.length) / 2));
+		const out: string[] = [];
+		for (let i = 0; i < top; i++) out.push("");
+		out.push(...content);
 		return out;
 	}
 }

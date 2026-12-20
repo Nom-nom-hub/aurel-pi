@@ -52,7 +52,7 @@ const railData = {
 	version: "0.1.0",
 	project: "aurel-pi",
 	branch: "main",
-	model: "claude-sonnet-4",
+	model: "sonnet-4",
 	provider: "anthropic",
 	contextPercent: 12,
 	state: "idle" as const,
@@ -185,7 +185,7 @@ function themeItems(): AurelPanelItem[] {
 
 type Scenario = {
 	name: string;
-	build: () => { document: Component[]; prompt: AurelPromptCard; panel?: Component };
+	build: (width: number, height: number) => { document: Component[]; prompt: AurelPromptCard; panel?: Component };
 };
 
 const longOutput = Array.from({ length: 14 }, (_, index) => `src/core/engine.ts:${index + 41}  const value${index + 1} = readCell(context);`);
@@ -193,8 +193,13 @@ const longOutput = Array.from({ length: 14 }, (_, index) => `src/core/engine.ts:
 const scenarios: Scenario[] = [
 	{
 		name: "welcome",
-		build: () => ({
-			document: [new AurelWelcome({ project: "aurel-pi", branch: "main", model: "claude-sonnet-4" })],
+		build: (_width, height) => ({
+			document: [
+				new AurelWelcome(
+					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+					{ availableRows: () => height - 2 - 5 },
+				),
+			],
 			prompt: makePrompt(),
 		}),
 	},
@@ -289,9 +294,12 @@ const scenarios: Scenario[] = [
 	},
 	{
 		name: "slash-menu",
-		build: () => ({
+		build: (_width, height) => ({
 			document: [
-				new AurelWelcome({ project: "aurel-pi", branch: "main", model: "claude-sonnet-4" }),
+				new AurelWelcome(
+					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+					{ availableRows: () => height - 2 - 5 - 12 },
+				),
 				new AurelNotice("welcome back. session restored."),
 			],
 			prompt: makePrompt({ text: "/" }),
@@ -320,7 +328,7 @@ async function renderScenario(scenario: Scenario, width: number, height: number)
 	initTheme("ember");
 	const terminal = new RecordingTerminal(width, height);
 	const ui = new TuiAltScreen(terminal, false, undefined, { mouse: false, copyOnSelect: false });
-	const parts = scenario.build();
+	const parts = scenario.build(width, height);
 	const rail = new AurelTopRail({ data: () => railData });
 	const layout = createAurelLayout({
 		rail,

@@ -22,7 +22,7 @@ export interface AurelTopRailOptions {
 	data: () => AurelRailData;
 }
 
-/** Two rows: a filled surface row with chips, then a border rule. */
+/** Two rows: a filled surface row with chips, then a full-width border row. */
 export class AurelTopRail implements Component {
 	private readonly data: () => AurelRailData;
 
@@ -52,12 +52,12 @@ export class AurelTopRail implements Component {
 			body = `${left} ${chips}${" ".repeat(rest)}${right}`;
 		}
 		const row = fillRow(` ${cut(body, inner)} `, safeWidth, "surface");
-		return [row, ruleRow(safeWidth, "border", "surface")];
+		return [row, ruleRow(safeWidth, "border")];
 	}
 
 	private renderLeft(data: AurelRailData): string {
 		const wordmark = theme.bold(theme.italic(theme.fg("accent", COMMON_STRINGS.wordmark)));
-		const version = theme.fg("dim", `${COMMON_STRINGS.versionPrefix}${data.version}`);
+		const version = theme.fg("dim", data.version);
 		return `${wordmark} ${version}`;
 	}
 
@@ -65,44 +65,37 @@ export class AurelTopRail implements Component {
 		const percent = data.contextPercent === null ? "--" : `${Math.max(0, Math.min(100, Math.round(data.contextPercent)))}%`;
 		const context = theme.fg("muted", `${RAIL_STRINGS.contextPrefix} ${percent}`);
 		const glyph = RAIL_STRINGS.stateGlyphs[data.state];
-		const glyphColor =
-			data.state === "error"
-				? "error"
-				: data.state === "done"
-					? "success"
-					: data.state === "working" || data.state === "thinking" || data.state === "waiting"
-						? "accent"
-						: data.state === "stopped"
-							? "dim"
-							: "accent2";
-		const suffix = `${context} ${theme.fg(glyphColor, glyph)}`;
+		const suffix = `${context} ${theme.fg("accent2", glyph)}`;
 		return visibleWidth(suffix) <= width ? suffix : cut(suffix, width);
 	}
 
 	private renderChips(data: AurelRailData, available: number): string {
 		if (available <= 0) return "";
-		const entries: Array<[string, string]> = [
+		const model = data.model.split("/").pop() ?? data.model;
+		const entries: Array<[string | undefined, string]> = [
 			[COMMON_STRINGS.labels.project, data.project],
-			[COMMON_STRINGS.labels.branch, data.branch],
-			[COMMON_STRINGS.labels.model, data.model],
-			[COMMON_STRINGS.labels.provider, data.provider],
+			[undefined, data.branch],
+			[undefined, model],
 		];
 		const full = entries.map(([label, value]) => this.chip(label, value)).join(" ");
 		if (visibleWidth(full) <= available) return full;
-		const labelsOnly = entries.map(([label]) => this.chip(label)).join(" ");
+		const labelsOnly = entries.slice(0, 2).map(([label, value]) => this.chip(label, label ? value : undefined)).join(" ");
 		if (visibleWidth(labelsOnly) <= available) return labelsOnly;
-		// Narrow terminals: keep as many label chips as fit.
 		let result = "";
-		for (const [label] of entries) {
-			const next = result.length === 0 ? this.chip(label) : `${result} ${this.chip(label)}`;
+		for (const [label, value] of entries) {
+			const next = result.length === 0 ? this.chip(label, value) : `${result} ${this.chip(label, value)}`;
 			if (visibleWidth(next) > available) break;
 			result = next;
 		}
 		return result;
 	}
 
-	private chip(label: string, value?: string): string {
-		const text = value ? ` ${theme.fg("dim", label)} ${theme.fg("text", value)} ` : ` ${theme.fg("text", label)} `;
-		return `${theme.fg("borderStrong", "▏")}${theme.bg("surface2", text)}${theme.fg("borderStrong", "▕")}`;
+	private chip(label: string | undefined, value?: string): string {
+		const parts: string[] = [];
+		if (label && value) parts.push(theme.fg("muted", label), theme.fg("text", value));
+		else if (value) parts.push(theme.fg("text", value));
+		else if (label) parts.push(theme.fg("muted", label));
+		const text = ` ${parts.join(" ")} `;
+		return theme.bg("surface2", text);
 	}
 }

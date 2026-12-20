@@ -1,40 +1,40 @@
- aurel v0.1.0 ▏ project aurel-pi ▕ ▏ branch main ▕ ▏ model claude-sonnet-4 ▕ ▏ provider anthropic ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                              ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-      │  you
-      │  plan the lead and verifier workflow
-      ─ plan ─────────────────────────────────────────────────────────────────────────────────────────── 3 steps ─
-       1. parse scope, plan, and verdict output
-          advances C1
-       2. render the scope, plan, and verify cards
-          advances C2
-       3. wire /scope, /plan, and /verify into the prompt state
-          advances C2
+      ▌ you ──────────────────────────────────────────────────────────────────────────────────────────────────────
+      ▌ plan the lead and verifier workflow
+      ▌ ─ plan ───────────────────────────────────────────────────────────────────────────────────────── 3 steps ─
+      ▌  1. parse scope, plan, and verdict output
+      ▌     advances C1
+      ▌  2. render the scope, plan, and verify cards
+      ▌     advances C2
+      ▌  3. wire /scope, /plan, and /verify into the prompt state
+      ▌     advances C2
+      ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
       ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+       › ask aurel to read, change, or explain your code
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
- › ask aurel to read, change, or explain your code
-
-─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────────
+      ─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────

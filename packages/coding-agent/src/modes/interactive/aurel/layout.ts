@@ -1,19 +1,23 @@
-/** AUREL fullscreen shell: top rail, centered transcript, floating panel, prompt card. */
-import { type Component, ScrollView, VStack, visibleWidth } from "@earendil-works/pi-tui";
+/** AUREL fullscreen shell: top rail, centered transcript, left-aligned panel dock, prompt card. */
+import { type Component, type Focusable, ScrollView, VStack, visibleWidth } from "@earendil-works/pi-tui";
 import { fit } from "./grid.ts";
 import { theme } from "../theme/theme.ts";
 
 export const AUREL_TRANSCRIPT_MAX_WIDTH = 108;
-export const AUREL_PANEL_MAX_WIDTH = 72;
+export const AUREL_PANEL_WIDTH = 64;
 
-/** Center a document at a hard width cap with equal margins. */
+/** Shared transcript width: min(108, cols - 8). */
+export function aurelTranscriptWidth(terminalWidth: number): number {
+	const safe = Math.max(1, Math.floor(terminalWidth));
+	return Math.max(1, Math.min(AUREL_TRANSCRIPT_MAX_WIDTH, safe - 8));
+}
+
+/** Center a document at the shared transcript width with equal margins. */
 export class CenteredDocument implements Component {
 	private readonly document: Component;
-	private readonly maxWidth: number;
 
-	constructor(document: Component, maxWidth = AUREL_TRANSCRIPT_MAX_WIDTH) {
+	constructor(document: Component) {
 		this.document = document;
-		this.maxWidth = maxWidth;
 	}
 
 	invalidate(): void {
@@ -22,7 +26,7 @@ export class CenteredDocument implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
-		const inner = Math.min(safeWidth, this.maxWidth);
+		const inner = aurelTranscriptWidth(safeWidth);
 		const left = Math.floor((safeWidth - inner) / 2);
 		const right = safeWidth - inner - left;
 		const lines = this.document.render(inner);
@@ -33,14 +37,12 @@ export class CenteredDocument implements Component {
 	}
 }
 
-/** Center a component at a width cap (floating panels). */
+/** Put a component on the shared transcript edges (prompt card). */
 export class CenteredWidth implements Component {
 	private readonly child: Component;
-	private readonly maxWidth: number;
 
-	constructor(child: Component, maxWidth = AUREL_PANEL_MAX_WIDTH) {
+	constructor(child: Component) {
 		this.child = child;
-		this.maxWidth = maxWidth;
 	}
 
 	invalidate(): void {
@@ -49,14 +51,72 @@ export class CenteredWidth implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
-		const contentWidth = Math.min(safeWidth, this.maxWidth);
-		const left = Math.floor((safeWidth - contentWidth) / 2);
-		const right = safeWidth - contentWidth - left;
-		const lines = [...this.child.render(contentWidth), ""];
+		const inner = aurelTranscriptWidth(safeWidth);
+		const left = Math.floor((safeWidth - inner) / 2);
+		const right = safeWidth - inner - left;
+		const lines = this.child.render(inner);
 		if (left === 0 && right === 0) return lines;
 		const leftPad = " ".repeat(left);
 		const rightPad = " ".repeat(right);
-		return lines.map((line) => `${leftPad}${line}${rightPad}`);
+		return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
+	}
+}
+
+/** A floating panel: left edge on the transcript left edge, fixed 64-column width. */
+export class AurelPanelDock implements Component {
+	private readonly child: Component;
+	private readonly panelWidth: number;
+
+	constructor(child: Component, panelWidth = AUREL_PANEL_WIDTH) {
+		this.child = child;
+		this.panelWidth = panelWidth;
+	}
+
+	invalidate(): void {
+		this.child.invalidate?.();
+	}
+
+	render(width: number): readonly string[] {
+		const safeWidth = Math.max(1, Math.floor(width));
+		const transcript = aurelTranscriptWidth(safeWidth);
+		const inner = Math.min(this.panelWidth, transcript);
+		const left = Math.floor((safeWidth - transcript) / 2);
+		const right = Math.max(0, safeWidth - left - inner);
+		const lines = this.child.render(inner);
+		if (left === 0 && right === 0) return lines;
+		const leftPad = " ".repeat(left);
+		const rightPad = " ".repeat(right);
+		return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
+	}
+}
+
+/** Fixed-width left-aligned panel for pickers and dialogs rendered inside the prompt dock. */
+export class AurelLeftPanel implements Component, Focusable {
+	focused = false;
+	private readonly child: Component;
+	private readonly panelWidth: number;
+
+	constructor(child: Component, panelWidth = AUREL_PANEL_WIDTH) {
+		this.child = child;
+		this.panelWidth = panelWidth;
+	}
+
+	handleInput(data: string): void {
+		const focusable = this.child as Component & { handleInput?: (data: string) => void };
+		focusable.handleInput?.(data);
+	}
+
+	invalidate(): void {
+		this.child.invalidate?.();
+	}
+
+	render(width: number): readonly string[] {
+		const safeWidth = Math.max(1, Math.floor(width));
+		const inner = Math.min(this.panelWidth, safeWidth);
+		const lines = this.child.render(inner);
+		if (inner === safeWidth) return lines;
+		const rightPad = " ".repeat(safeWidth - inner);
+		return lines.map((line) => `${fit(line, inner)}${rightPad}`);
 	}
 }
 
@@ -66,7 +126,7 @@ export interface AurelLayoutOptions {
 	prompt: Component;
 	panel?: Component;
 	maxTranscriptWidth?: number;
-	panelMaxWidth?: number;
+	panelWidth?: number;
 }
 
 export interface AurelLayout {
@@ -77,7 +137,7 @@ export interface AurelLayout {
 
 /** Build the shell that runs through the real pi-tui layout engine. */
 export function createAurelLayout(options: AurelLayoutOptions): AurelLayout {
-	const centeredDocument = new CenteredDocument(options.document, options.maxTranscriptWidth ?? AUREL_TRANSCRIPT_MAX_WIDTH);
+	const centeredDocument = new CenteredDocument(options.document);
 	const transcript = new ScrollView(centeredDocument, {
 		follow: "end",
 		primary: true,
@@ -89,14 +149,20 @@ export function createAurelLayout(options: AurelLayoutOptions): AurelLayout {
 	const dockChildren = [];
 	if (options.panel) {
 		dockChildren.push({
-			component: new CenteredWidth(options.panel, options.panelMaxWidth ?? AUREL_PANEL_MAX_WIDTH),
+			component: new AurelPanelDock(options.panel, options.panelWidth ?? AUREL_PANEL_WIDTH),
 			basis: "auto" as const,
 			grow: 0,
 			shrink: 0,
 			minSize: 1,
 		});
 	}
-	dockChildren.push({ component: options.prompt, basis: "auto" as const, grow: 0, shrink: 0, minSize: 5 });
+	dockChildren.push({
+		component: new CenteredWidth(options.prompt),
+		basis: "auto" as const,
+		grow: 0,
+		shrink: 0,
+		minSize: 5,
+	});
 	const dock = new VStack(dockChildren);
 	const root = new VStack([
 		{ component: options.rail, basis: "auto", grow: 0, shrink: 0, minSize: 2 },

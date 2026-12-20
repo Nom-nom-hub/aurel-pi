@@ -1,6 +1,6 @@
- aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-preview follows the selected row.
+    ▌ preview follows the selected row.
 
 
 
@@ -10,15 +10,15 @@ preview follows the selected row.
 
 
 
-    ┌──────────────────────────────────────────────────────────────────────┐
-    │ themes                                                               │
-    │  › ember                warm amber on deep ink               current │
-    │    graphite             neutral dark                            dark │
-    │    parchment            warm paper                             light │
-    └──────────────────────────────────────────────────────────────────────┘
 
-────────────────────────────────────────────────────────────────────────────────
+    ┌──────────────────────────────────────────────────────────────┐
+    │ themes                                                   esc │
+    │ › ember             warm amber on deep ink           current │
+    │ graphite            neutral dark                        dark │
+    │ parchment           warm paper                         light │
+    └──────────────────────────────────────────────────────────────┘
+    ────────────────────────────────────────────────────────────────────────
 
- › ask aurel to read, change, or explain your code
+     › ask aurel to read, change, or explain your code
 
-─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────
+    ─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────

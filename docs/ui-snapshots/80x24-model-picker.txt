@@ -1,24 +1,24 @@
- aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-choose a model for this session.
+    ▌ choose a model for this session.
 
 
 
 
 
 
-    ┌──────────────────────────────────────────────────────────────────────┐
-    │ models                                                               │
-    │  › claude-sonnet-4      anthropic                            current │
-    │    claude-opus-4        anthropic                          reasoning │
-    │    gpt-5.2-codex        openai                             reasoning │
-    │    gemini-2.5-pro       google                             reasoning │
-    │    qwen3-coder          local                                  local │
-    │    glm-4.6              openrouter                             cheap │
-    └──────────────────────────────────────────────────────────────────────┘
 
-────────────────────────────────────────────────────────────────────────────────
+    ┌──────────────────────────────────────────────────────────────┐
+    │ models                                                   esc │
+    │ › claude-sonnet-4   anthropic                        current │
+    │ claude-opus-4       anthropic                      reasoning │
+    │ gpt-5.2-codex       openai                         reasoning │
+    │ gemini-2.5-pro      google                         reasoning │
+    │ qwen3-coder         local                              local │
+    │ glm-4.6             openrouter                         cheap │
+    └──────────────────────────────────────────────────────────────┘
+    ────────────────────────────────────────────────────────────────────────
 
- › ask aurel to read, change, or explain your code
+     › ask aurel to read, change, or explain your code
 
-─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────
+    ─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────
