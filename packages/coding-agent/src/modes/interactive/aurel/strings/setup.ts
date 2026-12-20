@@ -1,7 +1,7 @@
 /** First-run setup card and prompt copy. */
 export const SETUP_STRINGS = {
 	title: "setup",
-	lead: "choose a provider by number. one key is enough.",
+	lead: "choose a provider by number. ollama needs no key.",
 	savedNote: "the key is saved to ~/.aurel/keys.json with mode 600.",
 	providerCount: (count: number) => `${count} ${count === 1 ? "provider" : "providers"}`,
 	pickProvider: "pick a provider by number",

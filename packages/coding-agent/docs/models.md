@@ -40,11 +40,13 @@ aurel integrates directly with the llama.cpp router. The router discovers GGUF f
 
 Follow [Local Models with llama.cpp](llama-cpp.md) for server startup, model layout, downloads, and connection troubleshooting.
 
-For Ollama, LM Studio, vLLM, SGLang, and other compatible servers, [configure a compatible endpoint](#configure-a-compatible-endpoint) in `models.json`.
+aurel connects to a local Ollama server directly. Pick `ollama` in `/setup` or run `/login ollama`. aurel finds the installed models itself and needs no API key. It uses `http://localhost:11434`, or `OLLAMA_HOST` when that variable is set. If the server is not running, aurel shows a short status line instead of failing.
+
+For LM Studio, vLLM, SGLang, and other compatible servers, [configure a compatible endpoint](#configure-a-compatible-endpoint) in `models.json`.
 
 ## Configure a compatible endpoint
 
-Use [`models.json`](configuration.md#agent-directory) when an endpoint speaks an API that aurel supports. This includes most Ollama, LM Studio, vLLM, SGLang, and proxy deployments.
+Use [`models.json`](configuration.md#agent-directory) when an endpoint speaks an API that aurel supports. This includes LM Studio, vLLM, SGLang, and proxy deployments. An `ollama` entry in `models.json` still works: its models merge with the ones discovered from the server, and the same model ID is replaced, not listed twice.
 
 ```json
 {
@@ -62,7 +64,7 @@ Use [`models.json`](configuration.md#agent-directory) when an endpoint speaks an
 }
 ```
 
-The dummy key makes the model available to aurel; Ollama ignores it. For an authenticated endpoint, `apiKey` and header values can use `$NAME` or `${NAME}` environment interpolation, a literal value, or a leading `!command`. `$$` and `$!` produce a literal `$` and `!`. Commands in `models.json` run at request time and are not cached by aurel.
+The dummy key makes the model available to aurel; Ollama ignores it. For the built-in `ollama` provider no key is needed at all; a `models.json` entry only overrides settings such as `baseUrl` or model metadata. For an authenticated endpoint, `apiKey` and header values can use `$NAME` or `${NAME}` environment interpolation, a literal value, or a leading `!command`. `$$` and `$!` produce a literal `$` and `!`. Commands in `models.json` run at request time and are not cached by aurel.
 
 Opening `/model` reloads the file. A `models` entry adds or replaces a model with the same type and ID on that provider; entries are chat models unless they set `type` (see [Declare decision and image models](#declare-decision-and-image-models)). Use `modelOverrides` to change metadata for an existing built-in or extension-provided chat model without replacing the provider's model list, and `imageModelOverrides` or `classifierModelOverrides` for image and decision models. Unknown override IDs are ignored.
 

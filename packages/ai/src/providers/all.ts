@@ -25,6 +25,7 @@ import { mistralProvider } from "./mistral.ts";
 import { moonshotaiProvider } from "./moonshotai.ts";
 import { moonshotaiCnProvider } from "./moonshotai-cn.ts";
 import { nvidiaProvider } from "./nvidia.ts";
+import { ollamaProvider } from "./ollama.ts";
 import { openaiProvider } from "./openai.ts";
 import { openaiCodexProvider } from "./openai-codex.ts";
 import { opencodeProvider } from "./opencode.ts";
@@ -46,7 +47,7 @@ import { xiaomiTokenPlanSgpProvider } from "./xiaomi-token-plan-sgp.ts";
 import { zaiProvider } from "./zai.ts";
 import { zaiCodingCnProvider } from "./zai-coding-cn.ts";
 
-export { googleAiUltraProvider, radiusProvider };
+export { googleAiUltraProvider, ollamaProvider, radiusProvider };
 export { getBuiltinModelDataGeneratedAt } from "./model-data-generated-at.ts";
 
 /** Providers present in the generated catalog. `KnownProvider` additionally
@@ -157,6 +158,7 @@ export function builtinProviders(): Provider[] {
 		moonshotaiProvider(),
 		moonshotaiCnProvider(),
 		nvidiaProvider(),
+		ollamaProvider(),
 		openaiProvider(),
 		openaiCodexProvider(),
 		opencodeProvider(),

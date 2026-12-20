@@ -67,6 +67,11 @@ describe("builtin providers", () => {
 
 		for (const provider of providers) {
 			const list = models.getAllModels(provider.id);
+			// ollama discovers models from the local server, so it starts empty until refreshed.
+			if (provider.id === "ollama") {
+				expect(list).toEqual([]);
+				continue;
+			}
 			expect(list.length).toBeGreaterThan(0);
 			expect(list.every((m) => m.provider === provider.id)).toBe(true);
 		}

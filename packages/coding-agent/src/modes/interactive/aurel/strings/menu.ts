@@ -3,6 +3,7 @@ export const MENU_STRINGS = {
 	titles: {
 		commands: "commands",
 		models: "models",
+		ollamaModels: "ollama models",
 		providers: "providers",
 		themes: "themes",
 		sessions: "sessions",

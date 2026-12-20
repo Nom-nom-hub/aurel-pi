@@ -105,6 +105,7 @@ export type KnownProvider =
 	| "radius"
 	| "typesafe"
 	| "nvidia"
+	| "ollama"
 	| "deepseek"
 	| "github-copilot"
 	| "xai"

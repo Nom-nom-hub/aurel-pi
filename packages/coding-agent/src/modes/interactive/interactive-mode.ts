@@ -178,6 +178,7 @@ import { computeTreeState } from "../../aurel/tree-state.ts";
 import { evidenceToVerdict, readVerificationEvidence, writeStoredScope, writeVerificationEvidence } from "../../aurel/evidence.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
+import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_PROVIDER_ID, refreshOllama } from "../../core/ollama.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
@@ -4882,6 +4883,11 @@ export class InteractiveMode {
 				this.addSetupNotice(SETUP_STRINGS.invalidChoice);
 				return;
 			}
+			if (option.id === OLLAMA_PROVIDER_ID) {
+				this.setupFlow = undefined;
+				await this.setupOllamaModels();
+				return;
+			}
 			this.setupFlow = { step: "key", mode: flow.mode === "add" ? "add" : "first", provider: option };
 			this.ui.requestRender();
 			return;
@@ -4948,6 +4954,44 @@ export class InteractiveMode {
 			this.addSetupNotice(SETUP_STRINGS.connectFailed);
 		}
 		this.ui.requestRender();
+	}
+
+	/** Probe the local Ollama server once and replace the ollama model list. Short timeout, never throws. */
+	private async refreshOllamaCatalog(): Promise<void> {
+		await refreshOllama(this.session.modelRuntime);
+	}
+
+	/** Setup flow for ollama: no key, list installed models, let the user pick one. */
+	private async setupOllamaModels(): Promise<void> {
+		await this.refreshOllamaCatalog();
+		const runtime = this.session.modelRuntime;
+		const models = runtime.getModels(OLLAMA_PROVIDER_ID);
+		const message = getOllamaMessage(runtime);
+		if (models.length === 0) {
+			this.addSetupNotice(message ?? OLLAMA_NO_MODELS_TEXT);
+			return;
+		}
+		const items: AurelPanelItem[] = models.map((model) => ({ name: model.id, description: OLLAMA_PROVIDER_ID, hint: "enter" }));
+		this.showAurelPanel({
+			title: MENU_STRINGS.titles.ollamaModels,
+			items,
+			maxVisible: 8,
+			onSelect: (item) => {
+				const model = models.find((entry) => entry.id === item.name);
+				if (!model) return;
+				void (async () => {
+					try {
+						await this.session.setModel(model, { persist: true });
+						this.updateAvailableProviderCount();
+						this.footer.invalidate();
+						this.updateEditorBorderColor();
+						this.addSetupNotice(SETUP_STRINGS.connected(model.id));
+					} catch (error) {
+						this.showError(error instanceof Error ? error.message : String(error));
+					}
+				})();
+			},
+		});
 	}
 
 	private async handleScopeCommand(edit: boolean): Promise<void> {
@@ -6305,7 +6349,7 @@ export class InteractiveMode {
 
 	private async handleModelCommand(searchTerm?: string): Promise<void> {
 		if (!searchTerm) {
-			this.showModelSelector();
+			await this.showModelSelector();
 			return;
 		}
 
@@ -6323,7 +6367,7 @@ export class InteractiveMode {
 			return;
 		}
 
-		this.showModelSelector(searchTerm);
+		await this.showModelSelector(searchTerm);
 	}
 
 	private async findExactModelMatch(searchTerm: string): Promise<Model<any> | undefined> {
@@ -6451,7 +6495,8 @@ export class InteractiveMode {
 		});
 	}
 
-	private showModelSelector(initialSearchInput?: string, providerFilter?: string): void {
+	private async showModelSelector(initialSearchInput?: string, providerFilter?: string): Promise<void> {
+		await this.refreshOllamaCatalog();
 		const selectModel = async (model: Model<any>, persist: boolean) => {
 			try {
 				await this.session.setModel(model, { persist });
@@ -6484,6 +6529,11 @@ export class InteractiveMode {
 			0,
 			models.findIndex((model) => model.provider === this.session.model?.provider && model.id === this.session.model?.id),
 		);
+		const ollamaMessage = getOllamaMessage(this.session.modelRuntime);
+		if (ollamaMessage && (models.length === 0 || this.session.model?.provider === OLLAMA_PROVIDER_ID)) {
+			this.showStatus(ollamaMessage);
+			if (models.length === 0) return;
+		}
 		this.showAurelPanel({
 			title: MENU_STRINGS.titles.models,
 			items,
@@ -7248,6 +7298,10 @@ export class InteractiveMode {
 		authType: "oauth" | "api_key",
 		previousModel: Model<any> | undefined,
 	): Promise<void> {
+		if (providerId === OLLAMA_PROVIDER_ID) {
+			await this.finishOllamaConnection(previousModel);
+			return;
+		}
 		const actionLabel =
 			authType === "oauth"
 				? (this.session.modelRuntime.getProvider(providerId)?.auth.oauth?.signedInLabel ??
@@ -7363,6 +7417,42 @@ export class InteractiveMode {
 				);
 			})
 			.finally(() => clearTimeout(timeout));
+	}
+
+	/** Login completion for ollama: no key saved is shown; probe, pick a model, report plain status. */
+	private async finishOllamaConnection(previousModel: Model<any> | undefined): Promise<void> {
+		await this.refreshOllamaCatalog();
+		const session = this.session;
+		const runtime = session.modelRuntime;
+		const models = runtime.getModels(OLLAMA_PROVIDER_ID);
+		if (models.length === 0) {
+			this.showStatus(getOllamaMessage(runtime) ?? OLLAMA_NO_MODELS_TEXT);
+			this.ui.requestRender();
+			return;
+		}
+		let selected: Model<any> | undefined;
+		if (isUnknownModel(previousModel)) {
+			const preferredId = runtime.getProvider(OLLAMA_PROVIDER_ID)?.getDefaultModelId?.();
+			selected = models.find((model) => model.id === preferredId) ?? models[0];
+			if (selected) {
+				try {
+					await session.setModel(selected, { persist: true });
+				} catch {
+					// A failed selection still leaves the ollama models available in /model.
+					selected = undefined;
+				}
+			}
+		}
+		this.updateAvailableProviderCount();
+		this.footer.invalidate();
+		this.updateEditorBorderColor();
+		const count = `${models.length} ${models.length === 1 ? "model" : "models"}`;
+		this.showStatus(
+			selected
+				? `ollama ready. ${selected.id} is selected. use /model to change.`
+				: `ollama ready. ${count} found. use /model to pick one.`,
+		);
+		this.ui.requestRender();
 	}
 
 	private showAmbientAuthDialog(providerOption: AuthSelectorProvider, onBack?: () => void): void {

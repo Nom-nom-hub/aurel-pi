@@ -810,6 +810,7 @@ export function composeModelProvider(
 		auth: { ...(apiKey ? { apiKey } : {}), ...(oauth ? { oauth } : {}) },
 		getModels: () => getAllModels().filter((model) => isModelType(model, "chat")),
 		getAllModels,
+		getStatus: base?.getStatus ? () => base.getStatus?.() : undefined,
 		getDefaultModelId:
 			extension?.getDefaultModelId || base?.getDefaultModelId
 				? () => {

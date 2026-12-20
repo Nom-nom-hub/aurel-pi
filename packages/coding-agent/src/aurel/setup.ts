@@ -10,6 +10,7 @@ export interface SetupProviderOption {
 
 /** Short list of API-key providers shown by /setup, in display order. */
 export const SETUP_PROVIDERS: readonly SetupProviderOption[] = [
+	{ id: "ollama", envKey: "no key needed" },
 	{ id: "anthropic", envKey: "ANTHROPIC_API_KEY" },
 	{ id: "openai", envKey: "OPENAI_API_KEY" },
 	{ id: "google", envKey: "GEMINI_API_KEY" },

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+Ollama is now a built-in provider. Pick `ollama` in `/setup` or run `/login ollama`; no API key is needed. aurel finds every installed model from the local server at `http://localhost:11434`, or at `OLLAMA_HOST` when set. Models appear in `/model` with the tags Ollama reports, such as `qwen2.5-coder:7b`, and work with the agent loop and `/verify`.
+
+If the server is not running or has no models, the model picker and `/setup` show one short status line: `ollama is not running here, start it.` or a line that says no models are installed and to run `ollama pull <name>`. An `ollama` entry in `models.json` still works and merges with the discovered models without duplicates.
+
 ## 0.1.0
 
 First public build of AUREL.

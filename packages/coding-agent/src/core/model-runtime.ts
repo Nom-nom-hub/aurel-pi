@@ -239,7 +239,8 @@ export class ModelRuntime implements Models {
 			...builtinProviderCatalog.builtinProviders(),
 			builtinProviderCatalog.googleAiUltraProvider(PI_GOOGLE_AI_ULTRA_CLIENT),
 		].map((provider) => {
-			if (provider.id === "radius") return provider;
+			// radius and ollama have their own live catalogs; pi.dev has no overlay for them.
+			if (provider.id === "radius" || provider.id === "ollama") return provider;
 			// OpenRouter narrows the catalog to the models, limits and prices of the user's key.
 			if (provider.id === "openrouter") {
 				return withPersonalizedCatalog(

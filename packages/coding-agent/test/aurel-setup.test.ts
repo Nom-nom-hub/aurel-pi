@@ -86,6 +86,7 @@ function modelFor(provider: string, id: string): any {
 function createFakeRuntime(options: { configured?: boolean; connect?: () => Promise<any>; cwd?: string } = {}) {
 	let configured = options.configured ?? false;
 	const models: Record<string, any> = {
+		ollama: modelFor("ollama", "qwen2.5-coder:7b"),
 		anthropic: modelFor("anthropic", "claude-opus-5-5"),
 		openai: modelFor("openai", "gpt-6.2-sol"),
 		google: modelFor("google", "gemini-4-argon"),
@@ -331,7 +332,7 @@ describe("setup card and prompt states", () => {
 		expect(mode.promptLines().join("\n")).toContain("pick a provider by number");
 
 		// Pick anthropic by number, then type a key. Only dots appear.
-		await mode.submit("1");
+		await mode.submit(String(SETUP_PROVIDERS.findIndex((provider) => provider.id === "anthropic") + 1));
 		expect(mode.promptLines().join("\n")).toContain("enter anthropic key (ANTHROPIC_API_KEY)");
 		const secret = "sk-ant-very-secret-4242";
 		mode.editorState.text = secret;
@@ -373,7 +374,7 @@ describe("setup card and prompt states", () => {
 		vi.spyOn(console, "error").mockImplementation((...args) => logs.push(args.map(String).join(" ")));
 
 		await mode.submit("/setup");
-		await mode.submit("1");
+		await mode.submit(String(SETUP_PROVIDERS.findIndex((provider) => provider.id === "anthropic") + 1));
 		mode.editorState.text = secret;
 		await mode.context.defaultEditor.onSubmit(secret);
 		expect(mode.chatLines()).toContain(
@@ -415,7 +416,7 @@ describe("setup card and prompt states", () => {
 		await mode.submit("add another");
 		expect(mode.chatLines().some((line) => line.includes("choose a provider by number"))).toBe(true);
 		expect(mode.promptLines().join("\n")).toContain("pick a provider by number to add");
-		await mode.submit("2");
+		await mode.submit(String(SETUP_PROVIDERS.findIndex((provider) => provider.id === "openai") + 1));
 		expect(mode.promptLines().join("\n")).toContain("enter openai key (OPENAI_API_KEY)");
 	});
 });

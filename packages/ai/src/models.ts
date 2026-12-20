@@ -155,6 +155,17 @@ type ProviderModel<TApi extends Api> = Model<TApi> | ImageModel<ImageApi> | Clas
  * their operation-specific API unions. Inside a `Models` collection providers
  * are held as `Provider<Api>`.
  */
+/** Result of a local discovery probe (for example the Ollama server). */
+export type ProviderDiscoveryState = "ready" | "no-models" | "not-running";
+
+export interface ProviderDiscoveryStatus {
+	readonly state: ProviderDiscoveryState;
+	/** Host that was probed, when the provider reports one. */
+	readonly host?: string;
+	/** Number of models found when `state` is `ready`. */
+	readonly modelCount?: number;
+}
+
 export interface Provider<TApi extends Api = Api> {
 	readonly id: string;
 	readonly name: string;
@@ -200,6 +211,12 @@ export interface Provider<TApi extends Api = Api> {
 	 * shared abort signal for blocking work.
 	 */
 	refreshModels?(context: RefreshModelsContext): Promise<void>;
+
+	/**
+	 * Optional local discovery status for providers that probe a local server
+	 * (for example Ollama). Read synchronously from the latest probe.
+	 */
+	getStatus?(): ProviderDiscoveryStatus | undefined;
 
 	/**
 	 * What the network phase of `refreshModels` needs. "credential" (the default) receives the
