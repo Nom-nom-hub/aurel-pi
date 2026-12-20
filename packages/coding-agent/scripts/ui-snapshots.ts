@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { type Component, Container, getCapabilities, setCapabilities, Spacer, TuiAltScreen, visibleWidth } from "@earendil-works/pi-tui";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import {
+	AurelApprovalCard,
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
@@ -22,9 +23,11 @@ import {
 	AurelSetupCard,
 	AurelToolLine,
 	AurelTopRail,
+	type AurelRailState,
 	AurelUserMessage,
 	AurelVerifyCard,
 	AurelWelcome,
+	APPROVAL_STRINGS,
 	createAurelLayout,
 	createPermissionCard,
 	createPlanCard,
@@ -215,7 +218,12 @@ function themeItems(): AurelPanelItem[] {
 
 type Scenario = {
 	name: string;
-	build: (width: number, height: number) => { document: Component[]; prompt: AurelPromptCard; panel?: Component };
+	build: (width: number, height: number) => {
+		document: Component[];
+		prompt: Component;
+		panel?: Component;
+		railState?: AurelRailState;
+	};
 };
 
 const longOutput = Array.from({ length: 14 }, (_, index) => `src/core/engine.ts:${index + 41}  const value${index + 1} = readCell(context);`);
@@ -278,6 +286,20 @@ const scenarios: Scenario[] = [
 			document: [new AurelUserMessage("run the focused tests"), new AurelToolLine({ toolName: "bash", arg: "npm run test -- ui", status: "working" })],
 			prompt: makePrompt({ state: "waiting", focused: false }),
 			panel: createPermissionCard("bash", "npm run test -- ui\nin /work/aurel-pi"),
+		}),
+	},
+	{
+		name: "approval",
+		build: () => ({
+			document: [
+				new AurelUserMessage("delete the old build output"),
+				new AurelToolLine({ toolName: "bash", arg: "rm -rf dist", status: "working" }),
+			],
+			prompt: new AurelApprovalCard({
+				action: APPROVAL_STRINGS.actions["bash-delete"],
+				target: "rm -rf /work/aurel-pi/dist",
+			}),
+			railState: "waiting",
 		}),
 	},
 	{
@@ -574,7 +596,7 @@ async function renderScenario(scenario: Scenario, width: number, height: number)
 	const terminal = new RecordingTerminal(width, height);
 	const ui = new TuiAltScreen(terminal, false, undefined, { mouse: false, copyOnSelect: false });
 	const parts = scenario.build(width, height);
-	const rail = new AurelTopRail({ data: () => railData });
+	const rail = new AurelTopRail({ data: () => ({ ...railData, state: parts.railState ?? "idle" }) });
 	const layout = createAurelLayout({
 		rail,
 		document: makeDocument(parts.document),

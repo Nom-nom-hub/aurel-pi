@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AUREL_INSTRUCTIONS } from "../src/aurel/instructions.ts";
 import { buildVerifierPrompt, parseScope } from "../src/aurel/workflow.ts";
+import { APPROVAL_STRINGS } from "../src/modes/interactive/aurel/strings/approval.ts";
 import { COMMON_STRINGS } from "../src/modes/interactive/aurel/strings/common.ts";
 import { DIALOG_STRINGS } from "../src/modes/interactive/aurel/strings/dialogs.ts";
 import { HELP_STRINGS } from "../src/modes/interactive/aurel/strings/help.ts";
@@ -14,6 +15,7 @@ import { TRANSCRIPT_STRINGS } from "../src/modes/interactive/aurel/strings/trans
 import { WELCOME_STRINGS } from "../src/modes/interactive/aurel/strings/welcome.ts";
 
 const STRING_MODULES = {
+	APPROVAL_STRINGS,
 	COMMON_STRINGS,
 	DIALOG_STRINGS,
 	HELP_STRINGS,

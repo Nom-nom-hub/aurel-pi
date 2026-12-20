@@ -5,6 +5,7 @@ import { type Component, Container, getCapabilities, setCapabilities, TuiAltScre
 import { beforeAll, describe, expect, it } from "vitest";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import {
+	AurelApprovalCard,
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
@@ -18,9 +19,11 @@ import {
 	AurelScopeCard,
 	AurelToolLine,
 	AurelTopRail,
+	type AurelRailState,
 	AurelUserMessage,
 	AurelVerifyCard,
 	AurelWelcome,
+	APPROVAL_STRINGS,
 	createAurelLayout,
 	createPermissionCard,
 	createPlanCard,
@@ -316,8 +319,9 @@ function themes(): AurelPanelItem[] {
 interface Scenario {
 	name: string;
 	document: Component[];
-	prompt: AurelPromptCard;
+	prompt: Component;
 	panel?: Component;
+	railState?: AurelRailState;
 }
 
 function scenarios(): Scenario[] {
@@ -353,6 +357,18 @@ function scenarios(): Scenario[] {
 			document: [new AurelUserMessage("run the focused tests")],
 			prompt: makePrompt({ state: "waiting" }),
 			panel: createPermissionCard("bash", "npm run test -- ui\nin /work/aurel-pi"),
+		},
+		{
+			name: "approval",
+			document: [
+				new AurelUserMessage("delete the old build output"),
+				new AurelToolLine({ toolName: "bash", arg: "rm -rf dist", status: "working" }),
+			],
+			prompt: new AurelApprovalCard({
+				action: APPROVAL_STRINGS.actions["bash-delete"],
+				target: "rm -rf /work/aurel-pi/dist",
+			}),
+			railState: "waiting",
 		},
 		{ name: "plan", document: [new AurelUserMessage("move the prompt card")], prompt: makePrompt({ state: "waiting" }), panel: createPlanCard("1. grid\n2. prompt\n3. tests") },
 		{
@@ -426,7 +442,7 @@ async function renderScene(scene: Scenario, width: number, height: number): Prom
 	const container = new Container();
 	for (const component of scene.document) container.addChild(component);
 	const layout = createAurelLayout({
-		rail: new AurelTopRail({ data: () => railData }),
+		rail: new AurelTopRail({ data: () => ({ ...railData, state: scene.railState ?? "idle" }) }),
 		document: container,
 		prompt: scene.prompt,
 		panel: scene.panel,
@@ -832,6 +848,7 @@ describe("snapshot harness output", () => {
 		"active-turn",
 		"long-result",
 		"permission",
+		"approval",
 		"plan",
 		"scope",
 		"plan-card",

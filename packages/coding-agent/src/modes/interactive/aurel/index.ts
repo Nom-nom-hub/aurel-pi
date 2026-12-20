@@ -1,4 +1,5 @@
 /** AUREL visual identity: ember components, strings and layout. */
+export * from "./approval-card.ts";
 export * from "./dialog.ts";
 export * from "./diff.ts";
 export * from "./grid.ts";

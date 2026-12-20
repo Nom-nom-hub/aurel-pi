@@ -7,7 +7,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentMessage, ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type { AgentMessage, BeforeToolCallContext, BeforeToolCallResult, ThinkingLevel } from "@earendil-works/pi-agent-core";
 import type { AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
 import {
 	type AssistantMessage,
@@ -166,12 +166,20 @@ import {
 	type VerificationVerdict,
 	VerificationWorkflow,
 } from "../../aurel/workflow.ts";
+import {
+	type ApprovalChoice,
+	type ApprovalRequest,
+	ApprovalPolicy,
+	formatApprovalNotDone,
+	getToolApprovalRequest,
+} from "../../aurel/approval.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
 import { computeTreeState } from "../../aurel/tree-state.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
+import { AurelApprovalCard } from "./aurel/approval-card.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
 import { AurelHelpCard } from "./aurel/help-card.ts";
 import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
@@ -179,6 +187,7 @@ import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
 import { MENU_STRINGS } from "./aurel/strings/menu.ts";
 import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
+import { APPROVAL_STRINGS } from "./aurel/strings/approval.ts";
 import { COMMON_STRINGS } from "./aurel/strings/common.ts";
 import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
 import { AurelSetupCard } from "./aurel/setup-card.ts";
@@ -788,6 +797,8 @@ export class InteractiveMode {
 	private lastAutoVerifyEntryId: string | undefined;
 	private previousProjectVerdict: VerificationVerdict | undefined;
 	private helpCard: AurelHelpCard | undefined;
+	private readonly approvalPolicy = new ApprovalPolicy();
+	private approvalSession: unknown;
 	private setupFlow:
 		| { step: "pick-provider"; mode: "first" | "add"; providers: SetupProviderOption[] }
 		| { step: "key"; mode: "first" | "add" | "change"; provider: SetupProviderOption }
@@ -2445,6 +2456,7 @@ export class InteractiveMode {
 
 		this.unsubscribe?.();
 		this.unsubscribe = undefined;
+		this.session?.setToolApprovalHandler?.((context, signal) => this.handleToolApproval(context, signal));
 		this.programStatus.reset();
 		this.programResume?.report();
 		this.applyRuntimeSettings();
@@ -5079,8 +5091,8 @@ export class InteractiveMode {
 	}
 
 	private getAurelState(): AurelRailState {
-		if (this.session.isStreaming || this.session.isCompacting) return "working";
 		if (this.extensionDialogs.length > 0) return "waiting";
+		if (this.session.isStreaming || this.session.isCompacting) return "working";
 		return "idle";
 	}
 
@@ -5898,6 +5910,55 @@ export class InteractiveMode {
 				},
 			});
 			return { component: new AurelLeftPanel(panel), focus: panel };
+		});
+	}
+
+	/** Ask before dangerous tool calls; keep per-session allows in memory only. */
+	private async handleToolApproval(
+		context: BeforeToolCallContext,
+		signal?: AbortSignal,
+	): Promise<BeforeToolCallResult | undefined> {
+		const request = getToolApprovalRequest(context.toolCall.name, context.args, this.sessionManager.getCwd());
+		if (!request) return undefined;
+		if (this.approvalSession !== this.session) {
+			this.approvalPolicy.clear();
+			this.approvalSession = this.session;
+		}
+		if (this.approvalPolicy.isSessionAllowed(request)) return undefined;
+		const choice = await this.showApprovalDialog(request, signal);
+		if (choice === "allow-once") return undefined;
+		if (choice === "allow-session") {
+			this.approvalPolicy.remember(request);
+			return undefined;
+		}
+		const notice = formatApprovalNotDone(request);
+		this.chatContainer.addChild(new AurelNotice(notice));
+		this.ui.requestRender();
+		return { block: true, reason: notice };
+	}
+
+	/** Show the approval card in the prompt slot until a choice is made. */
+	private showApprovalDialog(request: ApprovalRequest, signal?: AbortSignal): Promise<ApprovalChoice | undefined> {
+		if (signal?.aborted) return Promise.resolve(undefined);
+		return new Promise((resolve) => {
+			let settled = false;
+			let host: AurelApprovalCard | undefined;
+			const finish = (choice: ApprovalChoice | undefined) => {
+				if (settled) return;
+				settled = true;
+				signal?.removeEventListener("abort", onAbort);
+				if (host) this.removeExtensionDialog(host);
+				resolve(choice);
+			};
+			const onAbort = () => finish(undefined);
+			signal?.addEventListener("abort", onAbort, { once: true });
+			host = new AurelApprovalCard({
+				action: request.action,
+				target: request.target,
+				onSelect: (choice) => finish(choice),
+				onCancel: () => finish("deny"),
+			});
+			this.pushExtensionDialog(host, dialogBlockedStatus("permission", APPROVAL_STRINGS.title));
 		});
 	}
 

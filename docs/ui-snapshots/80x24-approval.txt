@@ -1,0 +1,24 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◈
+────────────────────────────────────────────────────────────────────────────────
+    ▌ you  ────────────────────────────────────────────────────────────────
+    ▌
+    ▌ delete the old build output
+    ▌
+    ▌ ◇ bash  rm -rf dist                                            working
+
+
+
+
+
+
+
+
+
+    ┌─ approval ───────────────────────────────────────────────────────────┐
+    │ delete files with a shell command                                    │
+    │ rm -rf /work/aurel-pi/dist                                           │
+    │                                                                      │
+    │ 1 allow once                                                         │
+    │ 2 allow in this session                                              │
+    │ 3 no                                                                 │
+    └ waiting on you · press a number or enter ────────────────────────────┘
