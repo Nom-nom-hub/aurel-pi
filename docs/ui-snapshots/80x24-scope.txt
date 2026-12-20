@@ -1,6 +1,5 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌ ─ scope ───────────────────────────────────────────────── 2 criteria ─
     ▌  add the lead and verifier workflow to the interactive shell
     ▌
     ▌  in scope
@@ -17,6 +16,7 @@
     ▌  evidence
     ▌      check: npx vitest run test/aurel-workflow.test.ts
     ▌ ──────────────────────────────────────────────────────────────────────
+
     ┌──────────────────────────────────────────────────────────────────────┐
     │                                                                      │
     │ › ask aurel to read, change, or explain your code                    │

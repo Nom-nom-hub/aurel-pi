@@ -2,12 +2,31 @@
 
 aurel is a coding agent for the terminal. point it at your code. it reads before it writes.
 
-aurel keeps the pi engine: the agent loop, providers, tools, storage and test suite.
-the name, the look and the screen voice are AUREL's own.
+![aurel welcome screen](docs/screenshots/welcome.svg)
+
+## the verifier idea
+
+the agent that writes the code does not grade its own work.
+`/verify` starts a fresh, read-only pass with the scope and its acceptance criteria.
+every criterion gets a pass or fail with evidence, and the result is shown on the verify card.
 
 ## install
 
-Requires Node.js 22.19 or newer.
+Linux x64, macOS arm64/x64:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/install.sh | sh
+```
+
+Windows x64 (PowerShell, no admin):
+
+```powershell
+irm https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/install.ps1 | iex
+```
+
+Both scripts download the latest release, verify it against `SHA256SUMS`, and put `aurel` on your PATH. Release assets also include the raw single-file executable and the `.tar.gz`/`.zip` archives.
+
+With Node.js 22.19 or newer:
 
 ```sh
 npm install -g @aurel/cli
@@ -22,19 +41,37 @@ npm run build:offline
 node packages/coding-agent/dist/bundle/cli.js
 ```
 
-The installed command is `aurel`.
+## first run
+
+```sh
+aurel
+```
+
+If no provider is signed in, run `/login` or set a key such as `ANTHROPIC_API_KEY` before you start. Config, data and sessions live in `~/.aurel`.
+
+## workflow commands
+
+- `/scope` writes the objective, the files in scope and the acceptance criteria. `/scope edit` changes a saved scope.
+- `/plan` maps ordered steps to the criteria they advance. `/plan edit` changes the saved plan.
+- `/verify` runs the independent verifier in a fresh context with read-only tools. Edits after a verify mark the result stale.
+
+![active turn](docs/screenshots/active-turn.svg)
+
+![verify pass](docs/screenshots/verify-pass.svg)
+
+![verify fail](docs/screenshots/verify-fail.svg)
 
 ## what is on screen
 
-- top rail: amber `aurel` wordmark, version, project, branch, model and provider chips, context use and state glyph.
+- top rail: amber `aurel` wordmark, version, project, branch, model chips, context use and state glyph.
 - transcript: centered, capped at 108 columns; turn rails for `you`, `aurel` and `thinking`; compact tool lines; result cards capped at 8 lines; red error cards; one-line dim notices.
-- prompt card: five rows, with the status strip in the bottom border (`idle · ember · aurel/session · ctx 12% · ? help`). A braille spinner and elapsed time replace the state word while busy.
+- prompt card: five rows, with the status strip in the bottom border (`idle · ember · aurel/board · unverified · ctx 12% · ? help`). A braille spinner and elapsed time replace the state word while busy.
 - pickers: one floating panel style for commands, models, providers, themes and sessions.
 - themes: `ember` (default dark), `graphite` (neutral dark), `parchment` (light).
 
 ## keybindings
 
-The default bindings from pi work as before: `Enter` submits, `Shift+Enter` adds a line, `/` opens commands, `!` runs bash, `Ctrl+O` expands tool output, `Ctrl+C` interrupts, `Ctrl+C` twice exits. `/help` lists every command and key.
+The default bindings work as before: `Enter` submits, `Shift+Enter` adds a line, `/` opens commands, `!` runs bash, `Ctrl+O` expands tool output, `Ctrl+C` interrupts, `Ctrl+C` twice exits. `/help` lists every command and key.
 
 ## config and data
 
@@ -55,6 +92,7 @@ Project settings, extensions, skills and packages are read from `.aurel/`. A pro
 
 ## docs and snapshots
 
+- [docs/screenshots](docs/screenshots) holds the 120x40 screens used in this README, rendered by `npm run ui:snapshots`.
 - [docs/ui-snapshots](docs/ui-snapshots) holds plain text and raw truecolor ANSI frames rendered by `npm run ui:snapshots`.
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [CHANGELOG.md](CHANGELOG.md)
@@ -63,4 +101,4 @@ Project settings, extensions, skills and packages are read from `.aurel/`. A pro
 
 ## license
 
-MIT. AUREL is built on pi (earendil-works/pi, MIT). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

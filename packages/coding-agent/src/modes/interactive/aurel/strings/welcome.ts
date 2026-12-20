@@ -1,5 +1,6 @@
-/** Welcome screen copy and the two hand-written 5-row wordmark variants. */
+/** Welcome screen copy and the block-glyph wordmark candidates kept for reference. */
 export const WELCOME_STRINGS = {
+	wordmark: "a u r e l",
 	tagline: "point it at your code. it reads before it writes.",
 	suggestions: [
 		"explain this repository",
@@ -10,7 +11,8 @@ export const WELCOME_STRINGS = {
 
 /**
  * Half-block glyph table, 5 rows by 5 cells per letter, joined with 1-cell gaps.
- * Uses only ▀ ▄ ▌ ▐ and spaces.
+ * Uses only ▀ ▄ ▌ ▐ and spaces. Kept as an unused candidate; the welcome screen
+ * uses the single-row `a u r e l` wordmark instead.
  */
 export const AUREL_WORDMARK_B = [
 	" ▄▀▄  ▐   ▌ ▐▀▀▄   ▄▀▄  ▐▄▄  ",

@@ -132,6 +132,12 @@ function getManagedReleaseVerifyEnv(): NodeJS.ProcessEnv {
 	return { ...process.env, [pathKey]: [nodeDir, currentPath].filter(Boolean).join(delimiter) };
 }
 
+function parseReportedVersion(output: string): string {
+	const trimmed = output.trim();
+	const match = /^aurel\s+(\S+)$/i.exec(trimmed);
+	return match?.[1] ?? trimmed;
+}
+
 function verifyManagedRelease(releaseDir: string, expectedVersion: string): void {
 	const binPath = join(
 		releaseDir,
@@ -148,7 +154,7 @@ function verifyManagedRelease(releaseDir: string, expectedVersion: string): void
 		const reason = result.error?.message || result.stderr.trim() || `exit code ${result.status ?? "unknown"}`;
 		throw new Error(`Could not verify managed AUREL ${expectedVersion}: ${reason}`);
 	}
-	const installedVersion = result.stdout.trim();
+	const installedVersion = parseReportedVersion(result.stdout);
 	if (installedVersion !== expectedVersion) {
 		throw new Error(`Managed AUREL smoke test returned version ${installedVersion}; expected ${expectedVersion}.`);
 	}
@@ -818,7 +824,7 @@ function readVersionOnPath(): string | undefined {
 		stdio: ["ignore", "pipe", "pipe"],
 		env,
 	});
-	return result.status === 0 ? result.stdout.trim() || undefined : undefined;
+	return result.status === 0 ? parseReportedVersion(result.stdout) || undefined : undefined;
 }
 
 /**

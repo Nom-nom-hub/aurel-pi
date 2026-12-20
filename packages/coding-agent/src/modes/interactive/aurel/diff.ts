@@ -49,8 +49,9 @@ export class AurelDiff implements Component {
 			const sign = isAdded ? "+" : isRemoved ? "-" : " ";
 			const content = isAdded || isRemoved ? line.slice(1) : line;
 			const numberField = String(lineNumber).slice(-3).padStart(3, " ");
-			const bodyWidth = Math.max(0, innerWidth - 4 - 5);
-			const rowText = `${theme.fg("dim", numberField)} ${theme.fg(fg, sign)}${theme.fg(fg, cut(content, bodyWidth))}`;
+			// Same body indent as the result card: 3-cell number, two spaces, then sign + line.
+			const bodyWidth = Math.max(0, innerWidth - 10);
+			const rowText = `${theme.fg("dim", numberField)}  ${theme.fg(fg, sign)}${theme.fg(fg, cut(content, bodyWidth))}`;
 			if (bg === "surface") {
 				out.push(cardRow(rowText, innerWidth, "surface", 2));
 			} else {

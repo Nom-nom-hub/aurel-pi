@@ -1,12 +1,10 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-                         ▐▄▄▄▌ ▐   ▌ ▐   ▌ ▐▄▄▄▌ ▐
-                          ▐   ▌ ▐   ▌ ▐   ▌ ▐     ▐
-                           ▐   ▌  ▄▄▄  ▐   ▌  ▀▀▀  ▐▄▄▄
+
+                                   a u r e l
 
                point it at your code. it reads before it writes.
                            aurel-pi · main · sonnet-4
-
 
                        ┌────────────────────────────────┐
                        │ explain this repository        │
@@ -17,6 +15,8 @@
                        ┌────────────────────────────────┐
                        │ write a test for the main path │
                        └────────────────────────────────┘
+
+
     ┌──────────────────────────────────────────────────────────────────────┐
     │                                                                      │
     │ › ask aurel to read, change, or explain your code                    │

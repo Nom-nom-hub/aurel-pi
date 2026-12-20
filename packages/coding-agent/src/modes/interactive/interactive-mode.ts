@@ -1314,7 +1314,10 @@ export class InteractiveMode {
 					branch: this.footerDataProvider.getGitBranch() || "-",
 					model: model?.id && model.id !== "unknown" ? model.id : "no model",
 				},
-				{ availableRows: () => this.ui.terminal.rows - 2 - 5 },
+				{
+					availableRows: () => this.ui.terminal.rows - 2 - 5 - 1,
+					terminalWidth: () => this.ui.terminal.columns,
+				},
 			);
 			this.builtInHeader = welcome;
 			this.headerContainer.addChild(welcome);

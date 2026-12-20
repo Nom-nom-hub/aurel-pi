@@ -1,5 +1,5 @@
 /** AUREL fullscreen shell: top rail, centered transcript, left-aligned panel dock, prompt card. */
-import { type Component, type Focusable, ScrollView, VStack, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, type Focusable, ScrollView, Spacer, VStack, visibleWidth } from "@earendil-works/pi-tui";
 import { fit } from "./grid.ts";
 import { theme } from "../theme/theme.ts";
 
@@ -146,7 +146,22 @@ export function createAurelLayout(options: AurelLayoutOptions): AurelLayout {
 		scrollbarTrackStyle: (text) => theme.fg("scrollbarTrack", text),
 		scrollbarThumbStyle: (text) => theme.fg("scrollbarThumb", text),
 	});
-	const dockChildren = [];
+	// One blank row before the dock keeps the prompt card clear of any card above it.
+	const dockChildren: Array<{
+		component: Component;
+		basis: "auto";
+		grow: number;
+		shrink: number;
+		minSize: number;
+	}> = [
+		{
+			component: new Spacer(1),
+			basis: "auto" as const,
+			grow: 0,
+			shrink: 0,
+			minSize: 1,
+		},
+	];
 	if (options.panel) {
 		dockChildren.push({
 			component: new AurelPanelDock(options.panel, options.panelWidth ?? AUREL_PANEL_WIDTH),

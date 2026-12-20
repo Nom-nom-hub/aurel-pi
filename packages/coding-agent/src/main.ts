@@ -697,7 +697,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	time("parseArgs");
 
 	if (parsed.version) {
-		console.log(VERSION);
+		console.log(`${APP_NAME} ${VERSION}`);
 		process.exit(0);
 	}
 

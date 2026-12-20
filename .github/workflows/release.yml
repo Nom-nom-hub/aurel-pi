@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build and publish (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Hydrate model data
+        run: npm run hydrate:model-data
+
+      - name: Build workspace packages
+        run: npm run build:offline
+
+      - name: Build release binaries and archives
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ASSET_DIR="$GITHUB_WORKSPACE/release-assets"
+          rm -rf "$ASSET_DIR"
+          mkdir -p "$ASSET_DIR"
+
+          cd packages/coding-agent
+
+          # Same Bun compile flags as scripts/build-binaries.sh and package.json build:binary.
+          for spec in \
+            "win-x64|bun-windows-x64-baseline|aurel.exe|win32-x64|zip" \
+            "macos-arm64|bun-darwin-arm64|aurel|darwin-arm64|tar.gz" \
+            "macos-x64|bun-darwin-x64-baseline|aurel|darwin-x64|tar.gz" \
+            "linux-x64|bun-linux-x64-baseline|aurel|linux-x64|tar.gz"; do
+            IFS='|' read -r label target exe native_platform archive_type <<< "$spec"
+
+            stage="$RUNNER_TEMP/stage-$label"
+            rm -rf "$stage"
+            mkdir -p "$stage"
+
+            bun build --compile \
+              --no-compile-autoload-bunfig \
+              --no-compile-autoload-dotenv \
+              --compile-autoload-package-json \
+              --target="$target" \
+              ./dist/bun/cli.js \
+              ./src/utils/image-resize-worker.ts \
+              ./src/extensions/codemode/worker.ts \
+              --outfile "$stage/$exe"
+
+            # Runtime files that sit next to the executable, matching scripts/build-binaries.sh.
+            cp package.json README.md CHANGELOG.md "$stage/"
+            cp ../../node_modules/@silvia-odwyer/photon-node/photon_rs_bg.wasm "$stage/"
+            mkdir -p "$stage/theme" "$stage/assets"
+            cp dist/modes/interactive/theme/*.json "$stage/theme/"
+            cp dist/modes/interactive/assets/* "$stage/assets/"
+            cp -r dist/core/export-html "$stage/export-html"
+            cp -r docs "$stage/"
+            cp -r examples "$stage/"
+
+            native_os="${native_platform%-*}"
+            mkdir -p "$stage/native/$native_os/prebuilds"
+            cp -R "../tui/native/$native_os/prebuilds/$native_platform" "$stage/native/$native_os/prebuilds/"
+
+            bare_name="aurel-$label"
+            if [ "$exe" = "aurel.exe" ]; then
+              bare_name="$bare_name.exe"
+            fi
+            cp "$stage/$exe" "$ASSET_DIR/$bare_name"
+
+            pack="$RUNNER_TEMP/pack-$label"
+            rm -rf "$pack"
+            mkdir -p "$pack"
+            cp -R "$stage" "$pack/aurel"
+
+            if [ "$archive_type" = "zip" ]; then
+              (cd "$pack" && zip -qr "$ASSET_DIR/aurel-$label.zip" aurel)
+            else
+              tar -czf "$ASSET_DIR/aurel-$label.tar.gz" -C "$pack" aurel
+            fi
+          done
+
+          cd "$ASSET_DIR"
+          sha256sum \
+            aurel-win-x64.exe \
+            aurel-win-x64.zip \
+            aurel-macos-arm64 \
+            aurel-macos-arm64.tar.gz \
+            aurel-macos-x64 \
+            aurel-macos-x64.tar.gz \
+            aurel-linux-x64 \
+            aurel-linux-x64.tar.gz > SHA256SUMS
+          sha256sum -c SHA256SUMS
+
+      - name: Smoke-test linux binary
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          expected="aurel ${tag#v}"
+          version="$(./release-assets/aurel-linux-x64 --version)"
+          echo "$version"
+          test "$version" = "$expected"
+          footer="$(./release-assets/aurel-linux-x64 --help | tail -n 1)"
+          test "$footer" = "$expected"
+
+      - name: Upload release assets artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aurel-release-assets
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
+          else
+            gh release create "$tag" release-assets/* \
+              --title "$tag" \
+              --generate-notes \
+              --verify-tag
+          fi

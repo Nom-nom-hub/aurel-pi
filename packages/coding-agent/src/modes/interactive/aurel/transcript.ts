@@ -5,7 +5,7 @@ import { AurelMarkdown } from "./markdown.ts";
 import { cardBottom, cardRow, cut, fillRow, fit, RAIL_WIDTH, ruleRow, splitRow, titledBorder, wrapText } from "./grid.ts";
 import { COMMON_STRINGS } from "./strings/common.ts";
 import { TRANSCRIPT_STRINGS } from "./strings/transcript.ts";
-import { AUREL_WORDMARK_A, AUREL_WORDMARK_B, WELCOME_STRINGS } from "./strings/welcome.ts";
+import { WELCOME_STRINGS } from "./strings/welcome.ts";
 import { theme } from "../theme/theme.ts";
 import type { ThemeColor } from "../theme/theme.ts";
 
@@ -278,11 +278,11 @@ export class AurelNotice implements Component {
 export interface AurelWelcomeOptions {
 	/** Rows available above the prompt card, so the hero can sit vertically centered. */
 	availableRows?: number | (() => number);
-	/** Wordmark variant: a = slanted, b = upright with letter gaps. */
-	wordmark?: "a" | "b";
+	/** Terminal width; the suggestions share one row at 120 columns and up. */
+	terminalWidth?: number | (() => number);
 }
 
-/** Centered welcome hero: wordmark, tagline, meta, then three real 34-wide bordered chips. */
+/** Centered welcome hero: single-row wordmark, tagline, meta, then three real 34-wide bordered chips. */
 export class AurelWelcome implements Component {
 	private readonly project: string;
 	private readonly branch: string;
@@ -307,32 +307,38 @@ export class AurelWelcome implements Component {
 			return `${" ".repeat(left)}${text}${" ".repeat(safeWidth - w - left)}`;
 		};
 		const content: string[] = [];
-		const markRows = this.options.wordmark === "b" ? AUREL_WORDMARK_B : AUREL_WORDMARK_A;
-		const markWidth = Math.max(...markRows.map((row) => visibleWidth(row)));
-		const markLeft = Math.max(0, Math.floor((safeWidth - markWidth) / 2));
-		for (const row of markRows) {
-			const rowWidth = visibleWidth(row);
-			content.push(
-				`${" ".repeat(markLeft)}${theme.fg("accent", row)}${" ".repeat(Math.max(0, safeWidth - markLeft - rowWidth))}`,
-			);
-		}
+		content.push(center(theme.bold(theme.fg("accent", WELCOME_STRINGS.wordmark))));
 		content.push("");
 		content.push(center(theme.fg("text", WELCOME_STRINGS.tagline)));
 		const meta = `${this.project} ${COMMON_STRINGS.dot} ${this.branch} ${COMMON_STRINGS.dot} ${this.model}`;
 		content.push(center(theme.fg("dim", meta)));
 		content.push("");
-		content.push("");
 		const chipWidth = 34;
 		const chipInner = chipWidth - 2;
+		const chips: string[][] = [];
 		for (let index = 0; index < WELCOME_STRINGS.suggestions.length; index++) {
 			const suggestion = WELCOME_STRINGS.suggestions[index] ?? "";
 			const borderToken: ThemeColor = index === 0 ? "accent" : "border";
 			const edge = (text: string) => theme.fg(borderToken, text);
 			const horizontal = edge("─".repeat(chipInner));
-			content.push(center(`${edge("┌")}${horizontal}${edge("┐")}`));
 			const textField = theme.fg("text", fit(suggestion, chipInner - 2));
-			content.push(center(`${edge("│")} ${textField} ${edge("│")}`));
-			content.push(center(`${edge("└")}${horizontal}${edge("┘")}`));
+			chips.push([
+				`${edge("┌")}${horizontal}${edge("┐")}`,
+				`${edge("│")} ${textField} ${edge("│")}`,
+				`${edge("└")}${horizontal}${edge("┘")}`,
+			]);
+		}
+		const terminalWidth =
+			typeof this.options.terminalWidth === "function" ? this.options.terminalWidth() : this.options.terminalWidth;
+		const oneRow = terminalWidth !== undefined ? terminalWidth >= 120 : safeWidth >= 106;
+		if (oneRow) {
+			for (let row = 0; row < 3; row++) {
+				content.push(center(chips.map((chip) => chip[row] ?? "").join("  ")));
+			}
+		} else {
+			for (const chip of chips) {
+				for (const chipRow of chip) content.push(center(chipRow));
+			}
 		}
 		const available = typeof this.options.availableRows === "function" ? this.options.availableRows() : this.options.availableRows;
 		const top = available === undefined ? 0 : Math.max(0, Math.floor((available - content.length) / 2));

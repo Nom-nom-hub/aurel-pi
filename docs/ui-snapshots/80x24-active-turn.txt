@@ -1,9 +1,8 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌ · configuration loads before the session
     ▌
-    ▌ See the loader for details.
-    ▌   https://example.invalid/loader
+    ▌ · arguments are checked first
+    ▌ · configuration loads before the session
     ▌ ✓ read_file  src/main.rs                                          done
     ▌ ─ result · read_file ────────────────────────────── 4 lines · ctrl+o ─
     ▌     1  fn main() -> Result<()> {
@@ -13,10 +12,11 @@
     ▌ ──────────────────────────────────────────────────────────────────────
     ▌ ─ diff · src/main.rs ───────────────────────────────────────── +2 -1 ─
     ▌   @@ -1 +1 @@
-    ▌     1 -let quiet = false;
-    ▌     2 +let quiet = true;
-    ▌     3 +let ember = Theme::default();
+    ▌     1  -let quiet = false;
+    ▌     2  +let quiet = true;
+    ▌     3  +let ember = Theme::default();
     ▌ ──────────────────────────────────────────────────────────────────────
+
     ┌──────────────────────────────────────────────────────────────────────┐
     │                                                                      │
     │ › ask aurel to read, change, or explain your code                    │

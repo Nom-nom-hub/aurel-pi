@@ -668,39 +668,56 @@ describe("transcript components", () => {
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(100);
 	});
 
-	it("renders half-block wordmarks, real 34-wide chips and vertical centering", () => {
-		const hero = new AurelWelcome(
+	it("renders the single-row wordmark and centers one row of three chips at 120 and up", () => {
+		const wide = new AurelWelcome(
 			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-			{ availableRows: 33, wordmark: "a" },
-		);
-		const lines = hero.render(108);
-		expect(lines.length).toBeGreaterThan(19);
-		expect(lines.slice(0, 7).every((line) => strip(line) === "")).toBe(true);
-		const content = lines.slice(7);
-		expect(content).toHaveLength(19);
-		for (const row of content.slice(0, 5)) {
-			const chars = strip(row).trim();
-			expect(chars).toMatch(/^[▀▄▌▐ ]+$/);
-			expect(parseAnsi(row).cells.some((cell) => cell.char !== " " && cell.fg === "#f0b45f")).toBe(true);
-		}
-		expect(strip(content[5] ?? "")).toBe("");
-		expect(strip(content[6] ?? "")).toContain("point it at your code. it reads before it writes.");
-		const chipLines = content.slice(10);
-		expect(chipLines).toHaveLength(9);
+			{ availableRows: 33, terminalWidth: 120 },
+		).render(108);
+		expect(wide.slice(0, 12).every((line) => strip(line) === "")).toBe(true);
+		const content = wide.slice(12);
+		expect(content).toHaveLength(8);
+		const wordmark = strip(content[0] ?? "").trim();
+		expect(wordmark).toBe("a u r e l");
+		const wordmarkCells = parseAnsi(content[0] ?? "").cells.filter((cell) => cell.char !== " ");
+		expect(wordmarkCells.length).toBe(5);
+		expect(wordmarkCells.every((cell) => cell.fg === "#f0b45f" && cell.bold)).toBe(true);
+		expect(strip(content[1] ?? "")).toBe("");
+		expect(strip(content[2] ?? "").trim()).toBe("point it at your code. it reads before it writes.");
+		expect(strip(content[3] ?? "").trim()).toBe("aurel-pi · main · sonnet-4");
+		expect(strip(content[4] ?? "")).toBe("");
+		const chipRows = content.slice(5);
+		expect(chipRows).toHaveLength(3);
+		for (const row of chipRows) expect(strip(row).trim()).toHaveLength(106);
+		const top = strip(chipRows[0] ?? "").trim();
+		expect((top.match(/┌/g) ?? []).length).toBe(3);
+		expect((top.match(/┐/g) ?? []).length).toBe(3);
+		const middle = strip(chipRows[1] ?? "").trim();
+		expect((middle.match(/│/g) ?? []).length).toBe(6);
+		const bottom = strip(chipRows[2] ?? "").trim();
+		expect((bottom.match(/└/g) ?? []).length).toBe(3);
+		const topCells = parseAnsi(chipRows[0] ?? "").cells;
+		const corners = topCells.filter((cell) => cell.char === "┌");
+		expect(corners).toHaveLength(3);
+		expect(corners[0]?.fg).toBe("#f0b45f");
+		expect(corners[1]?.fg).toBe("#262a36");
+		expect(corners[2]?.fg).toBe("#262a36");
+		expect((corners[1]?.char ? topCells.indexOf(corners[1]) - topCells.indexOf(corners[0]!) : 0)).toBe(36);
+
+		const narrow = new AurelWelcome(
+			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+			{ availableRows: 33, terminalWidth: 80 },
+		).render(72);
+		expect(narrow.slice(0, 9).every((line) => strip(line) === "")).toBe(true);
+		const stacked = narrow.slice(9);
+		expect(stacked).toHaveLength(14);
+		const stackedChips = stacked.slice(5);
 		for (let index = 0; index < 3; index++) {
-			const chip = chipLines.slice(index * 3, index * 3 + 3).map((line) => strip(line).trim());
+			const chip = stackedChips.slice(index * 3, index * 3 + 3).map((line) => strip(line).trim());
 			expect(chip[0]).toMatch(/^┌─+┐$/);
 			expect(chip[1]).toMatch(/^│ .+ │$/);
 			expect(chip[2]).toMatch(/^└─+┘$/);
 			for (const line of chip) expect(visibleWidth(line)).toBe(34);
-			const border = parseAnsi(chipLines[index * 3] ?? "").cells.find((cell) => cell.char !== " ");
-			expect(border?.fg).toBe(index === 0 ? "#f0b45f" : "#262a36");
 		}
-		const varied = new AurelWelcome(
-			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-			{ availableRows: 33, wordmark: "b" },
-		).render(108);
-		expect(strip(varied[7] ?? "")).not.toBe(strip(lines[7] ?? ""));
 	});
 });
 
@@ -757,8 +774,6 @@ describe("full screens through the real renderer", () => {
 describe("snapshot harness output", () => {
 	const scenes = [
 		"welcome",
-		"welcome-hero-a",
-		"welcome-hero-b",
 		"active-turn",
 		"long-result",
 		"permission",

@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Component, Container, getCapabilities, setCapabilities, TuiAltScreen } from "@earendil-works/pi-tui";
+import { type Component, Container, getCapabilities, setCapabilities, Spacer, TuiAltScreen, visibleWidth } from "@earendil-works/pi-tui";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
 import {
 	AurelAssistantMessage,
@@ -34,6 +34,8 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
+const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail"]);
 const SIZES = [
 	[80, 24],
 	[120, 40],
@@ -193,35 +195,11 @@ const longOutput = Array.from({ length: 14 }, (_, index) => `src/core/engine.ts:
 const scenarios: Scenario[] = [
 	{
 		name: "welcome",
-		build: (_width, height) => ({
+		build: (width, height) => ({
 			document: [
 				new AurelWelcome(
 					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5, wordmark: "a" },
-				),
-			],
-			prompt: makePrompt(),
-		}),
-	},
-	{
-		name: "welcome-hero-a",
-		build: (_width, height) => ({
-			document: [
-				new AurelWelcome(
-					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5, wordmark: "a" },
-				),
-			],
-			prompt: makePrompt(),
-		}),
-	},
-	{
-		name: "welcome-hero-b",
-		build: (_width, height) => ({
-			document: [
-				new AurelWelcome(
-					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5, wordmark: "b" },
+					{ availableRows: () => height - 2 - 5 - 1, terminalWidth: width },
 				),
 			],
 			prompt: makePrompt(),
@@ -236,7 +214,7 @@ const scenarios: Scenario[] = [
 					{ kind: "thinking", text: "Find the main function, then read the surrounding lines before writing anything." },
 					{
 						kind: "text",
-						text: "## entry point\nThe entry point is `fn main()` in **src/main.rs**.\n\n> it parses the arguments, then starts the agent loop.\n\n- arguments are checked first\n- configuration loads before the session\n\nSee [the loader](https://example.invalid/loader) for details.",
+						text: "## entry point\nThe entry point is `fn main()` in **src/main.rs**.\n\n> it parses the arguments, then starts the agent loop.\n\n- arguments are checked first\n- configuration loads before the session",
 					},
 				]),
 				new AurelToolLine({ toolName: "read_file", arg: "src/main.rs", status: "done" }),
@@ -318,12 +296,13 @@ const scenarios: Scenario[] = [
 	},
 	{
 		name: "slash-menu",
-		build: (_width, height) => ({
+		build: (width, height) => ({
 			document: [
 				new AurelWelcome(
 					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5 - 12 },
+					{ availableRows: () => height - 2 - 5 - 12 - 1, terminalWidth: width },
 				),
+				new Spacer(1),
 				new AurelNotice("welcome back. session restored."),
 			],
 			prompt: makePrompt({ text: "/" }),
@@ -347,6 +326,145 @@ const scenarios: Scenario[] = [
 		}),
 	},
 ];
+
+interface AnsiSpan {
+	start: number;
+	end: number;
+	fg: string | null;
+	bg: string | null;
+	bold: boolean;
+	italic: boolean;
+	text: string;
+}
+
+function hexColor(parts: string[]): string {
+	const [r, g, b] = parts.map((part) => Number.parseInt(part, 10));
+	return `#${[r, g, b].map((value) => (value ?? 0).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Parse one truecolor ANSI line into aligned, non-overlapping spans. */
+function parseAnsiLine(line: string): AnsiSpan[] {
+	const spans: AnsiSpan[] = [];
+	let fg: string | null = null;
+	let bg: string | null = null;
+	let bold = false;
+	let italic = false;
+	let column = 0;
+	const push = (char: string) => {
+		const width = Math.max(1, visibleWidth(char));
+		const last = spans[spans.length - 1];
+		if (last && last.end === column && last.fg === fg && last.bg === bg && last.bold === bold && last.italic === italic) {
+			last.end += width;
+			last.text += char;
+		} else {
+			spans.push({ start: column, end: column + width, fg, bg, bold, italic, text: char });
+		}
+		column += width;
+	};
+	let index = 0;
+	while (index < line.length) {
+		if (line.charCodeAt(index) === 0x1b) {
+			if (line.startsWith("\x1b[", index)) {
+				let end = index + 2;
+				while (end < line.length) {
+					const code = line.charCodeAt(end);
+					if (code >= 0x40 && code <= 0x7e) break;
+					end += 1;
+				}
+				if (end >= line.length) break;
+				if (line[end] !== "m") {
+					index = end + 1;
+					continue;
+				}
+				const params = line.slice(index + 2, end).split(";");
+				let cursor = 0;
+				while (cursor < params.length) {
+					const code = Number.parseInt(params[cursor] ?? "0", 10);
+					if (code === 0) {
+						fg = null;
+						bg = null;
+						bold = false;
+						italic = false;
+					} else if (code === 1) bold = true;
+					else if (code === 3) italic = true;
+					else if (code === 22) bold = false;
+					else if (code === 23) italic = false;
+					else if (code === 39) fg = null;
+					else if (code === 49) bg = null;
+					else if (code === 38 && params[cursor + 1] === "2") {
+						fg = hexColor(params.slice(cursor + 2, cursor + 5));
+						cursor += 4;
+					} else if (code === 48 && params[cursor + 1] === "2") {
+						bg = hexColor(params.slice(cursor + 2, cursor + 5));
+						cursor += 4;
+					}
+					cursor += 1;
+				}
+				index = end + 1;
+				continue;
+			}
+			if (line.startsWith("\x1b]", index)) {
+				const bel = line.indexOf("\x07", index + 2);
+				const st = line.indexOf("\x1b\\", index + 2);
+				if (bel === -1 && st === -1) index += 1;
+				else if (bel !== -1 && (st === -1 || bel < st)) index = bel + 1;
+				else index = st + 2;
+				continue;
+			}
+			index += 1;
+			continue;
+		}
+		const codePoint = line.codePointAt(index);
+		if (codePoint === undefined) break;
+		const char = String.fromCodePoint(codePoint);
+		index += char.length;
+		push(char);
+	}
+	return spans;
+}
+
+function escapeXml(text: string): string {
+	return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Turn a truecolor snapshot frame into a crisp monospace SVG image. */
+function ansiFrameToSvg(ansiLines: string[], width: number, height: number): string {
+	const fontSize = 14;
+	const lineHeight = 18;
+	const charWidth = 8.5;
+	const padding = 12;
+	const svgWidth = Math.round(width * charWidth + padding * 2);
+	const svgHeight = height * lineHeight + padding * 2;
+	const parts: string[] = [
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}" viewBox="0 0 ${svgWidth} ${svgHeight}" font-family="'DejaVu Sans Mono','Liberation Mono',Menlo,Consolas,monospace" font-size="${fontSize}">`,
+		`<rect width="100%" height="100%" fill="#0b0c10"/>`,
+	];
+	for (let row = 0; row < height; row++) {
+		const spans = parseAnsiLine(ansiLines[row] ?? "");
+		const yTop = padding + row * lineHeight;
+		for (const span of spans) {
+			if (!span.bg) continue;
+			parts.push(
+				`<rect x="${padding + span.start * charWidth}" y="${yTop}" width="${(span.end - span.start) * charWidth}" height="${lineHeight}" fill="${span.bg}"/>`,
+			);
+		}
+		const tspans = spans
+			.map((span) => {
+				const attrs = [
+					span.fg ? `fill="${span.fg}"` : "",
+					span.bold ? 'font-weight="bold"' : "",
+					span.italic ? 'font-style="italic"' : "",
+				]
+					.filter(Boolean)
+					.join(" ");
+				return `<tspan${attrs ? ` ${attrs}` : ""}>${escapeXml(span.text)}</tspan>`;
+			})
+			.join("");
+		parts.push(`<text x="${padding}" y="${yTop + lineHeight - 4}" xml:space="preserve" fill="#c8ccd6">${tspans}</text>`);
+	}
+	parts.push("</svg>");
+	return `${parts.join("\n")}\n`;
+}
 
 async function renderScenario(scenario: Scenario, width: number, height: number): Promise<{ text: string; ansi: string }> {
 	initTheme("ember");
@@ -382,7 +500,9 @@ async function main(): Promise<void> {
 	setCapabilities({ ...caps, trueColor: true });
 	process.env.COLORTERM = "truecolor";
 	mkdirSync(OUT_DIR, { recursive: true });
+	mkdirSync(SCREENSHOT_DIR, { recursive: true });
 	let written = 0;
+	let screenshots = 0;
 	for (const [width, height] of SIZES) {
 		for (const scenario of scenarios) {
 			const frame = await renderScenario(scenario, width, height);
@@ -390,9 +510,14 @@ async function main(): Promise<void> {
 			writeFileSync(`${base}.txt`, `${frame.text}\n`, "utf8");
 			writeFileSync(`${base}.ansi`, frame.ansi, "utf8");
 			written += 2;
+			if (width === 120 && height === 40 && SCREENSHOT_SCENES.has(scenario.name)) {
+				const ansiLines = frame.ansi.split("\n");
+				writeFileSync(join(SCREENSHOT_DIR, `${scenario.name}.svg`), ansiFrameToSvg(ansiLines, width, height), "utf8");
+				screenshots += 1;
+			}
 		}
 	}
-	console.log(`wrote ${written} snapshot files to ${OUT_DIR}`);
+	console.log(`wrote ${written} snapshot files to ${OUT_DIR} and ${screenshots} screenshots to ${SCREENSHOT_DIR}`);
 }
 
 await main();
