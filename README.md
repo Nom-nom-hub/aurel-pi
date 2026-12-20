@@ -91,14 +91,14 @@ The default bindings work as before: `Enter` submits, `Shift+Enter` adds a line,
 
 ## config and data
 
-Config, data and sessions live in `~/.aurel`. AUREL does not migrate old pi data.
+Config, data and sessions live in `~/.aurel`. AUREL does not import config or sessions from other coding agents.
 
-Environment variables use `AUREL_*` first. The old `PI_*` names are accepted as fallbacks where practical:
+Environment variables use `AUREL_*`. Legacy environment variable names are accepted as fallbacks where practical:
 
-- `AUREL_CODING_AGENT_DIR` (fallback `PI_CODING_AGENT_DIR`)
-- `AUREL_CODING_AGENT_SESSION_DIR` (fallback `PI_CODING_AGENT_SESSION_DIR`)
-- `AUREL_OFFLINE` (fallback `PI_OFFLINE`)
-- `AUREL_SHARE_VIEWER_URL` (fallback `PI_SHARE_VIEWER_URL`)
+- `AUREL_CODING_AGENT_DIR`
+- `AUREL_CODING_AGENT_SESSION_DIR`
+- `AUREL_OFFLINE`
+- `AUREL_SHARE_VIEWER_URL`
 
 Project settings, extensions, skills and packages are read from `.aurel/`. A project with `.aurel` resources starts untrusted: those resources stay off until `/trust` saves a decision, or until you pass `--approve-project` / set `defaultProjectTrust` in settings. The startup trust dialog is gone; a single line tells you when the project is untrusted.
 

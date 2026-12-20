@@ -46,12 +46,12 @@ export function hasWideCard(component: Component): boolean {
 	return false;
 }
 
-function centerLines(lines: readonly string[], safeWidth: number, inner: number): string[] {
-	const left = Math.floor((safeWidth - inner) / 2);
-	const right = Math.max(0, safeWidth - inner - left);
+/** Place lines at the transcript left edge. Cards grow to the right only, never center on their own. */
+function alignLines(lines: readonly string[], safeWidth: number, contentWidth: number, left: number): string[] {
+	const right = Math.max(0, safeWidth - contentWidth - left);
 	const leftPad = " ".repeat(Math.max(0, left));
 	const rightPad = " ".repeat(right);
-	return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
+	return lines.map((line) => `${leftPad}${fit(line, contentWidth)}${rightPad}`);
 }
 
 /** Center a document at the shared transcript width with equal margins. */
@@ -70,20 +70,19 @@ export class CenteredDocument implements Component {
 		const safeWidth = Math.max(1, Math.floor(width));
 		const inner = aurelTranscriptWidth(safeWidth);
 		const cardWidth = aurelCardWidth(safeWidth);
+		const left = Math.floor((safeWidth - inner) / 2);
 		if (cardWidth > inner && this.document instanceof Container) {
 			const out: string[] = [];
 			for (const child of this.document.children) {
-				if (isWideCard(child)) {
-					out.push(...centerLines(child.render(cardWidth), safeWidth, cardWidth));
-				} else {
-					out.push(...centerLines(child.render(inner), safeWidth, inner));
-				}
+				const childWidth = isWideCard(child) ? cardWidth : inner;
+				out.push(...alignLines(child.render(childWidth), safeWidth, childWidth, left));
 			}
 			return out;
 		}
-		const lines = this.document.render(inner);
-		if (safeWidth === inner) return lines;
-		return centerLines(lines, safeWidth, inner);
+		const documentWidth = isWideCard(this.document) ? cardWidth : inner;
+		const lines = this.document.render(documentWidth);
+		if (safeWidth === documentWidth && left === 0) return lines;
+		return alignLines(lines, safeWidth, documentWidth, left);
 	}
 }
 
@@ -101,11 +100,13 @@ export class CenteredWidth implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
+		const transcript = aurelTranscriptWidth(safeWidth);
+		const left = Math.floor((safeWidth - transcript) / 2);
 		const wide = hasWideCard(this.child);
-		const inner = wide ? aurelCardWidth(safeWidth) : aurelTranscriptWidth(safeWidth);
-		const lines = this.child.render(inner);
-		if (safeWidth === inner) return lines;
-		return centerLines(lines, safeWidth, inner);
+		const contentWidth = wide ? aurelCardWidth(safeWidth) : transcript;
+		const lines = this.child.render(contentWidth);
+		if (safeWidth === contentWidth && left === 0) return lines;
+		return alignLines(lines, safeWidth, contentWidth, left);
 	}
 }
 

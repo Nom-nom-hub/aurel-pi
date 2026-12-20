@@ -393,7 +393,7 @@ ${chalk.bold("Options:")}
   --tui-mode <mode>              TUI mode: fullscreen (default) or regular
   --approve, -a                  Trust project-local files for this run
   --no-approve, -na              Ignore project-local files for this run
-  --offline                      Disable startup network operations (same as PI_OFFLINE=1)
+  --offline                      Disable startup network operations (same as AUREL_OFFLINE=1)
   --                             End option parsing; treat remaining arguments as messages/files
   --help, -h                     Show this help
   --version, -v                  Show version number
@@ -520,7 +520,6 @@ ${chalk.bold("Environment Variables:")}
   AUREL_OFFLINE                    - Disable startup network operations when set to 1/true/yes
   AUREL_SELF_UPDATE_COMMAND        - Command aurel update runs to update aurel itself ({packageName}, {version}, {installSpec})
   AUREL_SHARE_VIEWER_URL           - Base URL for /share command
-  PI_* names are accepted as fallbacks for the AUREL_* variables above.
 
 ${chalk.bold("Built-in Tool Names:")}
   read       - Read file contents

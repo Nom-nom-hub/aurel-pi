@@ -3,7 +3,6 @@ import { APP_NAME } from "../../../config.ts";
 import { theme } from "../theme/theme.ts";
 import { DynamicBorder } from "./dynamic-border.ts";
 import { keyHint, rawKeyHint } from "./keybinding-hints.ts";
-import { piLogoLines, piWordmark, supportsPiLogo } from "./pi-logo.ts";
 
 export interface FirstTimeSetupResult {
 	shareAnalytics: boolean;
@@ -43,8 +42,7 @@ export class FirstTimeSetupComponent extends Container {
 		this.clear();
 		this.addChild(new DynamicBorder());
 		this.addChild(new Spacer(1));
-		const logo = supportsPiLogo() ? piLogoLines().join("\n") : piWordmark();
-		this.addChild(new Text(logo, 1, 0));
+		this.addChild(new Text(theme.bold(theme.fg("accent", APP_NAME)), 1, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
 			new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0),

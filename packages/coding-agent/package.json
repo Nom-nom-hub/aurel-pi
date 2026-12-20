@@ -1,7 +1,7 @@
 {
 	"name": "@aurel/cli",
 	"version": "0.1.0",
-	"description": "AUREL coding agent CLI, built on pi",
+	"description": "AUREL coding agent CLI for the terminal",
 	"type": "module",
 	"piConfig": {
 		"name": "aurel",
@@ -23,10 +23,10 @@
 	},
 	"files": [
 		"dist",
-		"docs",
-		"examples",
-		"schemas",
-		"containerization.md",
+		"!dist/**/*.map",
+		"README.md",
+		"LICENSE",
+		"NOTICE",
 		"CHANGELOG.md"
 	],
 	"scripts": {

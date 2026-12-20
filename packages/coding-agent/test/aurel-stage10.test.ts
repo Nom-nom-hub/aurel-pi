@@ -144,7 +144,7 @@ describe("stage 10 wide cards", () => {
 		expect(aurelCardWidth(120)).toBe(108);
 	});
 
-	it("centers result, diff, verify and approval cards on the same edges at 190 columns", () => {
+		it("aligns result, diff, verify and approval cards on the turn rail at 190 columns", () => {
 		const document = new Container();
 		document.addChild(new AurelUserMessage("read note.txt"));
 		document.addChild(new AurelResultCard({ title: "result · read_file", lines: ["1  done"], lineCount: 1 }));
@@ -155,15 +155,16 @@ describe("stage 10 wide cards", () => {
 		expect(textLines.length).toBeGreaterThan(0);
 		for (const line of textLines) expect(line.indexOf("▌")).toBe(41);
 
-		const cardLines = centered.filter((line) => line.startsWith(" ".repeat(31) + "▌ "));
+		const cardLines = centered.filter((line) => line.startsWith(" ".repeat(41) + "▌ "));
 		expect(cardLines.length).toBeGreaterThan(10);
 		for (const line of cardLines) {
-			expect(line.indexOf("▌")).toBe(31);
-			expect(visibleWidth(line)).toBeLessThanOrEqual(31 + 128);
+			expect(line.indexOf("▌")).toBe(41);
+			expect(visibleWidth(line)).toBeLessThanOrEqual(41 + 128);
 		}
-		const borders = cardLines.filter((line) => visibleWidth(line) === 31 + 128);
+		const borders = cardLines.filter((line) => visibleWidth(line) === 41 + 128);
 		expect(borders.length).toBeGreaterThanOrEqual(6);
-		for (const line of borders) expect(190 - visibleWidth(line)).toBe(31);
+		for (const line of borders) expect(190 - visibleWidth(line)).toBe(21);
+
 		expect(cardLines.some((line) => line.includes("result · read_file"))).toBe(true);
 		expect(cardLines.some((line) => line.includes("diff · src/main.rs"))).toBe(true);
 		expect(cardLines.some((line) => line.includes("verify   VERIFIED"))).toBe(true);
@@ -177,9 +178,39 @@ describe("stage 10 wide cards", () => {
 			.render(190)
 			.map(strip);
 		for (const line of approval) {
-			expect(line.indexOf("┌") >= 0 ? line.indexOf("┌") : line.indexOf("│") >= 0 ? line.indexOf("│") : line.indexOf("└")).toBe(31);
-			expect(visibleWidth(line)).toBe(31 + 128);
-			expect(190 - visibleWidth(line)).toBe(31);
+			expect(line.indexOf("┌") >= 0 ? line.indexOf("┌") : line.indexOf("│") >= 0 ? line.indexOf("│") : line.indexOf("└")).toBe(41);
+			expect(visibleWidth(line)).toBe(41 + 128);
+			expect(190 - visibleWidth(line)).toBe(21);
+		}
+	});
+
+	it("keeps every card's left edge on the turn rail at 80, 120 and 190 columns", () => {
+		for (const width of [80, 120, 190]) {
+			const document = new Container();
+			document.addChild(new AurelUserMessage("read note.txt"));
+			document.addChild(new AurelResultCard({ title: "result · read_file", lines: ["1  done"], lineCount: 1 }));
+			document.addChild(new AurelDiff(formatAurelDiff(["let quiet = false;"], ["let quiet = true;"])));
+			document.addChild(new AurelVerifyCard(sampleVerdictPass()));
+			const lines = new CenteredDocument(document).render(width).map(strip);
+			const rail = lines.find((line) => line.includes("▌ you"))!.indexOf("▌");
+			const cardLines = lines.filter((line) => visibleWidth(line) > rail && line[rail] === "▌");
+			for (const line of cardLines) expect(line.indexOf("▌")).toBe(rail);
+			expect(cardLines.some((line) => line.includes("result · read_file"))).toBe(true);
+			expect(cardLines.some((line) => line.includes("diff · src/main.rs"))).toBe(true);
+			expect(cardLines.some((line) => line.includes("verify   VERIFIED"))).toBe(true);
+
+			const approval = new CenteredWidth(
+				new AurelApprovalCard({
+					action: "delete files with a shell command",
+					target: "rm -rf /work/aurel-pi/dist",
+				}),
+			)
+				.render(width)
+				.map(strip);
+			for (const line of approval) {
+				const edge = line.search(/[┌│└]/);
+				expect(edge).toBe(rail);
+			}
 		}
 	});
 
@@ -219,9 +250,9 @@ describe("stage 10 wide cards", () => {
 			const cardTop = viewport.find((line) => line.includes("verify   VERIFIED"));
 			expect(cardTop).toBeDefined();
 			const left = cardTop!.indexOf("▌");
-			expect(left).toBe(31);
-			expect(visibleWidth(cardTop!)).toBe(31 + 128);
-			expect(190 - visibleWidth(cardTop!)).toBe(31);
+			expect(left).toBe(41);
+			expect(visibleWidth(cardTop!)).toBe(41 + 128);
+			expect(190 - visibleWidth(cardTop!)).toBe(21);
 			const promptLine = viewport.find((line) => line.trimStart().startsWith("┌") && line.trimEnd().endsWith("┐"));
 			expect(promptLine).toBeDefined();
 			expect(promptLine!.indexOf("┌")).toBe(41);
@@ -229,8 +260,8 @@ describe("stage 10 wide cards", () => {
 			expect(190 - visibleWidth(promptLine!)).toBe(41);
 			const c1 = viewport.find((line) => line.includes("C1  scope parsing rejects"));
 			expect(c1).toBeDefined();
-			expect(c1!.indexOf("▌")).toBe(31);
-			expect(visibleWidth(c1!)).toBeLessThanOrEqual(31 + 128);
+			expect(c1!.indexOf("▌")).toBe(41);
+			expect(visibleWidth(c1!)).toBeLessThanOrEqual(41 + 128);
 			for (const line of viewport) expect(visibleWidth(line)).toBeLessThanOrEqual(190);
 		} finally {
 			ui.stop();

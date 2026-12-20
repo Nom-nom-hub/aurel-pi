@@ -1,0 +1,13 @@
+AUREL
+=====
+
+AUREL is a fork of pi (https://github.com/earendil-works/pi), used under the MIT License.
+
+Original pi copyright notice, kept intact:
+
+  Copyright (c) 2026 Earendil Inc.
+
+The MIT License text is in LICENSE. The original license headers in pi source
+files are kept as they are. AUREL's name, visual identity, screen voice, themes,
+and the components under packages/coding-agent/src/modes/interactive/aurel are
+AUREL's own work.

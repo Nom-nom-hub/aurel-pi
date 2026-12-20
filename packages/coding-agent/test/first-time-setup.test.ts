@@ -11,7 +11,6 @@ import {
 	FirstTimeSetupComponent,
 	type FirstTimeSetupResult,
 } from "../src/modes/interactive/components/first-time-setup.ts";
-import { piLogoLines, piWordmark, supportsPiLogo } from "../src/modes/interactive/components/pi-logo.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 describe("shouldRunFirstTimeSetup", () => {
@@ -108,18 +107,15 @@ describe("FirstTimeSetupComponent", () => {
 		setKeybindings(KeybindingsManager.create());
 	});
 
-	it("renders the colored pi logo and analytics opt-in without a theme picker", () => {
+	it("renders the aurel wordmark and analytics opt-in without a theme picker", () => {
 		const component = new FirstTimeSetupComponent({
 			onSubmit: vi.fn(),
 			onCancel: vi.fn(),
 		});
 
 		const output = component.render(80).join("\n");
-		const expectedLogoLines = supportsPiLogo() ? piLogoLines() : [piWordmark()];
 
-		for (const line of expectedLogoLines) {
-			expect(output).toContain(line);
-		}
+		expect(output).toContain("aurel");
 		expect(output).toContain("Opt-in to anonymous usage data sharing?");
 		expect(output).not.toContain("Pick a theme.");
 	});

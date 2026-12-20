@@ -1,26 +1,19 @@
-# changelog
+# Changelog
 
 ## 0.1.0
 
-First AUREL release, built on the pi engine.
+First public build of AUREL.
 
-### identity
+AUREL is a coding agent for the terminal. It reads and searches your code, runs commands, edits files, and keeps a session history. The interface is fullscreen with a top rail, a centered transcript, cards for results, diffs, and workflow output, and a five-row prompt card.
 
-- Product name and wordmark: AUREL. Command and binary: `aurel`. npm package: `@aurel/cli`.
-- Config, data and sessions move to `~/.aurel`. No migration from pi.
-- `AUREL_*` environment variables are primary; old `PI_*` names work as fallbacks where practical.
-- New `NOTICE` credits pi (earendil-works/pi, MIT); the MIT license and original file headers stay.
+The verifier is separate from the agent that writes the code. `/verify` starts a fresh read-only pass with the saved scope, its acceptance criteria, the working tree status, and the diff. It can run only the check commands declared in the scope. It returns PASS or FAIL with an evidence line for each criterion. The verdict is VERIFIED only when every criterion passes; some passes give PARTIAL, and no passes give FAILED. Edits after a verify mark the result stale.
 
-### ember interface
+Headless mode (`aurel run "<task>"`) sets a scope, plans, does the work, runs the verifier, and exits with 0 for VERIFIED, 1 for FAILED or PARTIAL, and 2 when the run could not start. It never prompts: actions that need approval become a deny with one line. `--max-steps N` caps the loop at 30 steps by default; a capped run is PARTIAL.
 
-- New fullscreen shell: top rail, transcript centered at a 108-column cap, five-row prompt card with the status strip in its bottom border.
-- Themes: `ember` (default dark), `graphite` (neutral dark), `parchment` (light).
-- AUREL transcript parts: `you`, `aurel` and `thinking` turn rails, compact tool lines, result cards capped at 8 lines, red error cards, one-line dim notices.
-- One floating panel component for commands and pickers; one card style for permission, plan and confirm dialogs.
-- AUREL markdown, diff and welcome hero styles.
-- Startup project trust dialog removed. Projects with `.aurel` resources start untrusted with a one-time line; `/trust` saves a decision.
+What is not there yet:
 
-### proof
-
-- `npm run ui:snapshots` renders 80x24, 120x40 and 190x50 frames as plain text and raw truecolor ANSI in `docs/ui-snapshots/`.
-- Focused UI tests cover span cells, line widths, the five-row prompt card, placeholder and cursor separation, selected picker rows and top-rail chip spans.
+- No import of config or sessions from other coding agents. Set up credentials and sessions again in `~/.aurel`.
+- No automatic verification. You still run `/verify` after edits; a file change marks the last verdict stale.
+- The verifier is a model check plus the scope's own check commands. It does not prove the code correct.
+- Headless runs cannot ask for approval, so outside writes and destructive shell commands are denied.
+- No released binaries or install assets yet. Build from a checkout or install the npm package.
