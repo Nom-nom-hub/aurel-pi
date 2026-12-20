@@ -4,16 +4,16 @@
                                          ▌
                                          ▌ verify the lead and verifier workflow
                                          ▌
-                                         ▌ ─ verify   FAILED  ─────────────────────────────────────────────────────────────────────── 2 of 2 failed ─
-                                         ▌  × FAIL  C1  scope parsing rejects a task with fewer than two criteria
-                                         ▌        src/aurel/workflow.ts:214 accepts a single criterion; expected a validation error
-                                         ▌  × FAIL  C2  the verify card shows the verdict badge and per-criterion evidence
-                                         ▌        npx vitest run test/aurel-workflow.test.ts -> 2 failed, 12 passed
-                                         ▌  checked at 21:20:41 UTC · check: npx vitest run test/aurel-workflow.test.ts
-                                         ▌
-                                         ▌  gaps
-                                         ▌  - completion guard still reports done after a failed verify
-                                         ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+                               ▌ ─ verify   FAILED  ─────────────────────────────────────────────────────────────────────────────────────────── 2 of 2 failed ─
+                               ▌  × FAIL  C1  scope parsing rejects a task with fewer than two criteria
+                               ▌        src/aurel/workflow.ts:214 accepts a single criterion; expected a validation error
+                               ▌  × FAIL  C2  the verify card shows the verdict badge and per-criterion evidence
+                               ▌        npx vitest run test/aurel-workflow.test.ts -> 2 failed, 12 passed
+                               ▌  checked at 21:20:41 UTC · check: npx vitest run test/aurel-workflow.test.ts
+                               ▌
+                               ▌  gaps
+                               ▌  - completion guard still reports done after a failed verify
+                               ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
 

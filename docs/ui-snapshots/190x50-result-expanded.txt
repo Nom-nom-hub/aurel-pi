@@ -5,18 +5,18 @@
                                          ▌ read the config loader
                                          ▌
                                          ▌ ✓ read_file  src/config.ts                                                                            done
-                                         ▌ ─ result · read_file ────────────────────────────────────────────────────────────────────── ctrl+o close ─
-                                         ▌     1  const value1 = readConfig();
-                                         ▌     2  const value2 = readConfig();
-                                         ▌     3  const value3 = readConfig();
-                                         ▌     4  const value4 = readConfig();
-                                         ▌     5  const value5 = readConfig();
-                                         ▌     6  const value6 = readConfig();
-                                         ▌     7  const value7 = readConfig();
-                                         ▌     8  const value8 = readConfig();
-                                         ▌     9  const value9 = readConfig();
-                                         ▌    10  const value10 = readConfig();
-                                         ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+                               ▌ ─ result · read_file ────────────────────────────────────────────────────────────────────────────────────────── ctrl+o close ─
+                               ▌     1  const value1 = readConfig();
+                               ▌     2  const value2 = readConfig();
+                               ▌     3  const value3 = readConfig();
+                               ▌     4  const value4 = readConfig();
+                               ▌     5  const value5 = readConfig();
+                               ▌     6  const value6 = readConfig();
+                               ▌     7  const value7 = readConfig();
+                               ▌     8  const value8 = readConfig();
+                               ▌     9  const value9 = readConfig();
+                               ▌    10  const value10 = readConfig();
+                               ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 
 

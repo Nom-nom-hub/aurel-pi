@@ -8,6 +8,7 @@ import type { ThemeBg, ThemeColor } from "../theme/theme.ts";
 
 /** Render a unified diff into a real card aligned at rail + 2. */
 export class AurelDiff implements Component {
+	readonly aurelWideCard = true;
 	private readonly diff: string;
 	private readonly filePath: string;
 

@@ -57,6 +57,20 @@ If no provider is signed in, run `/login` or set a key such as `ANTHROPIC_API_KE
 
 See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
 
+## headless run
+
+Run one whole job without the interface. AUREL sets a scope from the task, plans, does the work, runs the verifier, then exits. It never prompts. A write outside the project or a delete, move, or force-push command becomes a deny with one plain line saying what was not done. The loop stops at 30 steps by default; `--max-steps N` changes the cap. When the cap is hit, the verdict is PARTIAL.
+
+```sh
+aurel run "fix the failing parser test"
+aurel run "add the missing check" --max-steps 12
+aurel run "update the docs" --json
+```
+
+Plain output prints one line per step, then the verdict and any failing criteria. `--json` prints one object with `task`, `verdict`, `criteria`, `filesChanged`, and `checkCommands`.
+
+Exit codes: `0` when the verdict is VERIFIED, `1` when it is FAILED or PARTIAL, and `2` when the run could not start (no provider, no key, bad task).
+
 ![active turn](docs/screenshots/active-turn.svg)
 
 ![verify pass](docs/screenshots/verify-pass.svg)

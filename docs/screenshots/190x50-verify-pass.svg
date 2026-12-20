@@ -22,41 +22,41 @@
 <text x="12" y="80" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#f0b45f">▌ </tspan><tspan>                                                                                                                                                   </tspan></text>
 <text x="12" y="98" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#f0b45f">▌ </tspan><tspan fill="#e6e8ee">verify the lead and verifier workflow</tspan><tspan>                                                                                                              </tspan></text>
 <text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#f0b45f">▌ </tspan><tspan>                                                                                                                                                   </tspan></text>
-<rect x="377.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="394.5" y="120" width="51" height="18" fill="#12141b"/>
-<rect x="445.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="462.5" y="120" width="85" height="18" fill="#12141b"/>
-<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#39404f">─ </tspan><tspan fill="#f0b45f" font-weight="bold">verify</tspan><tspan>  </tspan><tspan fill="#7fd88a" font-weight="bold"> VERIFIED </tspan><tspan fill="#39404f"> ────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#5d6577">2/2 passed</tspan><tspan> </tspan><tspan fill="#39404f">─</tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="138" width="8.5" height="18" fill="#12141b"/>
-<rect x="386" y="138" width="51" height="18" fill="#12141b"/>
-<rect x="437" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="454" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="471" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="488" y="138" width="484.5" height="18" fill="#12141b"/>
-<rect x="972.5" y="138" width="306" height="18" fill="#12141b"/>
-<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7fd88a">✓ PASS</tspan><tspan>  </tspan><tspan fill="#e6e8ee" font-weight="bold">C1</tspan><tspan>  </tspan><tspan fill="#e6e8ee">scope parsing rejects a task with fewer than two criteria</tspan><tspan>                                    </tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="156" width="59.5" height="18" fill="#12141b"/>
-<rect x="437" y="156" width="450.5" height="18" fill="#12141b"/>
-<rect x="887.5" y="156" width="391" height="18" fill="#12141b"/>
-<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>       </tspan><tspan fill="#5d6577">src/aurel/workflow.ts:214 rejects criteria.length &lt; 2</tspan><tspan>                                              </tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="174" width="8.5" height="18" fill="#12141b"/>
-<rect x="386" y="174" width="51" height="18" fill="#12141b"/>
-<rect x="437" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="454" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="471" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="488" y="174" width="561" height="18" fill="#12141b"/>
-<rect x="1049" y="174" width="229.5" height="18" fill="#12141b"/>
-<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7fd88a">✓ PASS</tspan><tspan>  </tspan><tspan fill="#e6e8ee" font-weight="bold">C2</tspan><tspan>  </tspan><tspan fill="#e6e8ee">the verify card shows the verdict badge and per-criterion evidence</tspan><tspan>                           </tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="192" width="59.5" height="18" fill="#12141b"/>
-<rect x="437" y="192" width="467.5" height="18" fill="#12141b"/>
-<rect x="904.5" y="192" width="374" height="18" fill="#12141b"/>
-<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>       </tspan><tspan fill="#5d6577">npx vitest run test/aurel-workflow.test.ts -&gt; 14 passed</tspan><tspan>                                            </tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="210" width="8.5" height="18" fill="#12141b"/>
-<rect x="386" y="210" width="884" height="18" fill="#12141b"/>
-<rect x="1270" y="210" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5d6577">passed at 21:14:05 UTC · check: npx vitest run test/aurel-workflow.test.ts                              </tspan><tspan> </tspan><tspan>                                         </tspan></text>
-<rect x="377.5" y="228" width="901" height="18" fill="#12141b"/>
-<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>                                         </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#39404f">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>                                         </tspan></text>
+<rect x="292.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="309.5" y="120" width="51" height="18" fill="#12141b"/>
+<rect x="360.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="377.5" y="120" width="85" height="18" fill="#12141b"/>
+<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#39404f">─ </tspan><tspan fill="#f0b45f" font-weight="bold">verify</tspan><tspan>  </tspan><tspan fill="#7fd88a" font-weight="bold"> VERIFIED </tspan><tspan fill="#39404f"> ────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan> </tspan><tspan fill="#5d6577">2/2 passed</tspan><tspan> </tspan><tspan fill="#39404f">─</tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="138" width="8.5" height="18" fill="#12141b"/>
+<rect x="301" y="138" width="51" height="18" fill="#12141b"/>
+<rect x="352" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="369" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="386" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="403" y="138" width="484.5" height="18" fill="#12141b"/>
+<rect x="887.5" y="138" width="476" height="18" fill="#12141b"/>
+<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7fd88a">✓ PASS</tspan><tspan>  </tspan><tspan fill="#e6e8ee" font-weight="bold">C1</tspan><tspan>  </tspan><tspan fill="#e6e8ee">scope parsing rejects a task with fewer than two criteria</tspan><tspan>                                                        </tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="156" width="59.5" height="18" fill="#12141b"/>
+<rect x="352" y="156" width="450.5" height="18" fill="#12141b"/>
+<rect x="802.5" y="156" width="561" height="18" fill="#12141b"/>
+<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>       </tspan><tspan fill="#5d6577">src/aurel/workflow.ts:214 rejects criteria.length &lt; 2</tspan><tspan>                                                                  </tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="174" width="8.5" height="18" fill="#12141b"/>
+<rect x="301" y="174" width="51" height="18" fill="#12141b"/>
+<rect x="352" y="174" width="17" height="18" fill="#12141b"/>
+<rect x="369" y="174" width="17" height="18" fill="#12141b"/>
+<rect x="386" y="174" width="17" height="18" fill="#12141b"/>
+<rect x="403" y="174" width="561" height="18" fill="#12141b"/>
+<rect x="964" y="174" width="399.5" height="18" fill="#12141b"/>
+<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#7fd88a">✓ PASS</tspan><tspan>  </tspan><tspan fill="#e6e8ee" font-weight="bold">C2</tspan><tspan>  </tspan><tspan fill="#e6e8ee">the verify card shows the verdict badge and per-criterion evidence</tspan><tspan>                                               </tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="192" width="59.5" height="18" fill="#12141b"/>
+<rect x="352" y="192" width="467.5" height="18" fill="#12141b"/>
+<rect x="819.5" y="192" width="544" height="18" fill="#12141b"/>
+<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan>       </tspan><tspan fill="#5d6577">npx vitest run test/aurel-workflow.test.ts -&gt; 14 passed</tspan><tspan>                                                                </tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="210" width="8.5" height="18" fill="#12141b"/>
+<rect x="301" y="210" width="1054" height="18" fill="#12141b"/>
+<rect x="1355" y="210" width="8.5" height="18" fill="#12141b"/>
+<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5d6577">passed at 21:14:05 UTC · check: npx vitest run test/aurel-workflow.test.ts                                                  </tspan><tspan> </tspan><tspan>                               </tspan></text>
+<rect x="292.5" y="228" width="1071" height="18" fill="#12141b"/>
+<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>                               </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#39404f">──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>                               </tspan></text>
 <text x="12" y="260" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="278" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="296" xml:space="preserve" fill="#c8ccd6"></text>

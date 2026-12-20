@@ -22,6 +22,7 @@ const CHOICES: ReadonlyArray<{ label: string; value: ApprovalChoice }> = [
 ];
 
 export class AurelApprovalCard implements Component, Focusable {
+	readonly aurelWideCard = true;
 	focused = false;
 	private readonly action: string;
 	private readonly target: string;

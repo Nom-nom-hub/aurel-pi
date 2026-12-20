@@ -205,6 +205,7 @@ function renderCodeLine(line: string, width: number): string {
 
 /** Filled surface card with a title row on its top border, aligned at rail + 2. */
 export class AurelResultCard implements Component {
+	readonly aurelWideCard = true;
 	protected readonly options: AurelResultCardOptions;
 	private expanded: boolean;
 

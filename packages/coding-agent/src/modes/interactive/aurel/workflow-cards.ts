@@ -130,6 +130,7 @@ function verdictCount(verdict: VerificationVerdict): string {
 
 /** Verify card: verdict badge, criterion rows with marks and dim evidence, gaps. */
 export class AurelVerifyCard implements Component {
+	readonly aurelWideCard = true;
 	private readonly verdict: VerificationVerdict;
 	private readonly commands: readonly string[];
 

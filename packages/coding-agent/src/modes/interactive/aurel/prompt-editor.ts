@@ -1,6 +1,7 @@
 /** Adapter that renders the real CustomEditor inside the AUREL five-row prompt card. */
 import { type Component, type Container, CURSOR_MARKER } from "@earendil-works/pi-tui";
 import { fit } from "./grid.ts";
+import { hasWideCard } from "./layout.ts";
 import { AurelPanel, type AurelPanelItem } from "./panel.ts";
 import { AurelPromptCard, type AurelPromptData } from "./prompt.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../../core/slash-commands.ts";
@@ -136,6 +137,11 @@ export class AurelPromptDock implements Component {
 	invalidate(): void {
 		this.prompt.invalidate();
 		this.editorContainer.invalidate();
+	}
+
+	/** True while the slot shows a wide card such as the approval card. */
+	containsWideCard(): boolean {
+		return hasWideCard(this.editorContainer);
 	}
 
 	render(width: number): readonly string[] {

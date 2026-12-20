@@ -1,15 +1,57 @@
 /** AUREL fullscreen shell: top rail, centered transcript, left-aligned panel dock, prompt card. */
-import { type Component, type Focusable, ScrollView, Spacer, VStack, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, Container, type Focusable, ScrollView, Spacer, VStack, visibleWidth } from "@earendil-works/pi-tui";
 import { fit } from "./grid.ts";
 import { theme } from "../theme/theme.ts";
 
 export const AUREL_TRANSCRIPT_MAX_WIDTH = 108;
+export const AUREL_CARD_MAX_WIDTH = 128;
+export const AUREL_WIDE_SCREEN_MIN = 160;
 export const AUREL_PANEL_WIDTH = 64;
 
 /** Shared transcript width: min(108, cols - 8). */
 export function aurelTranscriptWidth(terminalWidth: number): number {
 	const safe = Math.max(1, Math.floor(terminalWidth));
 	return Math.max(1, Math.min(AUREL_TRANSCRIPT_MAX_WIDTH, safe - 8));
+}
+
+/** Card width: the transcript width, or min(128, cols - 16) on screens 160 columns and wider. */
+export function aurelCardWidth(terminalWidth: number): number {
+	const safe = Math.max(1, Math.floor(terminalWidth));
+	if (safe < AUREL_WIDE_SCREEN_MIN) return aurelTranscriptWidth(safe);
+	return Math.max(1, Math.min(AUREL_CARD_MAX_WIDTH, safe - 16));
+}
+
+/** Components with this marker grow to the card width on wide screens. */
+export interface WideCardComponent extends Component {
+	aurelWideCard?: boolean;
+}
+
+export function isWideCard(component: Component): boolean {
+	return (component as WideCardComponent).aurelWideCard === true;
+}
+
+export function hasWideCard(component: Component): boolean {
+	if (isWideCard(component)) return true;
+	const provider = (component as Component & { containsWideCard?: () => boolean }).containsWideCard;
+	if (typeof provider === "function") {
+		try {
+			if (provider.call(component)) return true;
+		} catch {
+			// A wrapper that cannot report its children falls back to the normal width.
+		}
+	}
+	if (component instanceof Container && component.children.length > 0) {
+		return component.children.some((child) => hasWideCard(child));
+	}
+	return false;
+}
+
+function centerLines(lines: readonly string[], safeWidth: number, inner: number): string[] {
+	const left = Math.floor((safeWidth - inner) / 2);
+	const right = Math.max(0, safeWidth - inner - left);
+	const leftPad = " ".repeat(Math.max(0, left));
+	const rightPad = " ".repeat(right);
+	return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
 }
 
 /** Center a document at the shared transcript width with equal margins. */
@@ -27,13 +69,21 @@ export class CenteredDocument implements Component {
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
 		const inner = aurelTranscriptWidth(safeWidth);
-		const left = Math.floor((safeWidth - inner) / 2);
-		const right = safeWidth - inner - left;
+		const cardWidth = aurelCardWidth(safeWidth);
+		if (cardWidth > inner && this.document instanceof Container) {
+			const out: string[] = [];
+			for (const child of this.document.children) {
+				if (isWideCard(child)) {
+					out.push(...centerLines(child.render(cardWidth), safeWidth, cardWidth));
+				} else {
+					out.push(...centerLines(child.render(inner), safeWidth, inner));
+				}
+			}
+			return out;
+		}
 		const lines = this.document.render(inner);
-		if (left === 0 && right === 0) return lines;
-		const leftPad = " ".repeat(left);
-		const rightPad = " ".repeat(right);
-		return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
+		if (safeWidth === inner) return lines;
+		return centerLines(lines, safeWidth, inner);
 	}
 }
 
@@ -51,14 +101,11 @@ export class CenteredWidth implements Component {
 
 	render(width: number): readonly string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
-		const inner = aurelTranscriptWidth(safeWidth);
-		const left = Math.floor((safeWidth - inner) / 2);
-		const right = safeWidth - inner - left;
+		const wide = hasWideCard(this.child);
+		const inner = wide ? aurelCardWidth(safeWidth) : aurelTranscriptWidth(safeWidth);
 		const lines = this.child.render(inner);
-		if (left === 0 && right === 0) return lines;
-		const leftPad = " ".repeat(left);
-		const rightPad = " ".repeat(right);
-		return lines.map((line) => `${leftPad}${fit(line, inner)}${rightPad}`);
+		if (safeWidth === inner) return lines;
+		return centerLines(lines, safeWidth, inner);
 	}
 }
 
