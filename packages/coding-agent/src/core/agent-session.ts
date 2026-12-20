@@ -13,7 +13,7 @@
  * Modes use this class and add their own I/O layer on top.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import {
 	type AfterToolCallContext,
@@ -62,6 +62,8 @@ import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
 import { sleep } from "../utils/sleep.ts";
 import { normalizeToolResultImages } from "../utils/tool-result-images.ts";
+import { resolvePath } from "../utils/paths.ts";
+import { scrubSecrets, scrubSecretsDeep } from "../utils/secret-scrubber.ts";
 import { formatNoApiKeyFoundMessage, formatNoModelSelectedMessage } from "./auth-guidance.ts";
 import { type BashResult, executeBashWithOperations } from "./bash-executor.ts";
 import { generateBugReportSummary } from "./bug-report.ts";
@@ -514,6 +516,8 @@ export class AgentSession {
 	private _allowlistFiltersMcp = false;
 	private _excludedTools?: (name: string) => boolean;
 	private _baseToolsOverride?: Record<string, AgentTool>;
+	/** Absolute paths read successfully in this session; writing over an existing file needs one. */
+	private _sessionReadPaths = new Set<string>();
 	private _toolApprovalHandler?: (
 		context: BeforeToolCallContext,
 		signal?: AbortSignal,
@@ -794,6 +798,16 @@ export class AgentSession {
 			const approval = await this._toolApprovalHandler(context, signal);
 			if (approval?.block) return approval;
 		}
+		if (toolCall.name === "write" && args && typeof args === "object") {
+			const rawPath = (args as Record<string, unknown>).path;
+			if (typeof rawPath === "string" && rawPath.trim()) {
+				const target = resolvePath(rawPath, this.sessionManager.getCwd());
+				if (existsSync(target) && !this._sessionReadPaths.has(target)) {
+					const notice = `not done: ${rawPath} already exists and was not read in this session. read it first.`;
+					return { block: true, reason: notice };
+				}
+			}
+		}
 		const runner = this._extensionRunner;
 		if (!runner.hasHandlers("tool_call")) {
 			return undefined;
@@ -843,16 +857,34 @@ export class AgentSession {
 			autoResizeImages: this.settingsManager.getImageAutoResize(),
 			...(resizeOptions ? { resizeOptions } : {}),
 		});
+		if (toolCall.name === "read" && !isError && args && typeof args === "object") {
+			const rawPath = (args as Record<string, unknown>).path;
+			if (typeof rawPath === "string" && rawPath.trim()) {
+				this._sessionReadPaths.add(resolvePath(rawPath, this.sessionManager.getCwd()));
+			}
+		}
 
-		if (!hookResult && normalizedContent === content) {
+		const originalDetails = hookResult ? hookResult.details : result.details;
+		const originalStructured = hookResult ? hookResult.structuredContent : result.structuredContent;
+		const scrubbedContent = scrubSecretsDeep(normalizedContent);
+		const scrubbedDetails = scrubSecretsDeep(originalDetails);
+		const scrubbedStructured = scrubSecretsDeep(originalStructured);
+
+		if (
+			!hookResult &&
+			normalizedContent === content &&
+			scrubbedContent === normalizedContent &&
+			scrubbedDetails === originalDetails &&
+			scrubbedStructured === originalStructured
+		) {
 			return undefined;
 		}
 
 		// The hook result already dropped structured content that replaced content no longer matches.
 		return {
-			content: normalizedContent,
-			details: hookResult?.details,
-			structuredContent: hookResult ? hookResult.structuredContent : result.structuredContent,
+			content: scrubbedContent,
+			details: scrubbedDetails,
+			structuredContent: scrubbedStructured,
 			isError: hookResult?.isError ?? isError,
 			usage: hookResult?.usage,
 		};
@@ -1276,6 +1308,11 @@ export class AgentSession {
 				this._queuedMessagesWithImages.delete(event.message);
 				await this._normalizeQueuedMessageImages(event.message);
 			}
+		}
+
+		// Scrub secret-shaped text before any message reaches listeners, transcripts, or the session file.
+		if (event.type === "message_end") {
+			event.message = scrubSecretsDeep(event.message);
 		}
 
 		// Emit to extensions first, then notify public listeners.
@@ -4182,7 +4219,7 @@ export class AgentSession {
 		const bashMessage: BashExecutionMessage = {
 			role: "bashExecution",
 			command,
-			output: result.output,
+			output: scrubSecrets(result.output),
 			exitCode: result.exitCode,
 			cancelled: result.cancelled,
 			truncated: result.truncated,

@@ -304,6 +304,7 @@ describe("stage 9 approval behavior", () => {
 		const { harness, context } = await setupHarness([
 			{ toolCalls: [{ name: "write", args: { path: first, content: "one" } }] },
 			"first written",
+			{ toolCalls: [{ name: "read", args: { path: first } }] },
 			{ toolCalls: [{ name: "write", args: { path: first, content: "two" } }] },
 			"second written",
 			{ toolCalls: [{ name: "write", args: { path: second, content: "denied" } }] },

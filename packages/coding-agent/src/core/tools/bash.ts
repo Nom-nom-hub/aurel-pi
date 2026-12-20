@@ -4,6 +4,7 @@ import { constants as osConstants } from "node:os";
 import { spawn } from "child_process";
 import { type Static, Type } from "typebox";
 import { waitForChildProcess } from "../../utils/child-process.ts";
+import { scrubSecrets, scrubSecretsDeep } from "../../utils/secret-scrubber.ts";
 import {
 	cacheShellConfig,
 	getShellConfig,
@@ -437,14 +438,16 @@ export function createShellToolDefinition(
 				}
 
 				const snapshot = await finishOutput();
-				const { text: outputText, details } = formatOutput(snapshot);
+				const formatted = formatOutput(snapshot);
+				const outputText = scrubSecrets(formatted.text);
+				const details = scrubSecretsDeep(formatted.details);
 				if (exitCode === null) {
 					throw new Error(appendStatus(outputText, "Command terminated without an exit code"));
 				}
 				const wallTimeSeconds = Math.round((performance.now() - startedAt) / 100) / 10;
 				const fullOutput = await output.readFullOutput(STRUCTURED_OUTPUT_MAX_BYTES);
 				const structuredContent: BashToolOutput = {
-					output: fullOutput.content,
+					output: scrubSecrets(fullOutput.content),
 					truncated: fullOutput.truncated,
 					...(fullOutput.truncated && snapshot.fullOutputFile?.kind === "saved"
 						? { full_output_path: snapshot.fullOutputFile.path }

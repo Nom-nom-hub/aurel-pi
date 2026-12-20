@@ -3,7 +3,13 @@ import { basename } from "node:path";
 import { APPROVAL_STRINGS } from "../modes/interactive/aurel/strings/approval.ts";
 import { isPathWithin, resolvePath } from "../utils/paths.ts";
 
-export type ApprovalKind = "write-outside" | "edit-outside" | "bash-delete" | "bash-move" | "bash-force-push";
+export type ApprovalKind =
+	| "write-outside"
+	| "edit-outside"
+	| "bash-delete"
+	| "bash-move"
+	| "bash-force-push"
+	| "tool-unclassified";
 export type ApprovalChoice = "allow-once" | "allow-session" | "deny";
 
 export interface ApprovalRequest {
@@ -177,8 +183,11 @@ export function approvalKey(kind: ApprovalKind, target: string): string {
 	return `${kind}:${target}`;
 }
 
+const READ_ONLY_TOOL_NAMES = new Set(["read", "grep", "find", "ls", "glob", "list"]);
+
 /** Classify a tool call that needs explicit approval. */
 export function getToolApprovalRequest(toolName: string, args: unknown, cwd: string): ApprovalRequest | undefined {
+	if (READ_ONLY_TOOL_NAMES.has(toolName)) return undefined;
 	const input = (args ?? {}) as Record<string, unknown>;
 	if (toolName === "write" || toolName === "write_file" || toolName === "edit" || toolName === "edit_file") {
 		const rawPath =
@@ -197,12 +206,41 @@ export function getToolApprovalRequest(toolName: string, args: unknown, cwd: str
 	}
 	if (toolName === "bash" || toolName === "powershell") {
 		const command = typeof input.command === "string" ? input.command.trim() : "";
-		if (!command) return undefined;
-		const kind = classifyShellCommand(command);
-		if (!kind) return undefined;
-		return { kind, action: actionForKind(kind), target: command, key: approvalKey(kind, command) };
+		if (command) {
+			const kind = classifyShellCommand(command);
+			if (!kind) return undefined;
+			return { kind, action: actionForKind(kind), target: command, key: approvalKey(kind, command) };
+		}
+	}
+	// Any other tool that takes a string argument may wrap shell text or perform an outside write.
+	// Refuse to guess from the tool name: require the same approval path instead of auto-allowing it.
+	if (hasStringArgument(args)) {
+		let target: string;
+		try {
+			target = `${toolName} ${JSON.stringify(args)}`;
+		} catch {
+			target = toolName;
+		}
+		if (target.length > 240) target = `${target.slice(0, 237)}...`;
+		return {
+			kind: "tool-unclassified",
+			action: actionForKind("tool-unclassified"),
+			target,
+			key: approvalKey("tool-unclassified", target),
+		};
 	}
 	return undefined;
+}
+
+/** Whether any nested value in tool arguments is a non-empty string. */
+function hasStringArgument(value: unknown, depth = 0): boolean {
+	if (depth > 6) return false;
+	if (typeof value === "string") return value.trim().length > 0;
+	if (Array.isArray(value)) return value.some((item) => hasStringArgument(item, depth + 1));
+	if (value && typeof value === "object") {
+		return Object.values(value as Record<string, unknown>).some((item) => hasStringArgument(item, depth + 1));
+	}
+	return false;
 }
 
 /** One plain line saying what was not done after a denied approval. */
@@ -211,6 +249,7 @@ export function formatApprovalNotDone(request: ApprovalRequest): string {
 	if (request.kind === "edit-outside") return APPROVAL_STRINGS.notDone.edit(request.target);
 	if (request.kind === "bash-move") return APPROVAL_STRINGS.notDone.move(request.target);
 	if (request.kind === "bash-force-push") return APPROVAL_STRINGS.notDone.forcePush(request.target);
+	if (request.kind === "tool-unclassified") return APPROVAL_STRINGS.notDone.unclassified(request.target);
 	return APPROVAL_STRINGS.notDone.remove(request.target);
 }
 

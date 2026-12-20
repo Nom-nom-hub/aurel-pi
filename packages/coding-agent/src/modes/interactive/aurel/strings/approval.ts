@@ -14,6 +14,7 @@ export const APPROVAL_STRINGS = {
 		"bash-delete": "delete files with a shell command",
 		"bash-move": "move files with a shell command",
 		"bash-force-push": "force-push with git",
+		"tool-unclassified": "run an unclassified tool",
 	},
 	notDone: {
 		write: (target: string) => `not done: no file was written to ${target}.`,
@@ -21,5 +22,6 @@ export const APPROVAL_STRINGS = {
 		remove: (target: string) => `not done: did not delete files: ${target}.`,
 		move: (target: string) => `not done: did not move files: ${target}.`,
 		forcePush: (target: string) => `not done: did not force-push: ${target}.`,
+		unclassified: (target: string) => `not done: did not run unclassified tool: ${target}.`,
 	},
 } as const;

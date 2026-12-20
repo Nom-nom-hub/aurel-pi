@@ -11,6 +11,8 @@ import { Type } from "typebox";
 import { convertToLlm } from "../core/messages.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
 import { createFindTool, createGrepTool, createLsTool, createReadTool } from "../core/tools/index.ts";
+import { scrubSecrets } from "../utils/secret-scrubber.ts";
+import { getShellEnv } from "../utils/shell.ts";
 import { buildVerifierPrompt, type TaskScope } from "./workflow.ts";
 
 const execFileAsync = promisify(execFile);
@@ -142,18 +144,19 @@ export function createVerifierTools(cwd: string, scope: TaskScope): AgentTool[] 
 					timeout: RUN_CHECK_TIMEOUT_MS,
 					maxBuffer: 8 * 1024 * 1024,
 					signal,
+					env: getShellEnv(),
 				});
-				const stdout = String(result.stdout ?? "");
-				const stderr = String(result.stderr ?? "");
+				const stdout = scrubSecrets(String(result.stdout ?? ""));
+				const stderr = scrubSecrets(String(result.stderr ?? ""));
 				return clip(`$ ${command}\n${stdout}${stderr ? `\n${stderr}` : ""}\nexit 0`.trim());
 			} catch (error: any) {
 				const stdout = String(error?.stdout ?? "");
 				const stderr = String(error?.stderr ?? error?.message ?? String(error));
-				const timedOut = error?.killed || error?.signal === "SIGTERM";
+				const 				timedOut = error?.killed || error?.signal === "SIGTERM";
 				const exit = typeof error?.code === "number" ? error.code : "failed";
-				return clip(
+				return clip(scrubSecrets(
 					`$ ${command}\n${stdout}${stdout && stderr ? "\n" : ""}${stderr}\nexit ${exit}${timedOut ? " (timeout)" : ""}`.trim(),
-				);
+				));
 			}
 		},
 	);

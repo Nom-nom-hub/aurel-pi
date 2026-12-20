@@ -8,6 +8,7 @@
 
 import { splitIncompleteAnsiSuffix, stripAnsi } from "../utils/ansi.ts";
 import { createOutputFileStream, type OutputFileStream } from "../utils/output-files.ts";
+import { scrubSecrets } from "../utils/secret-scrubber.ts";
 import { sanitizeBinaryOutput } from "../utils/shell.ts";
 import type { BashOperations } from "./tools/bash.ts";
 import { DEFAULT_MAX_BYTES, truncateTail } from "./tools/truncate.ts";
@@ -77,8 +78,8 @@ export async function executeBashWithOperations(
 	let pendingAnsi = "";
 
 	const appendText = (rawText: string) => {
-		// Sanitize: strip ANSI, replace binary garbage, normalize newlines
-		const text = sanitizeBinaryOutput(stripAnsi(rawText)).replace(/\r/g, "");
+		// Sanitize: strip ANSI, replace binary garbage, normalize newlines, then scrub secrets.
+		const text = scrubSecrets(sanitizeBinaryOutput(stripAnsi(rawText)).replace(/\r/g, ""));
 		if (!text) {
 			return;
 		}

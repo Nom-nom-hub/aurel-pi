@@ -1,5 +1,6 @@
 import { open } from "node:fs/promises";
 import { createOutputFileStream, type OutputFileResult, type OutputFileStream } from "../../utils/output-files.ts";
+import { scrubSecrets } from "../../utils/secret-scrubber.ts";
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, type TruncationResult, truncateTail } from "./truncate.ts";
 
 export interface OutputAccumulatorOptions {
@@ -66,12 +67,14 @@ export class OutputAccumulator {
 		}
 
 		this.totalRawBytes += data.length;
-		this.appendDecodedText(this.decoder.decode(data, { stream: true }));
+		const text = scrubSecrets(this.decoder.decode(data, { stream: true }));
+		this.appendDecodedText(text);
+		const scrubbed = Buffer.from(text, "utf-8");
 
 		if (this.tempFile || this.shouldUseTempFile()) {
-			this.ensureTempFile().write(data);
-		} else if (data.length > 0) {
-			this.rawChunks.push(data);
+			this.ensureTempFile().write(scrubbed);
+		} else if (scrubbed.length > 0) {
+			this.rawChunks.push(scrubbed);
 		}
 	}
 
@@ -80,7 +83,7 @@ export class OutputAccumulator {
 			return;
 		}
 		this.finished = true;
-		this.appendDecodedText(this.decoder.decode());
+		this.appendDecodedText(scrubSecrets(this.decoder.decode()));
 		if (this.shouldUseTempFile()) {
 			this.ensureTempFile();
 		}

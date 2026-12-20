@@ -241,6 +241,43 @@ export function getPowerShellConfig(): ShellConfig {
 	return { shell, args: [...POWERSHELL_ARGS] };
 }
 
+/** Environment keys a tool shell may inherit from the parent process. Nothing else is passed through. */
+const TOOL_ENV_ALLOWLIST = new Set([
+	"path",
+	"home",
+	"userprofile",
+	"homedrive",
+	"homepath",
+	"tmpdir",
+	"tmp",
+	"temp",
+	"systemroot",
+	"windir",
+	"comspec",
+	"patext",
+	"os",
+	"shell",
+	"lang",
+	"lc_all",
+	"lc_ctype",
+	"tz",
+	"term",
+	"colorterm",
+	"user",
+	"username",
+	"logname",
+	"appdata",
+	"localappdata",
+	"programfiles",
+	"programfiles(x86)",
+	"programdata",
+	"xdg_runtime_dir",
+]);
+
+/**
+ * Build a clean environment for tool shells. Secrets, API keys, tokens, and other parent
+ * variables are not inherited; only basic system, path, locale, and temp keys are kept.
+ */
 export function getShellEnv(): NodeJS.ProcessEnv {
 	const binDir = getBinDir();
 	const pathKey = Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "PATH";
@@ -249,10 +286,14 @@ export function getShellEnv(): NodeJS.ProcessEnv {
 	const hasBinDir = pathEntries.includes(binDir);
 	const updatedPath = hasBinDir ? currentPath : [binDir, currentPath].filter(Boolean).join(delimiter);
 
-	return {
-		...process.env,
-		[pathKey]: updatedPath,
-	};
+	const env: NodeJS.ProcessEnv = {};
+	for (const [key, value] of Object.entries(process.env)) {
+		if (value === undefined) continue;
+		if (!TOOL_ENV_ALLOWLIST.has(key.toLowerCase())) continue;
+		env[key] = value;
+	}
+	env[pathKey] = updatedPath;
+	return env;
 }
 
 /**

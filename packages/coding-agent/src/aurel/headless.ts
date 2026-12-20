@@ -58,6 +58,8 @@ export interface HeadlessRunResult {
 	maxSteps: number;
 	lines: string[];
 	denied: string[];
+	/** What is still open when the run is not VERIFIED. */
+	open: string[];
 	scope: TaskScope;
 	plan: TaskPlan;
 }
@@ -374,6 +376,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 	emit(`plan: ${plan.steps.length} steps`);
 
 	const denied: string[] = [];
+	const openItems: string[] = [];
 	const changed = new Set<string>();
 	const argsByCall = new Map<string, unknown>();
 	let leadSteps = 0;
@@ -402,6 +405,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 				const raw = pathFromArgs(args);
 				if (raw) changed.add(relative(options.cwd, resolvePath(raw, options.cwd)).replace(/\\/g, "/"));
 			}
+			if (event.isError) openItems.push(describeFailedTool(event.toolName, args, event.result));
 			return;
 		}
 		if (!leadActive) return;
@@ -459,6 +463,21 @@ Make the needed changes, run the checks you need, and finish with a short summar
 		verdict.verdict = "PARTIAL";
 		verdict.gaps = [...new Set([...verdict.gaps, `step cap reached at ${maxSteps} steps`])];
 	}
+	// A failed command, tool call, or denied action stays open. A plain "done" from the model cannot close it.
+	if (openItems.length > 0) {
+		verdict.verdict = "FAILED";
+		verdict.gaps = [...new Set([...verdict.gaps, ...openItems])];
+	}
+	const open = [
+		...new Set([
+			...verdict.gaps,
+			...verdict.criteria
+				.filter((criterion) => criterion.result !== "PASS")
+				.map((criterion) => `${criterion.id} ${criterion.result}`),
+			...openItems,
+		]),
+	].filter((item) => item.trim().length > 0);
+	if (verdict.verdict !== "VERIFIED" && open.length === 0) open.push(`verdict is ${verdict.verdict}`);
 
 	const checkCommands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
 	writeVerificationEvidence(options.cwd, verdict, { commands: checkCommands, scope });
@@ -472,6 +491,7 @@ Make the needed changes, run the checks you need, and finish with a short summar
 		maxSteps,
 		lines,
 		denied,
+		open,
 		scope,
 		plan,
 	};
@@ -485,6 +505,10 @@ export function formatHeadlessPlain(result: HeadlessRunResult): string[] {
 		if (criterion.result === "PASS") continue;
 		const statement = criterion.statement ? `${criterion.statement}: ` : "";
 		lines.push(`${criterion.id}: ${criterion.result}  ${statement}${criterion.evidence}`);
+	}
+	if (result.verdict !== "VERIFIED") {
+		const open = result.open.length > 0 ? result.open : [`verdict is ${result.verdict}`];
+		lines.push(`open: ${open.join("; ")}`);
 	}
 	return lines;
 }
@@ -503,7 +527,30 @@ export function toHeadlessJson(result: HeadlessRunResult): Record<string, unknow
 		checkCommands: result.checkCommands,
 		...(result.capped ? { capped: true } : {}),
 		...(result.denied.length > 0 ? { denied: result.denied } : {}),
+		...(result.open.length > 0 ? { open: result.open } : {}),
 	};
+}
+
+/** One line naming a failed headless tool call and what it left open. */
+function describeFailedTool(toolName: string, args: unknown, result: unknown): string {
+	const input = (args ?? {}) as Record<string, unknown>;
+	if (typeof input.command === "string" && input.command.trim()) {
+		const command = input.command.trim().replace(/\s+/g, " ");
+		return `${toolName} command failed: ${command.length > 100 ? `${command.slice(0, 97)}...` : command}`;
+	}
+	const raw = pathFromArgs(args);
+	if (raw) {
+		const blocks = (result as { content?: Array<{ type?: string; text?: string }> } | undefined)?.content ?? [];
+		const firstLine = blocks
+			.map((block) => (block.type === "text" && typeof block.text === "string" ? block.text : ""))
+			.join("\n")
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.find(Boolean);
+		if (firstLine) return firstLine;
+		return `${toolName} failed: ${raw}`;
+	}
+	return `${toolName} failed`;
 }
 
 export function headlessExitCode(verdict: OverallVerdict): number {
