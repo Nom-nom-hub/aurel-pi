@@ -1,0 +1,50 @@
+ aurel v0.1.0 ▏ project aurel-pi ▕ ▏ branch main ▕ ▏ model claude-sonnet-4 ▕ ▏ provider anthropic ▕                                                                                 ctx 12% ◇
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                         │  you
+                                         │  add the lead and verifier workflow to the interactive shell
+                                         ─ scope ─────────────────────────────────────────────────────────────────────────────────────── 2 criteria ─
+                                          add the lead and verifier workflow to the interactive shell
+
+                                          in scope
+                                          - src/aurel/workflow.ts
+                                          - src/modes/interactive/aurel/workflow-cards.ts
+
+                                          out of scope
+                                          provider adapters and session storage format
+
+                                          acceptance criteria
+                                          C1  scope parsing rejects a task with fewer than two criteria
+                                              check: npx vitest run test/aurel-workflow.test.ts
+                                          C2  the verify card shows the verdict badge and per-criterion evidence
+                                              check: npx vitest run test/aurel-workflow.test.ts
+                                         ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ waiting on you · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

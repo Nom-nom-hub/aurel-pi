@@ -14,11 +14,14 @@ import {
 	AurelNotice,
 	AurelPanel,
 	type AurelPanelItem,
+	AurelPlanCard,
 	AurelPromptCard,
 	AurelResultCard,
+	AurelScopeCard,
 	AurelToolLine,
 	AurelTopRail,
 	AurelUserMessage,
+	AurelVerifyCard,
 	AurelWelcome,
 	createAurelLayout,
 	createPermissionCard,
@@ -26,6 +29,7 @@ import {
 	formatAurelDiff,
 	MENU_STRINGS,
 } from "../src/modes/interactive/aurel/index.ts";
+import type { TaskPlan, TaskScope, VerificationVerdict } from "../src/aurel/workflow.ts";
 import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -59,6 +63,7 @@ const promptData = {
 	themeName: "ember",
 	sessionName: "aurel/board",
 	contextPercent: 12,
+	verification: "unverified" as const,
 };
 
 function makeDocument(components: Component[]): Container {
@@ -67,13 +72,14 @@ function makeDocument(components: Component[]): Container {
 	return container;
 }
 
-function makePrompt(options: { text?: string; state?: typeof promptData.state; elapsed?: string; spinnerFrame?: number; focused?: boolean } = {}): AurelPromptCard {
+function makePrompt(options: { text?: string; state?: typeof promptData.state; elapsed?: string; spinnerFrame?: number; focused?: boolean; verification?: typeof promptData.verification | "verified" | "stale" } = {}): AurelPromptCard {
 	return new AurelPromptCard({
 		text: options.text ?? "",
 		focused: options.focused ?? false,
 		data: () => ({
 			...promptData,
 			state: options.state ?? "idle",
+			verification: options.verification ?? "unverified",
 			busyElapsed: options.elapsed,
 			spinnerFrame: options.spinnerFrame,
 		}),
@@ -82,14 +88,81 @@ function makePrompt(options: { text?: string; state?: typeof promptData.state; e
 
 function commandItems(): AurelPanelItem[] {
 	return [
-		{ name: "settings", description: "open settings menu", hint: "enter" },
-		{ name: "model", description: "select a model", hint: "enter" },
-		{ name: "tree", description: "navigate the session tree", hint: "enter" },
-		{ name: "thinking", description: "set the thinking level", hint: "enter" },
-		{ name: "scoped-models", description: "choose models for ctrl+p cycling", hint: "enter" },
-		{ name: "export", description: "export this session", hint: "enter" },
+		{ name: "scope", description: "write or edit the task scope", hint: "enter", group: "workflow" },
+		{ name: "plan", description: "order steps and map criteria", hint: "enter", group: "workflow" },
+		{ name: "verify", description: "run the independent verifier", hint: "enter", group: "workflow" },
+		{ name: "settings", description: "open settings menu", hint: "enter", group: "session" },
+		{ name: "model", description: "select a model", hint: "enter", group: "session" },
+		{ name: "tree", description: "navigate the session tree", hint: "enter", group: "session" },
+		{ name: "thinking", description: "set the thinking level", hint: "enter", group: "session" },
+		{ name: "scoped-models", description: "choose models for ctrl+p cycling", hint: "enter", group: "session" },
+		{ name: "export", description: "export this session", hint: "enter", group: "session" },
 	];
 }
+
+const sampleScope: TaskScope = {
+	objective: "add the lead and verifier workflow to the interactive shell",
+	inScope: ["src/aurel/workflow.ts", "src/modes/interactive/aurel/workflow-cards.ts"],
+	outOfScope: "provider adapters and session storage format",
+	criteria: [
+		{
+			id: "C1",
+			statement: "scope parsing rejects a task with fewer than two criteria",
+			command: "npx vitest run test/aurel-workflow.test.ts",
+		},
+		{
+			id: "C2",
+			statement: "the verify card shows the verdict badge and per-criterion evidence",
+			command: "npx vitest run test/aurel-workflow.test.ts",
+		},
+	],
+};
+
+const samplePlan: TaskPlan = {
+	steps: [
+		{ step: "parse scope, plan, and verdict output", criteria: ["C1"] },
+		{ step: "render the scope, plan, and verify cards", criteria: ["C2"] },
+		{ step: "wire /scope, /plan, and /verify into the prompt state", criteria: ["C2"] },
+	],
+};
+
+const sampleVerdictPass: VerificationVerdict = {
+	verdict: "VERIFIED",
+	criteria: [
+		{
+			id: "C1",
+			statement: sampleScope.criteria[0]!.statement,
+			result: "PASS",
+			evidence: "src/aurel/workflow.ts:214 rejects criteria.length < 2",
+		},
+		{
+			id: "C2",
+			statement: sampleScope.criteria[1]!.statement,
+			result: "PASS",
+			evidence: "npx vitest run test/aurel-workflow.test.ts -> 14 passed",
+		},
+	],
+	gaps: [],
+};
+
+const sampleVerdictFail: VerificationVerdict = {
+	verdict: "FAILED",
+	criteria: [
+		{
+			id: "C1",
+			statement: sampleScope.criteria[0]!.statement,
+			result: "FAIL",
+			evidence: "src/aurel/workflow.ts:214 accepts a single criterion; expected a validation error",
+		},
+		{
+			id: "C2",
+			statement: sampleScope.criteria[1]!.statement,
+			result: "FAIL",
+			evidence: "npx vitest run test/aurel-workflow.test.ts -> 2 failed, 12 passed",
+		},
+	],
+	gaps: ["completion guard still reports done after a failed verify"],
+};
 
 function modelItems(): AurelPanelItem[] {
 	return [
@@ -174,6 +247,34 @@ const scenarios: Scenario[] = [
 			document: [new AurelUserMessage("move the prompt card to a five-row layout")],
 			prompt: makePrompt({ state: "waiting" }),
 			panel: createPlanCard("1. add the grid helpers\n2. build the prompt card\n3. wire the status strip\n4. render snapshots and tests"),
+		}),
+	},
+	{
+		name: "scope",
+		build: () => ({
+			document: [new AurelUserMessage("add the lead and verifier workflow to the interactive shell"), new AurelScopeCard(sampleScope)],
+			prompt: makePrompt({ state: "waiting" }),
+		}),
+	},
+	{
+		name: "plan-card",
+		build: () => ({
+			document: [new AurelUserMessage("plan the lead and verifier workflow"), new AurelPlanCard(samplePlan)],
+			prompt: makePrompt({ state: "waiting" }),
+		}),
+	},
+	{
+		name: "verify-pass",
+		build: () => ({
+			document: [new AurelUserMessage("verify the lead and verifier workflow"), new AurelVerifyCard(sampleVerdictPass)],
+			prompt: makePrompt({ verification: "verified" }),
+		}),
+	},
+	{
+		name: "verify-fail",
+		build: () => ({
+			document: [new AurelUserMessage("verify the lead and verifier workflow"), new AurelVerifyCard(sampleVerdictFail)],
+			prompt: makePrompt({ state: "error", verification: "stale" }),
 		}),
 	},
 	{

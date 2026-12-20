@@ -469,7 +469,8 @@
           }
 
           // Apply filter mode
-          const isSettingsEntry = ['label', 'custom', 'context_edit', 'model_change', 'thinking_level_change'].includes(entry.type);
+          const isAurelWorkflowEntry = entry.type === 'custom' && typeof entry.customType === 'string' && entry.customType.startsWith('aurel.');
+          const isSettingsEntry = !isAurelWorkflowEntry && ['label', 'custom', 'context_edit', 'model_change', 'thinking_level_change'].includes(entry.type);
           let passesFilter = true;
 
           switch (filterMode) {
@@ -774,6 +775,14 @@
           case 'custom_message': {
             const content = typeof entry.content === 'string' ? entry.content : extractContent(entry.content);
             return labelHtml + `<span class="tree-custom">[${escapeHtml(entry.customType)}]:</span> ${escapeHtml(truncate(normalize(content)))}`;
+          }
+          case 'custom': {
+            if (typeof entry.customType === 'string' && entry.customType.startsWith('aurel.')) {
+              const data = entry.data || {};
+              const summary = entry.customType === 'aurel.scope' ? data.objective : entry.customType === 'aurel.verdict' ? data.verdict : entry.customType === 'aurel.plan' ? `${(data.steps || []).length} steps` : 'stale';
+              return labelHtml + `<span class="tree-custom">[${escapeHtml(entry.customType)}]:</span> ${escapeHtml(truncate(normalize(String(summary || ''))))}`;
+            }
+            return labelHtml + `<span class="tree-muted">[custom]</span>`;
           }
           case 'model_change':
             return labelHtml + `<span class="tree-muted">[model: ${escapeHtml(entry.modelId)}]</span>`;
@@ -1443,6 +1452,29 @@
           return `<div class="hook-message${hidden ? ' hook-message-hidden' : ''}" id="${entryDomId}">${tsHtml}
             <div class="hook-type">[${escapeHtml(entry.customType)}]${hidden ? ' · Hidden in terminal' : ''}</div>
             <div class="markdown-content">${safeMarkedParse(typeof entry.content === 'string' ? entry.content : JSON.stringify(entry.content))}</div>
+          </div>`;
+        }
+
+        if (entry.type === 'custom' && typeof entry.customType === 'string' && entry.customType.startsWith('aurel.')) {
+          const lines = [];
+          const data = entry.data || {};
+          if (entry.customType === 'aurel.scope') {
+            lines.push(`Objective: ${data.objective || ''}`);
+            lines.push(`In scope: ${(data.inScope || []).join(', ')}`);
+            lines.push(`Out of scope: ${data.outOfScope || ''}`);
+            for (const criterion of data.criteria || []) lines.push(`${criterion.id}: ${criterion.statement}${criterion.command ? ` | check: ${criterion.command}` : ''}`);
+          } else if (entry.customType === 'aurel.plan') {
+            (data.steps || []).forEach((step, index) => lines.push(`${index + 1}. ${step.step} -> ${(step.criteria || []).join(', ')}`));
+          } else if (entry.customType === 'aurel.verdict') {
+            lines.push(`VERDICT: ${data.verdict || 'UNKNOWN'}`);
+            for (const criterion of data.criteria || []) lines.push(`${criterion.id}: ${criterion.result} — ${criterion.evidence || ''}`);
+            for (const gap of data.gaps || []) lines.push(`GAP: ${gap}`);
+          } else {
+            lines.push('working tree edited; verification is stale');
+          }
+          return `<div class="hook-message" id="${entryDomId}">${tsHtml}
+            <div class="hook-type">[${escapeHtml(entry.customType)}]</div>
+            <div class="markdown-content">${safeMarkedParse(lines.join('\n'))}</div>
           </div>`;
         }
 

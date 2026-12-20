@@ -151,11 +151,27 @@ import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
 import { checkForNewPiVersion, type LatestPiRelease } from "../../utils/version-check.ts";
 import { reportBug } from "./bug-report.ts";
+import {
+	AUREL_ENTRY_TYPES,
+	parsePlan,
+	parseScope,
+	parseVerificationVerdict,
+	planTemplate,
+	scopeTemplate,
+	type TaskPlan,
+	type TaskScope,
+	toPlanText,
+	toScopeText,
+	type VerificationVerdict,
+	VerificationWorkflow,
+} from "../../aurel/workflow.ts";
+import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
 import { createAurelLayout } from "./aurel/layout.ts";
 import { AurelPromptDock } from "./aurel/prompt-editor.ts";
 import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
 import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
+import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
@@ -741,6 +757,11 @@ export class InteractiveMode {
 	};
 	private autoTrustOnReloadCwd: string | undefined;
 	private aurelBusySince: number | undefined;
+	private readonly workflow = new VerificationWorkflow();
+	private verificationRestored = false;
+	private verificationInFlight = false;
+	private staleOfferShown = false;
+	private lastAutoVerifyEntryId: string | undefined;
 	private themeController: InteractiveThemeController;
 
 	// Convenience accessors
@@ -3573,6 +3594,21 @@ export class InteractiveMode {
 				this.editor.setText("");
 				return;
 			}
+			if (text === "/scope" || text === "/scope edit") {
+				this.editor.setText("");
+				await this.handleScopeCommand(text === "/scope edit");
+				return;
+			}
+			if (text === "/plan" || text === "/plan edit") {
+				this.editor.setText("");
+				await this.handlePlanCommand();
+				return;
+			}
+			if (text === "/verify") {
+				this.editor.setText("");
+				await this.runVerification(false);
+				return;
+			}
 			if (text === "/trust") {
 				this.showTrustSelector();
 				this.editor.setText("");
@@ -3943,6 +3979,9 @@ export class InteractiveMode {
 
 			case "tool_execution_end": {
 				if (event.isError) this.maybeShowInstallChangeWarning();
+				if (!event.isError && (event.toolName === "write" || event.toolName === "edit")) {
+					this.markWorkflowStale();
+				}
 				const component = this.pendingTools.get(event.toolCallId);
 				if (component) {
 					component.updateResult({ ...event.result, isError: event.isError, durationMs: event.durationMs });
@@ -3970,6 +4009,7 @@ export class InteractiveMode {
 			case "agent_settled":
 				// The session records deferred user bash results when the run settles; show them there too.
 				this.flushPendingBashComponents();
+				await this.onAgentSettledWorkflow();
 				this.ui.requestRender();
 				await this.checkShutdownRequested();
 				break;
@@ -4161,6 +4201,7 @@ export class InteractiveMode {
 	}
 
 	private addCustomEntryToChat(entry: Extract<SessionEntry, { type: "custom" }>): void {
+		if (this.addWorkflowCard(entry.customType, entry.data)) return;
 		const renderer = this.session.extensionRunner.getEntryRenderer(entry.customType);
 		if (!renderer) {
 			return;
@@ -4574,6 +4615,7 @@ export class InteractiveMode {
 	}
 
 	renderInitialMessages(): void {
+		this.restoreWorkflowState();
 		const entries = this.sessionManager.buildContextEntries();
 		this.renderSessionEntries(entries, {
 			updateFooter: true,
@@ -4587,6 +4629,183 @@ export class InteractiveMode {
 		if (compactionCount > 0) {
 			const times = compactionCount === 1 ? "1 time" : `${compactionCount} times`;
 			this.showStatus(`Session compacted ${times}`);
+		}
+	}
+
+	private restoreWorkflowState(): void {
+		this.workflow.restoreFromEntries(this.sessionManager.getEntries() as SessionEntry[]);
+		this.verificationRestored = true;
+		this.staleOfferShown = false;
+	}
+
+	private getOriginalUserRequest(): string {
+		const entries = this.sessionManager.getEntries();
+		for (let index = entries.length - 1; index >= 0; index--) {
+			const entry = entries[index];
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			const content = entry.message.content;
+			if (typeof content === "string") return content;
+			if (Array.isArray(content)) {
+				return content
+					.filter((block) => block.type === "text")
+					.map((block) => (block as { text?: string }).text ?? "")
+					.join("\n");
+			}
+		}
+		return "";
+	}
+
+	private addWorkflowNotice(text: string): void {
+		this.chatContainer.addChild(new AurelNotice(text));
+		this.ui.requestRender();
+	}
+
+	/** Render a stored workflow entry as its AUREL card. Returns false for other custom entries. */
+	private addWorkflowCard(customType: string, data: unknown): boolean {
+		if (customType === AUREL_ENTRY_TYPES.scope && data) {
+			this.chatContainer.addChild(new AurelScopeCard(data as TaskScope));
+			return true;
+		}
+		if (customType === AUREL_ENTRY_TYPES.plan && data) {
+			this.chatContainer.addChild(new AurelPlanCard(data as TaskPlan));
+			return true;
+		}
+		if (customType === AUREL_ENTRY_TYPES.verdict && data) {
+			this.chatContainer.addChild(new AurelVerifyCard(data as VerificationVerdict));
+			return true;
+		}
+		return false;
+	}
+
+	private appendWorkflowEntry(customType: string, data: unknown): void {
+		this.sessionManager.appendCustomEntry(customType, data);
+		this.addWorkflowCard(customType, data);
+		this.ui.requestRender();
+	}
+
+	private async handleScopeCommand(edit: boolean): Promise<void> {
+		if (edit && !this.workflow.scope) {
+			this.showWarning("no scope yet. run /scope to write one.");
+			return;
+		}
+		const prefill = edit && this.workflow.scope ? toScopeText(this.workflow.scope) : scopeTemplate();
+		const input = await this.showExtensionEditor("scope · objective, files, criteria", prefill);
+		if (input === undefined) return;
+		const parsed = parseScope(input);
+		if (!parsed.ok || !parsed.scope) {
+			this.showError(`scope not saved:\n${parsed.errors.join("\n")}`);
+			return;
+		}
+		const scope: TaskScope = {
+			...parsed.scope,
+			originalRequest: this.workflow.scope?.originalRequest ?? this.getOriginalUserRequest() ?? undefined,
+		};
+		this.workflow.setScope(scope);
+		this.staleOfferShown = false;
+		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.scope, scope);
+		for (const warning of parsed.warnings) this.addWorkflowNotice(warning);
+	}
+
+	private async handlePlanCommand(): Promise<void> {
+		const scope = this.workflow.scope;
+		if (!scope) {
+			this.showWarning("write a scope first with /scope.");
+			return;
+		}
+		const prefill = this.workflow.plan ? toPlanText(this.workflow.plan) : planTemplate();
+		const input = await this.showExtensionEditor("plan · steps mapped to criteria", prefill);
+		if (input === undefined) return;
+		const parsed = parsePlan(input, scope);
+		if (!parsed.ok || !parsed.plan) {
+			this.showError(`plan not saved:\n${parsed.errors.join("\n")}`);
+			return;
+		}
+		this.workflow.setPlan(parsed.plan);
+		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.plan, parsed.plan);
+	}
+
+	private markWorkflowStale(): void {
+		this.workflow.recordEdit();
+		this.sessionManager.appendCustomEntry(AUREL_ENTRY_TYPES.edit, { at: new Date().toISOString() });
+		const mode = this.settingsManager.getVerificationMode();
+		if (mode === "auto" && this.workflow.scope && !this.staleOfferShown) {
+			this.staleOfferShown = true;
+			this.addWorkflowNotice("run /verify to check this");
+		}
+		this.ui.requestRender();
+	}
+
+	private async runVerification(automatic: boolean): Promise<void> {
+		if (this.verificationInFlight) return;
+		const scope = this.workflow.scope;
+		if (!scope) {
+			if (!automatic) this.showWarning("no scope yet. run /scope first.");
+			return;
+		}
+		const model = this.session.state.model;
+		if (!model) {
+			if (!automatic) this.showWarning("no model selected for the verifier.");
+			return;
+		}
+		this.verificationInFlight = true;
+		if (!automatic) {
+			this.addWorkflowNotice("verifying · fresh context · read-only tools");
+		}
+		try {
+			const result = await runIndependentVerifier({
+				cwd: this.sessionManager.getCwd(),
+				scope,
+				originalRequest: scope.originalRequest ?? this.getOriginalUserRequest(),
+				model,
+				modelRuntime: this.session.modelRuntime,
+			});
+			this.applyVerifierOutput(result.output, scope);
+		} catch (error) {
+			this.showError(`verifier failed: ${error instanceof Error ? error.message : String(error)}`);
+		} finally {
+			this.verificationInFlight = false;
+			this.ui.requestRender();
+		}
+	}
+
+	private applyVerifierOutput(output: string, scope: TaskScope): void {
+		const parsed = parseVerificationVerdict(output, scope);
+		const verdict: VerificationVerdict =
+			parsed.verdict ??
+			({
+				verdict: "FAILED",
+				criteria: scope.criteria.map((criterion) => ({
+					id: criterion.id,
+					statement: criterion.statement,
+					result: "MISSING" as const,
+					evidence: "verifier returned no structured verdict",
+				})),
+				gaps: parsed.errors.length > 0 ? parsed.errors : ["malformed verifier output"],
+				raw: output,
+				timestamp: new Date().toISOString(),
+			});
+		if (!parsed.ok && parsed.verdict) {
+			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
+		}
+		this.workflow.applyVerdict(parsed.verdict ? { ...parsed, verdict } : { ...parsed, verdict, ok: false });
+		this.staleOfferShown = false;
+		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.verdict, verdict);
+	}
+
+	private async onAgentSettledWorkflow(): Promise<void> {
+		const scope = this.workflow.scope;
+		if (!scope) return;
+		const mode = this.settingsManager.getVerificationMode();
+		if (mode === "always" && this.workflow.state !== "verified" && !this.verificationInFlight) {
+			const entries = this.sessionManager.getEntries();
+			const lastEntryId = entries[entries.length - 1]?.id;
+			if (lastEntryId && lastEntryId !== this.lastAutoVerifyEntryId) {
+				this.lastAutoVerifyEntryId = lastEntryId;
+				await this.runVerification(true);
+			}
+		}
+		if (this.workflow.state !== "verified") {
+			this.addWorkflowNotice(this.workflow.canComplete().message);
 		}
 	}
 
@@ -4626,6 +4845,7 @@ export class InteractiveMode {
 			themeName: theme.name ?? "ember",
 			sessionName: this.sessionManager.getSessionName() || "aurel/session",
 			contextPercent: this.session.getContextUsage()?.percent ?? null,
+			verification: this.workflow.state,
 			busyElapsed,
 			spinnerFrame: Math.floor(Date.now() / 90),
 		};
@@ -6989,6 +7209,7 @@ export class InteractiveMode {
 				force: false,
 				showDiagnosticsWhenQuiet: true,
 			});
+			this.restoreWorkflowState();
 			const savedImplicitProjectTrust = this.maybeSaveImplicitProjectTrustAfterReload();
 			const modelsJsonError = this.session.modelRuntime.getError();
 			if (modelsJsonError) {
@@ -7431,6 +7652,7 @@ export class InteractiveMode {
 			if (result.cancelled) {
 				return;
 			}
+			this.restoreWorkflowState();
 			this.chatContainer.addChild(new Spacer(1));
 			this.chatContainer.addChild(new ThemedText(() => theme.fg("accent", "✓ New session started"), 1, 1));
 			this.ui.requestRender();

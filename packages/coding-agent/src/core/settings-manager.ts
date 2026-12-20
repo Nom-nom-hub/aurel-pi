@@ -1272,6 +1272,11 @@ export class SettingsManager {
 		this.save();
 	}
 
+	getVerificationMode(): "auto" | "always" | "off" {
+		const value = this.settings.verification;
+		return value === "always" || value === "off" ? value : SETTINGS_DEFAULTS.verification;
+	}
+
 	getTuiMode(): TuiMode {
 		return this.settings.tuiMode === "regular" ? "regular" : SETTINGS_DEFAULTS.tuiMode;
 	}

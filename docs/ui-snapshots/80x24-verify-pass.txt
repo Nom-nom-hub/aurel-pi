@@ -1,0 +1,24 @@
+ aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+│  you
+│  verify the lead and verifier workflow
+─ verify   VERIFIED  ─────────────────────────────────────────────────────── · ─
+ ✓ PASS  C1  scope parsing rejects a task with fewer than two criteria
+       src/aurel/workflow.ts:214 rejects criteria.length < 2
+ ✓ PASS  C2  the verify card shows the verdict badge and per-criterion
+       evidence
+       npx vitest run test/aurel-workflow.test.ts -> 14 passed
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ idle · ember · aurel/board · verified · ctx 12% · ? help ─────────────────────

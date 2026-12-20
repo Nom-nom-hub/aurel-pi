@@ -21,4 +21,4 @@
 
  › ask aurel to read, change, or explain your code
 
-─ idle · ember · aurel/board · ctx 12% · ? help ────────────────────────────────
+─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────

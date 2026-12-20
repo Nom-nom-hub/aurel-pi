@@ -14,10 +14,15 @@ export interface BuiltinSlashCommand {
 	name: string;
 	description: string;
 	argumentHint?: string;
+	/** AUREL menu grouping. Built-ins without a group sit in the session group. */
+	group?: "workflow" | "session";
 }
 
 export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
-	{ name: "settings", description: "Open settings menu" },
+	{ name: "scope", description: "Write or edit the task scope and acceptance criteria", argumentHint: "[edit]", group: "workflow" },
+	{ name: "plan", description: "Order the steps and map each to acceptance criteria", group: "workflow" },
+	{ name: "verify", description: "Run an independent, read-only verifier on the scope", group: "workflow" },
+	{ name: "settings", description: "Open settings menu", group: "session" },
 	{ name: "model", description: "Select model (opens selector UI)", argumentHint: "<provider/model>" },
 	{ name: "tree", description: "Navigate session tree (switch branches)" },
 	{ name: "thinking", description: "Set thinking level", argumentHint: "<level>" },

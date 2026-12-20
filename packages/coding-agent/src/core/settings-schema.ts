@@ -443,6 +443,13 @@ export const SettingsSchema = Type.Object(
 				description: 'WebSocket connect or open handshake timeout in milliseconds; 0 or "disabled" disables it.',
 			}),
 		),
+		verification: Type.Optional(
+			Type.Union([Type.Literal("auto"), Type.Literal("always"), Type.Literal("off")], {
+				description:
+					'Lead/Verifier workflow: "auto" offers /verify after edits, "always" runs one verifier per completed task, "off" disables offers and automatic runs.',
+				default: SETTINGS_DEFAULTS.verification,
+			}),
+		),
 		tuiMode: Type.Optional(
 			Type.Union([Type.Literal("regular"), Type.Literal("fullscreen")], {
 				default: SETTINGS_DEFAULTS.tuiMode,
@@ -514,6 +521,7 @@ export type SessionShareDestination = NonNullable<SettingsInput["sessionShareDes
 export type PackageSource = Static<typeof PackageSourceSchema>;
 export type FullscreenExitOutput = NonNullable<SettingsInput["fullscreenExitOutput"]>;
 export type TuiMode = NonNullable<SettingsInput["tuiMode"]>;
+export type VerificationMode = NonNullable<SettingsInput["verification"]>;
 export type CacheWarmingMode = NonNullable<SettingsInput["cacheWarming"]>;
 export interface Settings
 	extends Omit<SettingsInput, "queueMode" | "retry" | "showCacheMissNotices" | "skills" | "websockets"> {

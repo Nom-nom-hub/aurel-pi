@@ -1,0 +1,24 @@
+ aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+│  you
+│  verify the lead and verifier workflow
+─ verify   FAILED  ───────────────────────────────────────────────────────── · ─
+ × FAIL  C1  scope parsing rejects a task with fewer than two criteria
+       src/aurel/workflow.ts:214 accepts a single criterion; expected a
+       validation error
+ × FAIL  C2  the verify card shows the verdict badge and per-criterion
+       evidence
+       npx vitest run test/aurel-workflow.test.ts -> 2 failed, 12 passed
+
+ gaps
+ - completion guard still reports done after a failed verify
+────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ error · ember · aurel/board · stale · ctx 12% · ? help ───────────────────────

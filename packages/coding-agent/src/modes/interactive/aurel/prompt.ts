@@ -6,12 +6,14 @@ import { PROMPT_STRINGS } from "./strings/prompt.ts";
 import { RAIL_STRINGS } from "./strings/rail.ts";
 import { theme } from "../theme/theme.ts";
 import type { AurelRailState } from "./rail.ts";
+import type { VerificationState } from "../../../aurel/workflow.ts";
 
 export interface AurelPromptData {
 	state: AurelRailState;
 	themeName: string;
 	sessionName: string;
 	contextPercent: number | null;
+	verification?: VerificationState;
 	busyElapsed?: string;
 	spinnerFrame?: number;
 }
@@ -110,9 +112,12 @@ export class AurelPromptCard implements Component {
 		const percent = data.contextPercent === null ? "--" : `${Math.max(0, Math.min(100, Math.round(data.contextPercent)))}%`;
 		const themeName = theme.fg("accent", data.themeName);
 		const session = theme.fg("muted", data.sessionName);
+		const verification = data.verification ?? "unverified";
+		const verificationToken = verification === "verified" ? "success" : verification === "stale" ? "warning" : "muted";
+		const verificationWord = theme.fg(verificationToken, verification);
 		const ctx = theme.fg("muted", `${RAIL_STRINGS.contextPrefix} ${percent}`);
 		const help = theme.fg("dim", RAIL_STRINGS.help);
-		const status = ` ${stateWord}${dot}${themeName}${dot}${session}${dot}${ctx}${dot}${help} `;
+		const status = ` ${stateWord}${dot}${themeName}${dot}${session}${dot}${verificationWord}${dot}${ctx}${dot}${help} `;
 		const statusWidth = visibleWidth(status);
 		if (statusWidth >= width) return padCell(fit(status, width), width);
 		const left = theme.fg("border", "─");

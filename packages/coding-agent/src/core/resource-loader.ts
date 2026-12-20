@@ -211,25 +211,76 @@ function resolvePromptInput(input: string | undefined, description: string): str
 	return input;
 }
 
-function loadContextFileFromDir(dir: string): { path: string; content: string } | null {
-	const candidates = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"];
+/**
+ * Context files are never silently cut. A file larger than this is cut at a
+ * section boundary (or, when no heading exists, a paragraph/line boundary),
+ * and the notice states the original byte count and how many bytes were cut.
+ */
+export const MAX_CONTEXT_FILE_BYTES = 512 * 1024;
+
+const AUREL_CONTEXT_CANDIDATES = ["AUREL.md", "AUREL.MD"];
+const FALLBACK_CONTEXT_CANDIDATES = ["AGENTS.override.md", "AGENTS.md", "AGENTS.MD", "CLAUDE.md", "CLAUDE.MD"];
+
+export function boundContextFileContent(filePath: string, content: string): string {
+	const totalBytes = Buffer.byteLength(content, "utf8");
+	if (totalBytes <= MAX_CONTEXT_FILE_BYTES) return content;
+	let cut = -1;
+	for (const boundary of ["\n## ", "\n# ", "\n\n"]) {
+		cut = content.lastIndexOf(boundary, MAX_CONTEXT_FILE_BYTES);
+		if (cut >= Math.floor(MAX_CONTEXT_FILE_BYTES / 2)) break;
+	}
+	if (cut < 0) cut = content.lastIndexOf("\n", MAX_CONTEXT_FILE_BYTES);
+	if (cut < 0) cut = MAX_CONTEXT_FILE_BYTES;
+	while (cut > 0 && Buffer.byteLength(content.slice(0, cut), "utf8") > MAX_CONTEXT_FILE_BYTES) {
+		const previous = content.lastIndexOf("\n", cut - 1);
+		if (previous < 0) {
+			let next = cut - 1;
+			while (next > 0 && Buffer.byteLength(content.slice(0, next), "utf8") > MAX_CONTEXT_FILE_BYTES) next--;
+			cut = next;
+			break;
+		}
+		cut = previous;
+	}
+	const kept = content.slice(0, cut).trimEnd();
+	const keptBytes = Buffer.byteLength(kept, "utf8");
+	const cutBytes = totalBytes - keptBytes;
+	const nextHeading = content.slice(cut).match(/^#{1,6}\s+.*$/m)?.[0]?.trim();
+	const cutDescription = nextHeading ? `from section "${nextHeading}"` : "from the next paragraph";
+	return `${kept}\n\n[AUREL context notice: ${filePath} is ${totalBytes} bytes, over the ${MAX_CONTEXT_FILE_BYTES} byte context-file limit. Kept ${keptBytes} bytes and cut ${cutBytes} bytes ${cutDescription} at a boundary, never mid-sentence.]\n`;
+}
+
+function readContextFile(filePath: string): { path: string; content: string } | null {
+	try {
+		if (!statSync(filePath).isFile()) return null;
+		return { path: filePath, content: boundContextFileContent(filePath, stripBom(readFileSync(filePath, "utf-8"))) };
+	} catch (error) {
+		console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
+		return null;
+	}
+}
+
+function findFirstContextFile(dir: string, candidates: readonly string[]): { path: string; content: string } | null {
 	for (const filename of candidates) {
 		const filePath = join(dir, filename);
-		if (existsSync(filePath)) {
-			try {
-				if (!statSync(filePath).isFile()) {
-					continue;
-				}
-				return {
-					path: filePath,
-					content: stripBom(readFileSync(filePath, "utf-8")),
-				};
-			} catch (error) {
-				console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
-			}
-		}
+		if (!existsSync(filePath)) continue;
+		const file = readContextFile(filePath);
+		if (file) return file;
 	}
 	return null;
+}
+
+/**
+ * AUREL.md is primary. AGENTS.md (or the legacy fallback chain) is read as a
+ * fallback when AUREL.md is absent, and both are read when both exist with
+ * AUREL.md first (taking precedence).
+ */
+function loadContextFilesFromDir(dir: string): Array<{ path: string; content: string }> {
+	const files: Array<{ path: string; content: string }> = [];
+	const primary = findFirstContextFile(dir, AUREL_CONTEXT_CANDIDATES);
+	if (primary) files.push(primary);
+	const fallback = findFirstContextFile(dir, FALLBACK_CONTEXT_CANDIDATES);
+	if (fallback) files.push(fallback);
+	return files;
 }
 
 /**
@@ -241,22 +292,25 @@ function loadContextFileFromDir(dir: string): { path: string; content: string } 
  * file's `gitdir:` target in realpath form while cwd may still be symlinked
  * (macOS `/tmp` -> `/private/tmp`).
  */
-function findShadowedContextFile(cwd: string): string | undefined {
+function findShadowedContextFiles(cwd: string): Set<string> {
+	const shadowed = new Set<string>();
 	const gitPaths = findGitPaths(cwd);
-	if (!gitPaths) return undefined;
+	if (!gitPaths) return shadowed;
 	const commonGitDir = canonicalizePath(gitPaths.commonGitDir);
 	const worktreeRoot = canonicalizePath(gitPaths.repoDir);
 	const mainRepoRoot = dirname(commonGitDir);
 	// False for an ordinary repo, where the two are the same dir, and for a sibling
 	// worktree (`git worktree add ../feat`), whose main repo is not an ancestor.
-	if (!isPathWithin(mainRepoRoot, worktreeRoot) || pathsEqual(worktreeRoot, mainRepoRoot)) return undefined;
+	if (!isPathWithin(mainRepoRoot, worktreeRoot) || pathsEqual(worktreeRoot, mainRepoRoot)) return shadowed;
 	// dirname of the common git dir is the main worktree root only when that dir is
 	// itself checked out from the same repo. In a bare layout (`proj/.bare` +
 	// `proj/main`) it is just the directory holding `.bare`, which tracks nothing; a
 	// submodule's gitdir has no `commondir`, so it lands under `.git/modules`.
-	if (!pathsEqual(canonicalizePath(join(mainRepoRoot, ".git")), commonGitDir)) return undefined;
-	const worktreeContextFile = loadContextFileFromDir(worktreeRoot);
-	return worktreeContextFile ? join(mainRepoRoot, basename(worktreeContextFile.path)) : undefined;
+	if (!pathsEqual(canonicalizePath(join(mainRepoRoot, ".git")), commonGitDir)) return shadowed;
+	for (const worktreeContextFile of loadContextFilesFromDir(worktreeRoot)) {
+		shadowed.add(join(mainRepoRoot, basename(worktreeContextFile.path)));
+	}
+	return shadowed;
 }
 
 export function loadProjectContextFiles(options: {
@@ -272,32 +326,33 @@ export function loadProjectContextFiles(options: {
 	// vs `C:\Temp\Demo`), and the same file must be injected only once.
 	const seenPathKeys = new Set<string>();
 
-	const globalContext = loadContextFileFromDir(resolvedAgentDir);
-	if (globalContext) {
+	for (const globalContext of loadContextFilesFromDir(resolvedAgentDir)) {
+		const pathKey = getResourcePathKey(globalContext.path);
+		if (seenPathKeys.has(pathKey)) continue;
 		contextFiles.push(globalContext);
-		seenPathKeys.add(getResourcePathKey(globalContext.path));
+		seenPathKeys.add(pathKey);
 	}
 
 	const ancestorContextFiles: Array<{ path: string; content: string }> = [];
 
-	const shadowedContextFile = findShadowedContextFile(resolvedCwd);
+	const shadowedContextFiles = findShadowedContextFiles(resolvedCwd);
 	let currentDir = resolvedCwd;
 
 	while (true) {
-		const contextFile = loadContextFileFromDir(currentDir);
-		// Compare the directory's real path, not the file's: a worktree AGENTS.md that
-		// symlinks to the main repo's file resolves to the shadowed path itself.
-		const isShadowed =
-			shadowedContextFile !== undefined &&
-			contextFile !== null &&
-			pathsEqual(join(canonicalizePath(currentDir), basename(contextFile.path)), shadowedContextFile);
-		if (contextFile && !isShadowed) {
+		const dirContextFiles: Array<{ path: string; content: string }> = [];
+		for (const contextFile of loadContextFilesFromDir(currentDir)) {
+			// Compare the directory's real path, not the file's: a worktree AGENTS.md that
+			// symlinks to the main repo's file resolves to the shadowed path itself.
+			const isShadowed = shadowedContextFiles.has(join(canonicalizePath(currentDir), basename(contextFile.path)));
+			if (isShadowed) continue;
 			const pathKey = getResourcePathKey(contextFile.path);
 			if (!seenPathKeys.has(pathKey)) {
-				ancestorContextFiles.unshift(contextFile);
+				dirContextFiles.push(contextFile);
 				seenPathKeys.add(pathKey);
 			}
 		}
+		// Keep AUREL.md before AGENTS.md for each directory while ancestors stay above children.
+		if (dirContextFiles.length > 0) ancestorContextFiles.unshift(...dirContextFiles);
 
 		const parentDir = dirname(currentDir);
 		if (parentDir === currentDir) break;

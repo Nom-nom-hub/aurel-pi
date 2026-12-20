@@ -8,6 +8,8 @@ export interface AurelPanelItem {
 	name: string;
 	description?: string;
 	hint?: string;
+	/** Optional group heading rendered above the first item of the group. */
+	group?: string;
 }
 
 export interface AurelPanelOptions {
@@ -108,9 +110,15 @@ export class AurelPanel implements Component, Focusable {
 		} else {
 			const { start, end } = this.visibleWindow();
 			if (start > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreAbove(start), inner, border));
+			let visibleGroup: string | undefined;
 			for (let index = start; index < end; index++) {
 				const item = this.items[index];
-				if (item) out.push(this.renderItemRow(item, index === this.selectedIndex, inner, border));
+				if (!item) continue;
+				if (item.group && item.group !== visibleGroup) {
+					visibleGroup = item.group;
+					out.push(this.renderScrollRow(item.group, inner, border));
+				}
+				out.push(this.renderItemRow(item, index === this.selectedIndex, inner, border));
 			}
 			const below = this.items.length - end;
 			if (below > 0) out.push(this.renderScrollRow(MENU_STRINGS.moreBelow(below), inner, border));

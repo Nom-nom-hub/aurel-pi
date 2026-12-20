@@ -37,4 +37,4 @@
 
  › ask aurel to read, change, or explain your code
 
-─ error · ember · aurel/board · ctx 12% · ? help ───────────────────────────────────────────────────────────────────────
+─ error · ember · aurel/board · unverified · ctx 12% · ? help ──────────────────────────────────────────────────────────

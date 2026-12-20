@@ -20,21 +20,21 @@
 
 
 
-
-
-
                         ┌──────────────────────────────────────────────────────────────────────┐
                         │ commands                                                             │
+                        │ workflow                                                             │
+                        │    scope                write or edit the task scope           enter │
+                        │  › plan                 order steps and map criteria           enter │
+                        │    verify               run the independent verifier           enter │
+                        │ session                                                              │
                         │    settings             open settings menu                     enter │
-                        │  › model                select a model                         enter │
+                        │    model                select a model                         enter │
                         │    tree                 navigate the session tree              enter │
-                        │    thinking             set the thinking level                 enter │
-                        │    scoped-models        choose models for ctrl+p cycling       enter │
-                        │    export               export this session                    enter │
+                        │ ↓ 3 more                                                             │
                         └──────────────────────────────────────────────────────────────────────┘
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
  › /
 
-─ idle · ember · aurel/board · ctx 12% · ? help ────────────────────────────────────────────────────────────────────────
+─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────────────────────────────────────────────
