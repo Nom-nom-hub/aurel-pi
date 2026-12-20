@@ -4847,6 +4847,14 @@ export class InteractiveMode {
 	}
 
 	private handleSetupCommand(): void {
+		try {
+			InteractiveMode.prototype.openSetupCommand.call(this);
+		} catch (error) {
+			this.handleScreenFailure("setup", error);
+		}
+	}
+
+	private openSetupCommand(): void {
 		if (hasAnyConfiguredProvider(this.session.modelRuntime)) {
 			const info = this.getConfiguredSetupInfo();
 			this.addSetupCard(new AurelSetupCard({ mode: "configured", provider: info.providerId, model: info.modelId }));
@@ -4860,6 +4868,14 @@ export class InteractiveMode {
 	}
 
 	private async handleSetupInput(text: string): Promise<void> {
+		try {
+			await InteractiveMode.prototype.processSetupInput.call(this, text);
+		} catch (error) {
+			this.handleScreenFailure("setup", error);
+		}
+	}
+
+	private async processSetupInput(text: string): Promise<void> {
 		const flow = this.setupFlow;
 		if (!flow) return;
 		if (flow.step === "pick-provider") {
@@ -5894,6 +5910,39 @@ export class InteractiveMode {
 		dispose?.();
 	}
 
+	/** A broken screen must not close AUREL: restore the prompt and show a short error card. */
+	private handleScreenFailure(screen: "settings" | "theme" | "model" | "setup", error: unknown): void {
+		try {
+			const detail = error instanceof Error ? error.message : String(error);
+			console.warn(`aurel: ${screen} screen failed: ${detail}`);
+		} catch {
+			// Logging must never break the recovery path.
+		}
+		this.setupFlow = undefined;
+		try {
+			this.disposeActiveSelector();
+		} catch {
+			// The selector may already be gone.
+		}
+		try {
+			this.editorContainer.clear();
+			this.editorContainer.addChild(this.editor);
+			this.ui.setFocus(this.editor);
+		} catch {
+			// Keep going even if the editor cannot be restored.
+		}
+		try {
+			this.showError(NOTICE_STRINGS.screenError(screen));
+		} catch {
+			// The process stays alive even if the card cannot be drawn.
+		}
+		try {
+			this.ui.requestRender();
+		} catch {
+			// Ignore render failures during recovery.
+		}
+	}
+
 	/**
 	 * Shows a selector component in place of the editor.
 	 * @param create Factory that receives a `done` callback and returns the component and focus target
@@ -6049,6 +6098,14 @@ export class InteractiveMode {
 	}
 
 	private showSettingsSelector(): void {
+		try {
+			InteractiveMode.prototype.openSettingsSelector.call(this);
+		} catch (error) {
+			this.handleScreenFailure("settings", error);
+		}
+	}
+
+	private openSettingsSelector(): void {
 		this.showSelector((done) => {
 			let selector: SettingsSelectorComponent | undefined;
 			const defaultProvider = this.settingsManager.getDefaultProvider();
@@ -6341,6 +6398,14 @@ export class InteractiveMode {
 	}
 
 	private async handleModelCommand(searchTerm?: string): Promise<void> {
+		try {
+			await InteractiveMode.prototype.runModelCommand.call(this, searchTerm);
+		} catch (error) {
+			this.handleScreenFailure("model", error);
+		}
+	}
+
+	private async runModelCommand(searchTerm?: string): Promise<void> {
 		if (!searchTerm) {
 			await this.showModelSelector();
 			return;
@@ -6489,6 +6554,14 @@ export class InteractiveMode {
 	}
 
 	private async showModelSelector(initialSearchInput?: string, providerFilter?: string): Promise<void> {
+		try {
+			await InteractiveMode.prototype.openModelSelector.call(this, initialSearchInput, providerFilter);
+		} catch (error) {
+			this.handleScreenFailure("model", error);
+		}
+	}
+
+	private async openModelSelector(initialSearchInput?: string, providerFilter?: string): Promise<void> {
 		await this.refreshOllamaCatalog();
 		const selectModel = async (model: Model<any>, persist: boolean) => {
 			try {
@@ -6539,6 +6612,14 @@ export class InteractiveMode {
 	}
 
 	private showProviderSelector(): void {
+		try {
+			InteractiveMode.prototype.openProviderSelector.call(this);
+		} catch (error) {
+			this.handleScreenFailure("model", error);
+		}
+	}
+
+	private openProviderSelector(): void {
 		const models = [...this.session.modelRuntime.getAvailableSnapshot()];
 		const counts = new Map<string, number>();
 		for (const model of models) counts.set(model.provider, (counts.get(model.provider) ?? 0) + 1);
@@ -6561,6 +6642,14 @@ export class InteractiveMode {
 	}
 
 	private showThemeSelector(): void {
+		try {
+			InteractiveMode.prototype.openThemeSelector.call(this);
+		} catch (error) {
+			this.handleScreenFailure("theme", error);
+		}
+	}
+
+	private openThemeSelector(): void {
 		const themes = getAvailableThemes();
 		const current = this.themeController.getThemeSelection();
 		const items: AurelPanelItem[] = themes.map((name) => ({
@@ -6587,6 +6676,14 @@ export class InteractiveMode {
 	}
 
 	private showModelsSelector(): void {
+		try {
+			InteractiveMode.prototype.openModelsSelector.call(this);
+		} catch (error) {
+			this.handleScreenFailure("model", error);
+		}
+	}
+
+	private openModelsSelector(): void {
 		let availableModels = [...this.session.modelRuntime.getAvailableSnapshot()];
 		let availableModelIds = new Set(availableModels.map((model) => `${model.provider}/${model.id}`));
 		const configuredPatterns = this.settingsManager.getEnabledModels();

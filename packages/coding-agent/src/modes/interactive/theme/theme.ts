@@ -22,11 +22,13 @@ import {
 	type TerminalColors,
 	type TextAttributes,
 } from "@earendil-works/pi-tui";
-import { getCustomThemesDir, getThemesDir } from "../../../config.ts";
+import { getCustomThemesDir } from "../../../config.ts";
 import type { SourceInfo } from "../../../core/source-info.ts";
 import { closeWatcher, watchWithErrorHandler } from "../../../utils/fs-watch.ts";
 import { getHighlightLanguageCount, highlight, supportsLanguage } from "../../../utils/syntax-highlight.ts";
 import { stripBom } from "../../../utils/text.ts";
+import { EMBEDDED_BUILTIN_THEME_JSON } from "./builtin-themes.ts";
+import { DEFAULT_THEME_JSON } from "./default-theme.ts";
 import { generateSystemThemeColors, SYSTEM_THEME_NAME, terminalAppearance } from "./system-theme.ts";
 import {
 	type ResolvedThemeColorValues,
@@ -380,20 +382,53 @@ const AUREL_BUILTIN_THEME_ORDER = ["ember", "graphite", "parchment"] as const;
 
 let BUILTIN_THEMES: Record<string, ThemeJson> | undefined;
 
-function getBuiltinThemes(): Record<string, ThemeJson> {
+function isUsableThemeJson(value: unknown): value is ThemeJson {
+	if (typeof value !== "object" || value === null) return false;
+	const colors = (value as { colors?: unknown }).colors;
+	return typeof colors === "object" && colors !== null && Object.keys(colors).length > 0;
+}
+
+function logBuiltinThemeFallback(name: string, error: unknown): void {
+	try {
+		const detail = error instanceof Error ? error.message : String(error);
+		console.warn(`aurel: built-in theme "${name}" is unavailable (${detail}); using the default theme.`);
+	} catch {
+		// Logging must never break theme loading.
+	}
+}
+
+/**
+ * Built-in themes come from JSON embedded in the bundle. This never throws: a
+ * missing or unreadable built-in falls back to the compiled-in default theme.
+ */
+export function getBuiltinThemes(): Record<string, ThemeJson> {
 	if (!BUILTIN_THEMES) {
-		const themesDir = getThemesDir();
-		const read = (name: string) =>
-			JSON.parse(stripBom(fs.readFileSync(path.join(themesDir, `${name}.json`), "utf-8"))) as ThemeJson;
-		BUILTIN_THEMES = {
-			ember: read("ember"),
-			graphite: read("graphite"),
-			parchment: read("parchment"),
-			dark: read("dark"),
-			light: read("light"),
-		};
+		const themes: Record<string, ThemeJson> = {};
+		try {
+			for (const [name, json] of Object.entries(EMBEDDED_BUILTIN_THEME_JSON)) {
+				if (isUsableThemeJson(json)) {
+					themes[name] = json;
+				} else {
+					logBuiltinThemeFallback(name, new Error("theme data is missing or unreadable"));
+					themes[name] = DEFAULT_THEME_JSON;
+				}
+			}
+			if (Object.keys(themes).length === 0) {
+				logBuiltinThemeFallback(DEFAULT_THEME_NAME, new Error("no built-in themes were embedded"));
+				themes[DEFAULT_THEME_NAME] = DEFAULT_THEME_JSON;
+			}
+		} catch (error) {
+			logBuiltinThemeFallback(DEFAULT_THEME_NAME, error);
+			themes[DEFAULT_THEME_NAME] = DEFAULT_THEME_JSON;
+		}
+		BUILTIN_THEMES = themes;
 	}
 	return BUILTIN_THEMES;
+}
+
+/** Clear the cached built-in map. Used by tests that change embedded theme data. */
+export function resetBuiltinThemesForTest(): void {
+	BUILTIN_THEMES = undefined;
 }
 
 export function getAvailableThemes(): string[] {
@@ -406,7 +441,6 @@ export interface ThemeInfo {
 }
 
 export function getAvailableThemesWithPaths(): ThemeInfo[] {
-	const themesDir = getThemesDir();
 	const result: ThemeInfo[] = [];
 	const seen = new Set<string>();
 	const addTheme = (themeInfo: ThemeInfo) => {
@@ -418,12 +452,13 @@ export function getAvailableThemesWithPaths(): ThemeInfo[] {
 	};
 
 	// Aurel identities first, then the generated system theme and the legacy built-ins kept for compatibility.
+	// Built-in themes are embedded in the bundle, so they have no disk path.
 	for (const name of AUREL_BUILTIN_THEME_ORDER) {
-		addTheme({ name, path: path.join(themesDir, `${name}.json`) });
+		addTheme({ name, path: undefined });
 	}
 	addTheme({ name: SYSTEM_THEME_NAME, path: undefined });
 	for (const name of Object.keys(getBuiltinThemes())) {
-		addTheme({ name, path: path.join(themesDir, `${name}.json`) });
+		addTheme({ name, path: undefined });
 	}
 
 	// Custom themes
@@ -442,26 +477,30 @@ export function getAvailableThemesWithPaths(): ThemeInfo[] {
 }
 
 function getCustomThemeInfos(): ThemeInfo[] {
-	const customThemesDir = getCustomThemesDir();
 	const result: ThemeInfo[] = [];
-	if (!fs.existsSync(customThemesDir)) {
-		return result;
-	}
+	try {
+		const customThemesDir = getCustomThemesDir();
+		if (!fs.existsSync(customThemesDir)) {
+			return result;
+		}
 
-	for (const file of fs.readdirSync(customThemesDir)) {
-		if (!file.endsWith(".json")) {
-			continue;
-		}
-		const themePath = path.join(customThemesDir, file);
-		try {
-			const customTheme = loadThemeFromPath(themePath);
-			if (customTheme.name) {
-				result.push({ name: customTheme.name, path: themePath });
+		for (const file of fs.readdirSync(customThemesDir)) {
+			if (!file.endsWith(".json")) {
+				continue;
 			}
-		} catch {
-			// Invalid themes are ignored here; the resource loader reports them
-			// during normal startup/reload.
+			const themePath = path.join(customThemesDir, file);
+			try {
+				const customTheme = loadThemeFromPath(themePath);
+				if (customTheme.name) {
+					result.push({ name: customTheme.name, path: themePath });
+				}
+			} catch {
+				// Invalid themes are ignored here; the resource loader reports them
+				// during normal startup/reload.
+			}
 		}
+	} catch {
+		// A missing or unreadable custom theme directory must not break theme listing.
 	}
 	return result;
 }

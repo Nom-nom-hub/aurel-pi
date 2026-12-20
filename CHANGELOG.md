@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+Fixed a crash in the packaged single-file builds. Built-in themes now live inside the executable, so `/settings`, `/theme`, and every screen that lists themes no longer read `theme/*.json` from next to the binary. If an embedded built-in is missing or unreadable, AUREL falls back to the compiled-in default theme and logs a short warning instead of exiting.
+
+Settings, theme, model, and setup screens now catch errors and return to the prompt with a short error card, such as `something broke opening settings, the rest still works`. The release smoke step now runs the packaged Linux binary in a pseudo-terminal, opens and closes `/settings` and `/theme`, and checks that `/quit` still exits cleanly.
+
 ## 0.1.2
 
 Windows users get an installer. Download `aurel-setup-0.1.2.exe` from the release, run it, and `aurel` works in any new terminal. It installs for the current user without an admin prompt, adds `aurel` to PATH, adds a Start menu entry, and adds "Open AUREL here" to the right-click menu on folders. Uninstall removes the files, shortcuts, registry entries, and the PATH entry. The single-file exe and portable zip remain in the release.
