@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pi.dev/schemas/mcp.schema.json",
+  "$id": "https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/packages/coding-agent/schemas/mcp.schema.json",
   "$comment": "This file is generated from TypeScript source. Do not edit it manually; run npm run generate:schemas.",
   "type": "object",
   "properties": {
@@ -131,7 +131,7 @@
                     "provider"
                   ],
                   "additionalProperties": false,
-                  "description": "Send the credential of a pi provider instead of using OAuth. Allowed only in the user-level mcp.json, and requires an https url except on loopback hosts, since the credential is sent to url."
+                  "description": "Send the credential of an aurel provider instead of using OAuth. Allowed only in the user-level mcp.json, and requires an https url except on loopback hosts, since the credential is sent to url."
                 },
                 "description": {
                   "type": "string",
@@ -275,7 +275,7 @@
         "clientName": {
           "type": "string",
           "pattern": "\\S",
-          "description": "client_name sent with dynamic client registration, for servers that only accept known clients. Default: pi."
+          "description": "client_name sent with dynamic client registration, for servers that only accept known clients. Default: aurel."
         },
         "clientRegistration": {
           "anyOf": [
@@ -292,7 +292,7 @@
               "description": "Always the Client ID Metadata Document; sign-in fails without support. Cannot be combined with clientId or clientName."
             }
           ],
-          "description": "How pi identifies itself without clientId. auto (default): pi's Client ID Metadata Document on pi.dev when the authorization server supports it, otherwise dynamic client registration; with clientName or a callbackUrl other than /callback on localhost or 127.0.0.1, always dynamic client registration. dcr: always dynamic client registration. cimd: always the document; cannot be combined with clientId or clientName, and callbackUrl must be /callback on localhost or 127.0.0.1."
+          "description": "How aurel identifies itself without clientId. auto (default): dynamic client registration, or the provider metadata document when the server supports it; with clientName or a callbackUrl other than /callback on localhost or 127.0.0.1, always dynamic client registration. dcr: always dynamic client registration. cimd: always the metadata document; cannot be combined with clientId or clientName, and callbackUrl must be /callback on localhost or 127.0.0.1."
         },
         "authServerMetadataUrl": {
           "type": "string",

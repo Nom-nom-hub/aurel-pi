@@ -1,11 +1,11 @@
 {
 	"name": "@earendil-works/p4",
 	"version": "1.10.0",
-	"description": "Pi Roam: one Pi per person (the server, its command `pi-roam`, and the API plugins import)",
+	"description": "AUREL Roam: one AUREL per person (the server, its command `pi-roam`, and the API plugins import)",
 	"type": "module",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/Nom-nom-hub/aurel-pi.git",
 		"directory": "apps/p4"
 	},
 	"bin": {

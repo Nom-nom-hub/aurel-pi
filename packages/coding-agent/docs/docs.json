@@ -12,8 +12,8 @@
           "path": "quickstart.md"
         },
         {
-          "title": "How Pi Works",
-          "path": "how-pi-works.md"
+          "title": "How aurel Works",
+          "path": "how-aurel-works.md"
         }
       ]
     },
@@ -21,10 +21,10 @@
       "title": "Guides",
       "items": [
         {
-          "title": "Run Pi",
+          "title": "Run aurel",
           "items": [
             {
-              "title": "Use Pi in the Terminal",
+              "title": "Use aurel in the Terminal",
               "path": "usage.md"
             },
             {
@@ -36,11 +36,11 @@
               "path": "sessions.md"
             },
             {
-              "title": "Run Pi Safely",
+              "title": "Run aurel Safely",
               "path": "security.md"
             },
             {
-              "title": "Isolate Pi",
+              "title": "Isolate aurel",
               "path": "containerization.md"
             },
             {
@@ -60,24 +60,24 @@
               "path": "shell-aliases.md"
             },
             {
-              "title": "Run Pi in tmux",
+              "title": "Run aurel in tmux",
               "path": "tmux.md"
             },
             {
-              "title": "Run Pi on Windows",
+              "title": "Run aurel on Windows",
               "path": "windows.md"
             },
             {
-              "title": "Run Pi on Android",
+              "title": "Run aurel on Android",
               "path": "termux.md"
             }
           ]
         },
         {
-          "title": "Customize Pi",
+          "title": "Customize aurel",
           "items": [
             {
-              "title": "Configure Pi",
+              "title": "Configure aurel",
               "path": "configuration.md"
             },
             {
@@ -93,7 +93,7 @@
               "path": "themes.md"
             },
             {
-              "title": "Use Pi Packages",
+              "title": "Use aurel Packages",
               "path": "packages.md"
             },
             {
@@ -103,7 +103,7 @@
           ]
         },
         {
-          "title": "Build on Pi",
+          "title": "Build on aurel",
           "items": [
             {
               "title": "Build Extensions",

@@ -662,7 +662,7 @@ for await (const line of createInterface({ input: process.stdin })) {
 		expect(requests[1]?.params).toMatchObject({
 			_meta: {
 				"io.modelcontextprotocol/protocolVersion": "2026-07-28",
-				"io.modelcontextprotocol/clientInfo": { name: "pi" },
+				"io.modelcontextprotocol/clientInfo": { name: "aurel" },
 				"io.modelcontextprotocol/clientCapabilities": { roots: {} },
 				"io.modelcontextprotocol/logLevel": "info",
 			},

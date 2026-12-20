@@ -1,6 +1,6 @@
 # contributing to aurel
 
-Keep changes small, specific and tested. AUREL keeps the pi engine and uses its own name, visual identity and screen voice.
+Keep changes small, specific and tested. AUREL keeps the original engine and uses its own name, visual identity and screen voice.
 
 ## setup
 
@@ -44,4 +44,4 @@ node --import ./packages/coding-agent/src/experimental/source-resolver.ts packag
 
 ## attribution
 
-Do not remove the original license headers in pi's source files. AUREL's license is MIT; see `LICENSE` and `NOTICE`.
+Do not remove the original license headers in source files. AUREL's license is MIT; see `LICENSE` and `NOTICE` for license and attribution.

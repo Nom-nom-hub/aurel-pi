@@ -1579,7 +1579,7 @@ export class EasterEgg3dAnimation implements Component {
 								text: char,
 								color: this.shimmer(index, motion.colors),
 							})),
-							{ text: " extends your Pi", color: text },
+							{ text: " extends your aurel", color: text },
 						]),
 					);
 					break;

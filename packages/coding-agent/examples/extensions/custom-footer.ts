@@ -9,13 +9,13 @@
  */
 
 import type { AssistantMessage } from "@earendil-works/pi-ai";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@aurel/cli";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
-export default function (pi: ExtensionAPI) {
+export default function (aurel: ExtensionAPI) {
 	let enabled = false;
 
-	pi.registerCommand("footer", {
+	aurel.registerCommand("footer", {
 		description: "Toggle custom footer",
 		handler: async (_args, ctx) => {
 			enabled = !enabled;

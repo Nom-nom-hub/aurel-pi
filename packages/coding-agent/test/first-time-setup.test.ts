@@ -116,7 +116,7 @@ describe("FirstTimeSetupComponent", () => {
 		const output = component.render(80).join("\n");
 
 		expect(output).toContain("aurel");
-		expect(output).toContain("Opt-in to anonymous usage data sharing?");
+		expect(output).toContain("share anonymous usage data?");
 		expect(output).not.toContain("Pick a theme.");
 	});
 

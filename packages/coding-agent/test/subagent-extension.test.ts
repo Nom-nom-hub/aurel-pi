@@ -465,7 +465,7 @@ describe("subagent example extension", () => {
 			const binDir = join(tempDir, "bin");
 			mkdirSync(binDir);
 			writeFileSync(
-				join(binDir, "pi"),
+				join(binDir, "aurel"),
 				`#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(SUBAGENT_FIXTURE_PATH)} "$@"\n`,
 				{ mode: 0o755 },
 			);

@@ -4,7 +4,7 @@
  * Shows how to select a specific model and thinking level.
  */
 
-import { createAgentSession, ModelRuntime } from "@earendil-works/pi-coding-agent";
+import { createAgentSession, ModelRuntime } from "@aurel/cli";
 
 const modelRuntime = await ModelRuntime.create();
 
@@ -20,7 +20,7 @@ if (customModel) {
 	console.log(`Found custom model: ${customModel.provider}/${customModel.id}`);
 }
 
-// Option 3: Pick from available models (have valid API keys)
+// Option 3: pick from available models (have valid API keys)
 const available = await modelRuntime.getAvailable();
 console.log(
 	"Available models:",

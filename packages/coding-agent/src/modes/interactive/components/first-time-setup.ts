@@ -14,11 +14,11 @@ export interface FirstTimeSetupOptions {
 }
 
 /** The question the dialog asks. */
-export const FIRST_TIME_SETUP_QUESTION = "Opt-in to anonymous usage data sharing?";
+export const FIRST_TIME_SETUP_QUESTION = "share anonymous usage data?";
 
 const ANALYTICS_OPTIONS: Array<{ value: boolean; label: string }> = [
-	{ value: true, label: "Share anonymous usage data" },
-	{ value: false, label: "Don't share" },
+	{ value: true, label: "share anonymous usage data" },
+	{ value: false, label: "do not share" },
 ];
 
 /** First-time setup dialog: analytics opt-in. */
@@ -45,7 +45,7 @@ export class FirstTimeSetupComponent extends Container {
 		this.addChild(new Text(theme.bold(theme.fg("accent", APP_NAME)), 1, 0));
 		this.addChild(new Spacer(1));
 		this.addChild(
-			new Text(theme.fg("accent", theme.bold(`Welcome to ${APP_NAME}, the minimal coding agent.`)), 1, 0),
+			new Text(theme.fg("accent", theme.bold(`welcome to ${APP_NAME}.`)), 1, 0),
 		);
 		this.addChild(new Spacer(1));
 
@@ -54,7 +54,7 @@ export class FirstTimeSetupComponent extends Container {
 			new Text(
 				theme.fg(
 					"muted",
-					"Opting in stores a tracking identifier in settings.json and enables anonymous\nusage analytics. This helps us to better debug, reproduce, and resolve issues\nand bugs within AUREL. You can observe what is shared using /privacy and make\nchanges anytime in settings.json.",
+					"sharing stores a tracking id in settings.json and sends anonymous usage data.\nit helps fix bugs and improve aurel. run /privacy to see what is shared,\nor change it in settings.json at any time.",
 				),
 				1,
 				0,

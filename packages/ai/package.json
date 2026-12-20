@@ -106,7 +106,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/Nom-nom-hub/aurel-pi.git",
 		"directory": "packages/ai"
 	},
 	"engines": {

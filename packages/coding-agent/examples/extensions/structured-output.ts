@@ -5,7 +5,7 @@
  * without paying for an extra follow-up LLM turn.
  */
 
-import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { defineTool, type ExtensionAPI } from "@aurel/cli";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
@@ -60,6 +60,6 @@ const structuredOutputTool = defineTool({
 	},
 });
 
-export default function (pi: ExtensionAPI) {
-	pi.registerTool(structuredOutputTool);
+export default function (aurel: ExtensionAPI) {
+	aurel.registerTool(structuredOutputTool);
 }

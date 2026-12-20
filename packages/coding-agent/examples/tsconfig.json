@@ -146,7 +146,7 @@
 				"../../../packages/mcp/src/testing/index.ts"
 			],
 			"@earendil-works/pi-ai": [
-				"../../../packages/coding-agent/src/core/extensions/pi-ai-extension-view.ts"
+				"../../../packages/coding-agent/src/core/extensions/aurel-extension-view.ts"
 			],
 			"@earendil-works/pi-ai/oauth": [
 				"../../../packages/ai/src/oauth.ts"
@@ -175,13 +175,13 @@
 			"@earendil-works/pi-agent-core": [
 				"../../../packages/agent/src/index.ts"
 			],
-			"@earendil-works/pi-coding-agent": [
+			"@aurel/cli": [
 				"../../../packages/coding-agent/src/index.ts"
 			],
-			"@earendil-works/pi-coding-agent/hooks": [
+			"@aurel/cli/hooks": [
 				"../../../packages/coding-agent/src/core/hooks/index.ts"
 			],
-			"@earendil-works/pi-coding-agent/*": [
+			"@aurel/cli/*": [
 				"../../../packages/coding-agent/src/*"
 			],
 			"typebox": [
@@ -200,7 +200,7 @@
 				"../../../packages/agent-old/src/*"
 			],
 			"@mariozechner/pi-ai": [
-				"../../../packages/coding-agent/src/core/extensions/pi-ai-extension-view.ts"
+				"../../../packages/coding-agent/src/core/extensions/aurel-extension-view.ts"
 			]
 		}
 	},

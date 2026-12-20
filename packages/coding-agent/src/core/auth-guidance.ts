@@ -1,7 +1,7 @@
 const UNKNOWN_PROVIDER = "unknown";
 
 export function getProviderLoginHelp(): string {
-	return "Use /login to log in to a provider via OAuth or API key, or run aurel setup.";
+	return "run /setup to connect a provider with a key, or use /login to sign in.";
 }
 
 export function formatNoModelsAvailableMessage(): string {

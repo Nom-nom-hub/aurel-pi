@@ -165,7 +165,7 @@ describe("startup dialog program status", () => {
 		const done = showFirstTimeSetup(SettingsManager.inMemory());
 		const terminal = await startedTerminal();
 		expect(terminal.reports).toEqual([
-			{ state: "blocked", app: "aurel", kind: "permission", message: "Opt-in to anonymous usage data sharing?" },
+			{ state: "blocked", app: "aurel", kind: "permission", message: "share anonymous usage data?" },
 		]);
 
 		terminal.type("\x1b");

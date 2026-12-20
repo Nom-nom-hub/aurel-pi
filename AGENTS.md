@@ -4,7 +4,7 @@ Guidance for people and coding agents working in this repository.
 
 ## what this repo is
 
-AUREL is a coding agent CLI. It keeps pi's engine (agent loop, providers, tools, storage, tests) and replaces the product name, visual identity and screen voice.
+AUREL is a coding agent CLI. It keeps the original engine (agent loop, providers, tools, storage, tests) and uses its own product name, visual identity and screen voice.
 
 - Repo: `Nom-nom-hub/aurel-pi`
 - CLI package: `packages/coding-agent` (`@aurel/cli`), binary `aurel`
@@ -14,7 +14,7 @@ AUREL is a coding agent CLI. It keeps pi's engine (agent loop, providers, tools,
 
 ## ground rules
 
-- Do not redesign engine internals unless the task asks. Keep pi's provider, tool, storage and test behavior.
+- Do not redesign engine internals unless the task asks. Keep the original provider, tool, storage and test behavior.
 - No user-visible string may say pi. User-visible text belongs in `packages/coding-agent/src/modes/interactive/aurel/strings/`.
 - Keep the MIT license and original license headers. Update `NOTICE` when attribution changes.
 - AUREL has no logo art or mascot. Only text, box-drawing characters and ASCII.
@@ -33,7 +33,7 @@ AUREL is a coding agent CLI. It keeps pi's engine (agent loop, providers, tools,
 - `markdown.ts`, `diff.ts`: AUREL markdown and diff styles.
 - `prompt-editor.ts`: wraps the real editor in the AUREL prompt card.
 
-All of these must render through the real pi-tui render path.
+All of these must render through the real terminal renderer path.
 
 ## checks
 
@@ -54,4 +54,4 @@ Requires Node.js 22.19 or newer. `AUREL_*` env vars are primary; `PI_*` names ar
 
 ## attribution
 
-AUREL is built on pi (earendil-works/pi, MIT). See `LICENSE` and `NOTICE`.
+AUREL keeps the original MIT license and attribution. See `LICENSE` and `NOTICE`.

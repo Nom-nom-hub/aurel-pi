@@ -1,7 +1,7 @@
 {
 	"name": "@earendil-works/pi-durable",
 	"version": "1.10.0",
-	"description": "Durable conversation, task, and document runtime for Pi",
+	"description": "Durable conversation, task, and document runtime for AUREL",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -176,7 +176,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/Nom-nom-hub/aurel-pi.git",
 		"directory": "packages/durable"
 	},
 	"engines": {

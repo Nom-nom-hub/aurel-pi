@@ -1,11 +1,11 @@
 {
-  description = "Pi coding agent";
+  description = "AUREL coding agent";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     # nixpkgs unstable no longer supports Intel macOS. Keep using the final
-    # Darwin branch that does so for pi's x86_64-darwin package.
+    # Darwin branch that does so for x86_64-darwin support.
     nixpkgs-darwin-x64.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
 
   };
@@ -35,20 +35,20 @@
     {
       packages = forAllSystems (system: {
         default = packageFor system;
-        pi = packageFor system;
+        aurel = packageFor system;
       });
 
       apps = forAllSystems (system: {
         default = {
           type = "app";
-          program = "${self.packages.${system}.default}/bin/pi";
-          meta.description = "Pi coding agent";
+          program = "${self.packages.${system}.default}/bin/aurel";
+          meta.description = "AUREL coding agent";
         };
-        pi = self.apps.${system}.default;
+        aurel = self.apps.${system}.default;
       });
 
       overlays.default = final: _previous: {
-        pi = final.callPackage ./nix/package.nix { source = self; };
+        aurel = final.callPackage ./nix/package.nix { source = self; };
       };
     };
 }

@@ -471,7 +471,7 @@ async function main() {
 	function handleSlashCommand(cmd: string): boolean {
 		switch (cmd) {
 			case "/select":
-				showSelectDialog("Pick a color", ["Red", "Green", "Blue", "Yellow"], (value) => {
+				showSelectDialog("pick a color", ["Red", "Green", "Blue", "Yellow"], (value) => {
 					if (value) {
 						outputLog.append(`${MAGENTA}${BOLD}Notification:${RESET} You picked: ${value}`);
 					} else {

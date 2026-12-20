@@ -118,16 +118,16 @@ const mcpOAuthJson = obj(
 			annotated(mcpOAuthProperties.clientName.schema, {
 				description:
 					"client_name sent with dynamic client registration, for servers that only accept known clients. " +
-					"Default: pi.",
+					"Default: aurel.",
 			}),
 		),
 		clientRegistration: opt(
 			annotated(mcpOAuthProperties.clientRegistration.schema, {
 				description:
-					"How pi identifies itself without clientId. auto (default): pi's Client ID Metadata Document on " +
-					"pi.dev when the authorization server supports it, otherwise dynamic client registration; with " +
+					"How aurel identifies itself without clientId. auto (default): dynamic client registration, " +
+					"or the provider metadata document when the server supports it; with " +
 					"clientName or a callbackUrl other than /callback on localhost or 127.0.0.1, always dynamic " +
-					"client registration. dcr: always dynamic client registration. cimd: always the document; " +
+					"client registration. dcr: always dynamic client registration. cimd: always the metadata document; " +
 					"cannot be combined with clientId or clientName, and callbackUrl must be /callback on " +
 					"localhost or 127.0.0.1.",
 			}),
@@ -177,7 +177,7 @@ const mcpHttpServerJson = obj(
 				{ provider: str({ minLength: 1, description: "A provider name, as used with /login." }) },
 				{
 					description:
-						"Send the credential of a pi provider instead of using OAuth. Allowed only in the user-level " +
+						"Send the credential of an aurel provider instead of using OAuth. Allowed only in the user-level " +
 						"mcp.json, and requires an https url except on loopback hosts, since the credential is sent " +
 						"to url.",
 				},

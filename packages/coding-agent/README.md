@@ -4,9 +4,10 @@ aurel is a coding agent for the terminal. point it at your code. it reads before
 
 This package ships the `aurel` command, the ember interface, themes and screen voice.
 
+The npm package is not published yet. Run it from a checkout or from a release archive:
+
 ```sh
-npm install -g @aurel/cli
-aurel
+node dist/bundle/cli.js
 ```
 
 - Config, data and sessions: `~/.aurel`

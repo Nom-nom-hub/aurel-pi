@@ -1,7 +1,7 @@
 {
 	"name": "@earendil-works/pi-mcp",
 	"version": "1.10.0",
-	"description": "Standalone Model Context Protocol client for pi and other applications",
+	"description": "Standalone Model Context Protocol client for AUREL and other applications",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -49,7 +49,7 @@
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/Nom-nom-hub/aurel-pi.git",
 		"directory": "packages/mcp"
 	},
 	"engines": {

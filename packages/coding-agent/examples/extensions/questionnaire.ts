@@ -5,7 +5,7 @@
  * Multiple questions: tab bar navigation between questions
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@aurel/cli";
 import {
 	Editor,
 	type EditorTheme,
@@ -81,8 +81,8 @@ function errorResult(
 	};
 }
 
-export default function questionnaire(pi: ExtensionAPI) {
-	pi.registerTool({
+export default function questionnaire(aurel: ExtensionAPI) {
+	aurel.registerTool({
 		name: "questionnaire",
 		label: "Questionnaire",
 		description:

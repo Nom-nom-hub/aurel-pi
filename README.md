@@ -24,13 +24,9 @@ Windows x64 (PowerShell, no admin):
 irm https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/install.ps1 | iex
 ```
 
-Both scripts download the latest release, verify it against `SHA256SUMS`, and put `aurel` on your PATH. Release assets also include the raw single-file executable and the `.tar.gz`/`.zip` archives.
+Both scripts download the latest GitHub Release, verify it against `SHA256SUMS`, extract the `aurel/` archive, and put `aurel` on your PATH. Release assets also include raw executables for checks; use the `.tar.gz` or `.zip` archive for a full install because the raw executable needs the sidecar files.
 
-With Node.js 22.19 or newer:
-
-```sh
-npm install -g @aurel/cli
-```
+No GitHub Release is published yet. The install commands work after the first version tag builds and publishes the release assets. The npm package `@aurel/cli` is not published yet.
 
 From a checkout:
 
@@ -47,7 +43,7 @@ node packages/coding-agent/dist/bundle/cli.js
 aurel
 ```
 
-If no provider is signed in, run `/login` or set a key such as `ANTHROPIC_API_KEY` before you start. Config, data and sessions live in `~/.aurel`.
+If no provider is connected, run `/setup` to pick a provider and save a key, or use `/login` to sign in with an account. You can also set a key such as `ANTHROPIC_API_KEY` before you start. Config, data and sessions live in `~/.aurel`.
 
 ## workflow commands
 
@@ -59,7 +55,7 @@ See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states
 
 ## headless run
 
-Run one whole job without the interface. AUREL sets a scope from the task, plans, does the work, runs the verifier, then exits. It never prompts. A write outside the project or a delete, move, or force-push command becomes a deny with one plain line saying what was not done. The loop stops at 30 steps by default; `--max-steps N` changes the cap. When the cap is hit, the verdict is PARTIAL.
+Run one whole job without the interface. AUREL sets a scope from the task, plans, does the work, runs the verifier, then exits. It never prompts. A write outside the project, a delete, move, or force-push shell command, or an unclassified tool becomes a deny with one plain line saying what was not done. The loop stops at 30 steps by default; `--max-steps N` changes the cap. When the cap is hit, the verdict is PARTIAL.
 
 ```sh
 aurel run "fix the failing parser test"
@@ -87,20 +83,20 @@ Exit codes: `0` when the verdict is VERIFIED, `1` when it is FAILED or PARTIAL, 
 
 ## keybindings
 
-The default bindings work as before: `Enter` submits, `Shift+Enter` adds a line, `/` opens commands, `!` runs bash, `Ctrl+O` expands tool output, `Ctrl+C` interrupts, `Ctrl+C` twice exits. `/help` lists every command and key.
+The default bindings: `Enter` submits, `Shift+Enter` adds a line, `/` opens commands, `!` runs bash, `Ctrl+O` expands tool output, `Ctrl+C` interrupts, `Ctrl+C` twice exits. `/help` or `?` opens the help card with the main commands and keys.
 
 ## config and data
 
 Config, data and sessions live in `~/.aurel`. AUREL does not import config or sessions from other coding agents.
 
-Environment variables use `AUREL_*`. Legacy environment variable names are accepted as fallbacks where practical:
+Environment variables use `AUREL_*`. Legacy names are accepted as fallbacks where practical:
 
 - `AUREL_CODING_AGENT_DIR`
 - `AUREL_CODING_AGENT_SESSION_DIR`
 - `AUREL_OFFLINE`
 - `AUREL_SHARE_VIEWER_URL`
 
-Project settings, extensions, skills and packages are read from `.aurel/`. A project with `.aurel` resources starts untrusted: those resources stay off until `/trust` saves a decision, or until you pass `--approve-project` / set `defaultProjectTrust` in settings. The startup trust dialog is gone; a single line tells you when the project is untrusted.
+Project settings, extensions, skills and packages are read from `.aurel/`. A project with `.aurel` resources starts untrusted: those resources stay off until `/trust` saves a decision, or until you pass `--approve` / set `defaultProjectTrust` in settings. The startup trust dialog is gone; a single line tells you when the project is untrusted.
 
 ## themes
 
@@ -109,7 +105,7 @@ Project settings, extensions, skills and packages are read from `.aurel/`. A pro
 ## docs and snapshots
 
 - [docs/workflow.md](docs/workflow.md) explains the lead and verifier workflow and when to run `/verify`.
-- [docs/screenshots](docs/screenshots) holds the 120x40 screens used in this README, rendered by `npm run ui:snapshots`.
+- [docs/screenshots](docs/screenshots) holds the terminal screens used in this README, rendered by `npm run ui:snapshots`.
 - [docs/ui-snapshots](docs/ui-snapshots) holds plain text and raw truecolor ANSI frames rendered by `npm run ui:snapshots`.
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [CHANGELOG.md](CHANGELOG.md)
