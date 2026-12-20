@@ -1,7 +1,7 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
     ▌  /scope [edit], /init, /help, /plan, /verify, /proof
-    ▌  /rewind [step], /race <task>
+    ▌  /rewind [step], /race <task>, /goal <goal>
     ▌  /self [test|remove|apply|reject] [name], /update, /settings
     ▌  /model <provider/model>, /tree, /thinking <level>, /scoped-models
     ▌  /export, /import, /share, /bug <description>, /copy, /name
@@ -10,7 +10,7 @@
     ▌  /provider, /cd <folder>, /theme <name>, /reload, /quit
     ▌  cli
     ▌  aurel <folder>, aurel init, aurel doctor, aurel verify
-    ▌  aurel race "<task>", aurel run "<task>"
+    ▌  aurel build "<goal>", aurel race "<task>", aurel run "<task>"
     ▌  keys
     ▌  esc    cancel; esc twice clears   ctrl+c stop turn; twice exits
     ▌  tab    complete highlighted       ctrl+o expand the last result

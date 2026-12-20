@@ -288,6 +288,37 @@
       "type": "string",
       "description": "Last release version announced by the background update check. Global only."
     },
+    "maxSteps": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Spend brake: maximum assistant steps per run. 0 disables the cap.",
+      "default": 30
+    },
+    "maxMinutes": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Spend brake: maximum wall-clock minutes per run. 0 disables the cap.",
+      "default": 120
+    },
+    "maxTokens": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991,
+      "description": "Spend brake: maximum estimated tokens per run. 0 disables the cap.",
+      "default": 0
+    },
+    "maxCost": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Spend brake: maximum estimated cost in USD per run. 0 disables the cap.",
+      "default": 0
+    },
+    "safeMode": {
+      "type": "boolean",
+      "description": "Ask before destructive actions such as deletes, force pushes, hard resets, package installs and broad overwrites. A trusted project can relax this in .aurel/settings.json.",
+      "default": true
+    },
     "enableAnalytics": {
       "type": "boolean",
       "description": "Opt in to analytics data sharing.",

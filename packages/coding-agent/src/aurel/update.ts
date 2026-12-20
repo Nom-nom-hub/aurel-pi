@@ -359,7 +359,7 @@ export async function downloadAndVerifyUpdate(
 	const target = selectUpdateAsset(release.version, platform, arch);
 	if (!target.ok) return { ok: false, message: target.message };
 	const plan = target.plan;
-	const sumsAsset = release.assets.find((asset) => asset.name === "SHA256SUMS");
+	const sumsAsset = release.assets.find((asset) => asset.name === "SHA256SUMS" || asset.name === "SHA256SUMS.txt");
 	if (!sumsAsset) {
 		return {
 			ok: false,
@@ -394,7 +394,10 @@ export async function downloadAndVerifyUpdate(
 		try {
 			bytes = await fetchBytes(fetchImpl, artifact.url, release.version, timeoutMs);
 		} catch (error) {
-			return { ok: false, message: formatError(error, `could not download ${plan.assetName}; nothing was installed`) };
+			return {
+				ok: false,
+				message: formatError(error, `could not download ${plan.assetName}; nothing was installed`),
+			};
 		}
 		const actual = sha256Hex(bytes);
 		if (actual !== expected) {
@@ -487,7 +490,8 @@ export async function installPreparedUpdate(
 		prepared.cleanup();
 		return {
 			ok: false,
-			message: "AUREL is not running from a packaged binary, so it cannot replace itself; use the release archive or npm.",
+			message:
+				"AUREL is not running from a packaged binary, so it cannot replace itself; use the release archive or npm.",
 		};
 	}
 	const staged = `${execPath}.aurel-update-${process.pid}`;
@@ -516,9 +520,7 @@ function powershellQuote(value: string): string {
 }
 
 /** PowerShell script that waits for the old process, runs the installer quietly, then starts AUREL again. */
-export function buildWindowsUpdateHelperScript(
-	plan: Extract<RestartPlan, { kind: "windows-installer" }>,
-): string {
+export function buildWindowsUpdateHelperScript(plan: Extract<RestartPlan, { kind: "windows-installer" }>): string {
 	const installerArgs = "/S";
 	const appArgs =
 		plan.args.length > 0 ? ` -ArgumentList @(${plan.args.map((arg) => powershellQuote(arg)).join(", ")})` : "";
@@ -543,7 +545,16 @@ export async function runUpdateRestart(plan: RestartPlan): Promise<number> {
 			try {
 				const helper = spawn(
 					"powershell.exe",
-					["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
+					[
+						"-NoProfile",
+						"-NonInteractive",
+						"-ExecutionPolicy",
+						"Bypass",
+						"-WindowStyle",
+						"Hidden",
+						"-EncodedCommand",
+						encoded,
+					],
 					{ detached: true, stdio: "ignore", windowsHide: true },
 				);
 				let settled = false;
@@ -561,7 +572,9 @@ export async function runUpdateRestart(plan: RestartPlan): Promise<number> {
 					finish(0);
 				});
 			} catch (error) {
-				process.stderr.write(`could not start the update helper: ${error instanceof Error ? error.message : String(error)}\n`);
+				process.stderr.write(
+					`could not start the update helper: ${error instanceof Error ? error.message : String(error)}\n`,
+				);
 				resolve(1);
 			}
 		});

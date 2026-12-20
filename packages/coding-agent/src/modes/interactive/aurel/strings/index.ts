@@ -2,6 +2,7 @@
 export { APPROVAL_STRINGS } from "./approval.ts";
 export { COMMON_STRINGS } from "./common.ts";
 export { DIALOG_STRINGS } from "./dialogs.ts";
+export { GOAL_STRINGS } from "./goal.ts";
 export { HELP_STRINGS } from "./help.ts";
 export { MARKDOWN_STRINGS } from "./markdown.ts";
 export { MENU_STRINGS } from "./menu.ts";

@@ -4,6 +4,10 @@ aurel is a coding agent for the terminal. point it at your code. it reads before
 
 ![aurel welcome screen](docs/screenshots/welcome.svg)
 
+## proof in every reply
+
+when AUREL says a task is done, it must show the proof it actually ran: the test or verify command and its result, or a plain statement that it could not test. this is enforced in code, not only in the prompt. if no passing test or verify run happened in that turn, the reply gets a clear `unproven` marker. if a run passed and the reply left out the proof, AUREL attaches the actual command, exit, output and changed file. `/verify` and `aurel verify` stay the proof source. no old result counts.
+
 ## the verifier idea
 
 the agent that writes the code does not grade its own work.
@@ -54,12 +58,33 @@ node packages/coding-agent/dist/bundle/cli.js
 - `/scope` writes the objective, the files in scope and the acceptance criteria. `/scope edit` changes a saved scope.
 - `/plan` maps ordered steps to the criteria they advance. `/plan edit` changes the saved plan.
 - `/verify` runs the independent verifier in a fresh context with read-only tools. Edits after a verify mark the result stale.
+- `/goal <goal>` works a goal in small steps with checks and commits, then writes `.aurel/goal-report.md`.
 
 See [docs/workflow.md](docs/workflow.md) for the lead and verifier roles, states, and when to verify.
 
+## overnight builder
+
+`/goal <goal>` or `aurel build "<goal>"` works a goal in small steps with no prompts. after each step it runs the project's check command (tests, verify, or `--verify-command`). it commits only passing steps. a failed step gets one fix attempt; if it still fails, the failure is recorded and the run stops cleanly. a morning report at `.aurel/goal-report.md` lists the goal, done steps with proof and commits, failed steps, and what is left. step and time caps apply.
+
+```sh
+aurel build "add retries to the fetch client"
+aurel build "fix the parser edge cases" --verify-command "npm test" --max-steps 12
+aurel build "refresh the docs" --json
+```
+
+![goal report card](docs/screenshots/goal.svg)
+
+## spend brakes and safe mode
+
+settings cap one run: `maxSteps` (30 by default), `maxMinutes` (120 by default), and optional `maxTokens` and `maxCost` (0 turns a cap off). when a cap is hit, the run stops cleanly, keeps the work, and says what was finished and what is left. the prompt status strip shows the cap status, and `/settings` has one entry for each brake.
+
+safe mode asks before destructive actions and shows the exact command that would run: deletes, force push, `reset --hard`, package installs, redirects, and broad shell removes or overwrites. a trusted project can relax it with `"safeMode": false` in `.aurel/settings.json`; the global `safeMode` setting also relaxes it.
+
+![brake status](docs/screenshots/brakes.svg)
+
 ## headless run
 
-Run one whole job without the interface. AUREL sets a scope from the task, plans, does the work, runs the verifier, then exits. It never prompts. A write outside the project, a delete, move, or force-push shell command, or an unclassified tool becomes a deny with one plain line saying what was not done. The loop stops at 30 steps by default; `--max-steps N` changes the cap. When the cap is hit, the verdict is PARTIAL.
+Run one whole job without the interface. AUREL sets a scope from the task, plans, does the work, runs the verifier, then exits. It never prompts. A write outside the project, a delete, move, or force-push shell command, or an unclassified tool becomes a deny with one plain line saying what was not done. The loop stops at 30 steps by default; `--max-steps N` changes the cap, and the `maxMinutes`, `maxTokens` and `maxCost` settings also apply. When a cap is hit, the verdict is PARTIAL and the work is kept.
 
 ```sh
 aurel run "fix the failing parser test"
@@ -77,11 +102,13 @@ Exit codes: `0` when the verdict is VERIFIED, `1` when it is FAILED or PARTIAL, 
 
 ![verify fail](docs/screenshots/verify-fail.svg)
 
+![unproven marker](docs/screenshots/unproven.svg)
+
 ## what is on screen
 
 - top rail: amber `aurel` wordmark, version, project, branch, model chips, context use and state glyph.
 - transcript: centered, capped at 108 columns; turn rails for `you`, `aurel` and `thinking`; compact tool lines; result cards capped at 8 lines; red error cards; one-line dim notices.
-- prompt card: five rows, with the status strip in the bottom border (`idle · ember · aurel/board · unverified · ctx 12% · ? help`). A braille spinner and elapsed time replace the state word while busy.
+- prompt card: five rows, with the status strip in the bottom border (`idle · ember · aurel/board · unverified · ctx 12% · ? help`). A braille spinner and elapsed time replace the state word while busy, and the active brake caps appear in amber when a run has caps set.
 - pickers: one floating panel style for commands, models, providers, themes and sessions.
 - themes: `ember` (default dark), `graphite` (neutral dark), `parchment` (light).
 

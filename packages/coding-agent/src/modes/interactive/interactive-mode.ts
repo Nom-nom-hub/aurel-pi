@@ -7,7 +7,12 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import type { AgentMessage, BeforeToolCallContext, BeforeToolCallResult, ThinkingLevel } from "@earendil-works/pi-agent-core";
+import type {
+	AgentMessage,
+	BeforeToolCallContext,
+	BeforeToolCallResult,
+	ThinkingLevel,
+} from "@earendil-works/pi-agent-core";
 import type { AuthEvent, AuthPrompt } from "@earendil-works/pi-ai";
 import {
 	type AssistantMessage,
@@ -37,8 +42,6 @@ import {
 	Container,
 	type DefaultTextStyle,
 	fuzzyFilter,
-	getCapabilities,
-	hyperlink,
 	Markdown,
 	matchesKey,
 	Spacer,
@@ -56,6 +59,69 @@ import {
 } from "@earendil-works/pi-tui";
 import chalk from "chalk";
 import { spawn } from "child_process";
+import {
+	type ApprovalChoice,
+	ApprovalPolicy,
+	type ApprovalRequest,
+	formatApprovalNotDone,
+	getToolApprovalRequest,
+} from "../../aurel/approval.ts";
+import { type BrakeKind, RunBrakes } from "../../aurel/brakes.ts";
+import {
+	evidenceToVerdict,
+	readVerificationEvidence,
+	writeStoredScope,
+	writeVerificationEvidence,
+} from "../../aurel/evidence.ts";
+import type { GoalReport } from "../../aurel/goal.ts";
+import {
+	evaluateReplyProof,
+	formatProofBlock,
+	isVerifyCommand,
+	readProof,
+	recordProofVerdict,
+	resultText,
+	type VerifyRun,
+} from "../../aurel/proof.ts";
+import { parseRaceArgs, RaceError, type RaceRunResult, RaceUnavailableError, runRace } from "../../aurel/race.ts";
+import { createHeadlessRaceRunner, resolveRaceModels } from "../../aurel/race-runner.ts";
+import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
+import {
+	findSetupProvider,
+	getSetupProviders,
+	type SetupProviderOption,
+	testSetupConnection,
+} from "../../aurel/setup.ts";
+import { computeTreeState } from "../../aurel/tree-state.ts";
+import {
+	areUpdateChecksDisabledByEnv,
+	checkForAurelUpdate,
+	downloadAndVerifyUpdate,
+	installPreparedUpdate,
+	type RestartPlan,
+	runUpdateRestart,
+	UPDATE_CHECK_INITIAL_DELAY_MS,
+	UPDATE_CHECK_INTERVAL_MS,
+	type UpdateRelease,
+} from "../../aurel/update.ts";
+import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
+import {
+	AUREL_ENTRY_TYPES,
+	parsePlan,
+	parseScope,
+	parseVerificationVerdict,
+	planTemplate,
+	readAurelMdCommands,
+	scopeTemplate,
+	type TaskPlan,
+	type TaskScope,
+	toPlanText,
+	toScopeText,
+	type VerificationVerdict,
+	VerificationWorkflow,
+} from "../../aurel/workflow.ts";
+import { parseGoalArgs, runGoalCliCommand } from "../../cli/goal-command.ts";
+import { writeStarterAurelMd } from "../../cli/init-command.ts";
 import {
 	APP_NAME,
 	APP_TITLE,
@@ -111,6 +177,7 @@ import {
 	resolveModelScopeFromModels,
 } from "../../core/model-resolver.ts";
 import { CredentialSynchronizationError } from "../../core/model-runtime.ts";
+import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_PROVIDER_ID, refreshOllama } from "../../core/ollama.ts";
 import { DefaultPackageManager } from "../../core/package-manager.ts";
 import { compareProviders } from "../../core/preferred-providers.ts";
 import { findMatchingProviders } from "../../core/provider-matching.ts";
@@ -130,7 +197,7 @@ import {
 	type UsageEntry,
 } from "../../core/session-manager.ts";
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
-import { writeStarterAurelMd } from "../../cli/init-command.ts";
+import { saveSetupKey } from "../../core/setup-keys.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
@@ -138,6 +205,7 @@ import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
 import { getUsageCostBreakdown } from "../../core/usage-totals.ts";
 import { getBranchSelection } from "../../core/virtual-models.ts";
+import { hasAurelMd, resolveFolder } from "../../core/working-folder.ts";
 import { addMcpServerConfig } from "../../extensions/mcp/config.ts";
 import { getChangelogPath, getNewEntries, normalizeChangelogLinks, parseChangelog } from "../../utils/changelog.ts";
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from "../../utils/clipboard.ts";
@@ -150,69 +218,26 @@ import { killTrackedDetachedChildren } from "../../utils/shell.ts";
 import { loadAllHighlightLanguages } from "../../utils/syntax-highlight.ts";
 import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
-import { reportBug } from "./bug-report.ts";
-import {
-	AUREL_ENTRY_TYPES,
-	parsePlan,
-	parseScope,
-	readAurelMdCommands,
-	parseVerificationVerdict,
-	planTemplate,
-	scopeTemplate,
-	type TaskPlan,
-	type TaskScope,
-	toPlanText,
-	toScopeText,
-	type VerificationVerdict,
-	VerificationWorkflow,
-} from "../../aurel/workflow.ts";
-import {
-	type ApprovalChoice,
-	type ApprovalRequest,
-	ApprovalPolicy,
-	formatApprovalNotDone,
-	getToolApprovalRequest,
-} from "../../aurel/approval.ts";
-import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
-import { formatProofBlock, readProof, recordProofVerdict } from "../../aurel/proof.ts";
-import { parseRaceArgs, RaceError, RaceUnavailableError, runRace, type RaceRunResult } from "../../aurel/race.ts";
-import { createHeadlessRaceRunner, resolveRaceModels } from "../../aurel/race-runner.ts";
-import { computeTreeState } from "../../aurel/tree-state.ts";
-import { evidenceToVerdict, readVerificationEvidence, writeStoredScope, writeVerificationEvidence } from "../../aurel/evidence.ts";
-import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
-import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
-import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_PROVIDER_ID, refreshOllama } from "../../core/ollama.ts";
-import { hasAurelMd, resolveFolder } from "../../core/working-folder.ts";
-import {
-	areUpdateChecksDisabledByEnv,
-	checkForAurelUpdate,
-	downloadAndVerifyUpdate,
-	installPreparedUpdate,
-	runUpdateRestart,
-	UPDATE_CHECK_INITIAL_DELAY_MS,
-	UPDATE_CHECK_INTERVAL_MS,
-	type RestartPlan,
-	type UpdateRelease,
-} from "../../aurel/update.ts";
-import { saveSetupKey } from "../../core/setup-keys.ts";
-import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
+import { AurelGoalCard } from "./aurel/goal-card.ts";
 import { AurelHelpCard } from "./aurel/help-card.ts";
+import { AurelLeftPanel, createAurelLayout } from "./aurel/layout.ts";
 import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
-import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
-import { MENU_STRINGS } from "./aurel/strings/menu.ts";
 import type { AurelPromptData } from "./aurel/prompt.ts";
-import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
+import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
+import { type AurelRailData, type AurelRailState, AurelTopRail } from "./aurel/rail.ts";
+import { AurelProofCard, AurelRaceCard, AurelRewindCard, AurelSelfCard, AurelUpdateCard } from "./aurel/self-card.ts";
+import { AurelSetupCard } from "./aurel/setup-card.ts";
 import { APPROVAL_STRINGS } from "./aurel/strings/approval.ts";
 import { COMMON_STRINGS } from "./aurel/strings/common.ts";
+import { MENU_STRINGS } from "./aurel/strings/menu.ts";
 import { NOTICE_STRINGS } from "./aurel/strings/notices.ts";
-import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
-import { AurelSetupCard } from "./aurel/setup-card.ts";
 import { PROMPT_STRINGS } from "./aurel/strings/prompt.ts";
 import { SETUP_STRINGS } from "./aurel/strings/setup.ts";
-import { AurelProofCard, AurelRaceCard, AurelRewindCard, AurelSelfCard, AurelUpdateCard } from "./aurel/self-card.ts";
+import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
 import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
+import { reportBug } from "./bug-report.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
@@ -233,7 +258,6 @@ import { formatKeyText, keyDisplayText, keyHint, keyText, rawKeyHint } from "./c
 import { LoginDialogComponent } from "./components/login-dialog.ts";
 import { createMarkdownTransform } from "./components/markdown-transform.ts";
 import { createMermaidMarkdownTransformer } from "./components/mermaid.ts";
-import { ModelSelectorComponent } from "./components/model-selector.ts";
 import {
 	type AuthSelectorProvider,
 	type AuthSelectorStatus,
@@ -243,7 +267,6 @@ import {
 } from "./components/oauth-selector.ts";
 import { createLoginMenuSelector } from "./components/radius-login-selector.ts";
 import { ScopedModelsSelectorComponent } from "./components/scoped-models-selector.ts";
-import { SessionSelectorComponent } from "./components/session-selector.ts";
 import { SettingsSelectorComponent } from "./components/settings-selector.ts";
 import { SkillInvocationMessageComponent } from "./components/skill-invocation-message.ts";
 import {
@@ -480,7 +503,9 @@ function hasAnyConfiguredProvider(runtime: {
 	getProviderAuthStatus?: (providerId: string) => { configured: boolean };
 }): boolean {
 	try {
-		return (runtime.getProviders?.() ?? []).some((provider) => runtime.getProviderAuthStatus?.(provider.id)?.configured === true);
+		return (runtime.getProviders?.() ?? []).some(
+			(provider) => runtime.getProviderAuthStatus?.(provider.id)?.configured === true,
+		);
 	} catch {
 		return false;
 	}
@@ -720,6 +745,16 @@ export class InteractiveMode {
 	// Tool execution tracking: toolCallId -> component
 	private pendingTools = new Map<string, ToolExecutionComponent>();
 
+	// Proof gate, brakes and goal builder state for the current run
+	private proofTurn:
+		| { verifyRuns: VerifyRun[]; changedFiles: Set<string>; argsByCall: Map<string, unknown> }
+		| undefined;
+	private pendingProofCheck: { text: string; changedFiles: string[] } | undefined;
+	private activeBrakes: RunBrakes | undefined;
+	private brakeTimer: ReturnType<typeof setInterval> | undefined;
+	private pendingBrakeNotice: string | undefined;
+	private goalRunning = false;
+
 	// Tool output expansion state
 	private toolOutputExpanded = false;
 
@@ -813,7 +848,6 @@ export class InteractiveMode {
 	private autoTrustOnReloadCwd: string | undefined;
 	private aurelBusySince: number | undefined;
 	private readonly workflow = new VerificationWorkflow();
-	private verificationRestored = false;
 	private verificationInFlight = false;
 	private staleOfferShown = false;
 	private lastAutoVerifyEntryId: string | undefined;
@@ -1236,11 +1270,7 @@ export class InteractiveMode {
 			});
 			this.transcriptScrollView = layout.transcript;
 			this.fullscreenLayoutRoot = layout.root;
-			this.mountInteractiveTui(this.renderer, [
-				this.documentContainer,
-				this.editorContainer,
-				this.footerContainer,
-			]);
+			this.mountInteractiveTui(this.renderer, [this.documentContainer, this.editorContainer, this.footerContainer]);
 		} else {
 			const viewport = createChatViewport({
 				document: this.documentContainer,
@@ -2524,7 +2554,9 @@ export class InteractiveMode {
 	}
 
 	private crashReportInstructions(): string {
-		const resume = this.session.sessionFile ? `run \`${APP_NAME} -r\` to resume the session, then` : `start ${APP_NAME} and`;
+		const resume = this.session.sessionFile
+			? `run \`${APP_NAME} -r\` to resume the session, then`
+			: `start ${APP_NAME} and`;
 		return `To report this crash: ${resume} run /bug. The crash details are attached automatically.`;
 	}
 
@@ -3716,6 +3748,11 @@ export class InteractiveMode {
 				await this.handleRaceCommand(text);
 				return;
 			}
+			if (text === "/goal" || text.startsWith("/goal ")) {
+				this.editor.setText("");
+				await this.handleGoalCommand(text);
+				return;
+			}
 			if (text === "/trust") {
 				this.showTrustSelector();
 				this.editor.setText("");
@@ -3875,10 +3912,18 @@ export class InteractiveMode {
 		// happens after its message_end reaches listeners. The reply's message_start or the run's end sees it.
 		if (event.type === "message_start" || event.type === "agent_settled") this.programResume?.reportIfNone();
 		if (event.type === "agent_settled") void this.maybeShowPendingUpdate?.();
+		if (!this.goalRunning && event.type === "message_end" && event.message.role === "assistant") {
+			this.recordRunAssistant?.(event.message as AssistantMessage);
+		}
 
 		switch (event.type) {
 			case "agent_start":
 				this.pendingTools.clear();
+				if (!this.goalRunning) {
+					this.proofTurn = { verifyRuns: [], changedFiles: new Set(), argsByCall: new Map() };
+					this.pendingProofCheck = undefined;
+					this.startRunBrakes?.();
+				}
 				// Restore main escape handler if retry handler is still active
 				// (retry success event fires later, but we need main handler now)
 				if (this.retryEscapeHandler) {
@@ -4028,6 +4073,18 @@ export class InteractiveMode {
 
 			case "message_end":
 				if (event.message.role === "user") break;
+				if (!this.goalRunning && event.message.role === "assistant") {
+					const message = event.message as AssistantMessage;
+					const hasToolCall = message.content.some((block) => block.type === "toolCall");
+					if (!hasToolCall && message.stopReason !== "aborted" && message.stopReason !== "error") {
+						this.queueReplyProof?.(
+							message.content
+								.filter((block) => block.type === "text")
+								.map((block) => (block.type === "text" ? block.text : ""))
+								.join("\n"),
+						);
+					}
+				}
 				if (this.streamingComponent && event.message.role === "assistant") {
 					this.streamingMessage = event.message;
 					let errorMessage: string | undefined;
@@ -4073,6 +4130,7 @@ export class InteractiveMode {
 				break;
 
 			case "tool_execution_start": {
+				if (!this.goalRunning) this.ensureProofTurn?.().argsByCall.set(event.toolCallId, event.args);
 				// Nested calls (from codemode scripts) are shown inside their parent's row.
 				if (event.parentToolCallId) break;
 				let component = this.pendingTools.get(event.toolCallId);
@@ -4109,6 +4167,8 @@ export class InteractiveMode {
 			}
 
 			case "tool_execution_end": {
+				if (!this.goalRunning)
+					this.recordToolProof?.(event.toolCallId, event.toolName, event.result, event.isError);
 				if (event.isError) this.maybeShowInstallChangeWarning();
 				if (!event.isError && (event.toolName === "write" || event.toolName === "edit")) {
 					this.markWorkflowStale();
@@ -4144,6 +4204,10 @@ export class InteractiveMode {
 				// The session records deferred user bash results when the run settles; show them there too.
 				this.flushPendingBashComponents();
 				await this.onAgentSettledWorkflow();
+				if (!this.goalRunning) {
+					this.flushReplyProof?.();
+					this.flushBrakeNotice?.();
+				}
 				this.ui.requestRender();
 				await this.checkShutdownRequested();
 				break;
@@ -4783,7 +4847,6 @@ export class InteractiveMode {
 		if (this.workflow.lastVerdict?.verdict === "VERIFIED") {
 			this.workflow.reconcileTreeState(computeTreeState(cwd));
 		}
-		this.verificationRestored = true;
 		this.staleOfferShown = false;
 	}
 
@@ -4871,7 +4934,8 @@ export class InteractiveMode {
 	private getConfiguredSetupInfo(): { providerId: string; modelId: string } {
 		const runtime = this.session.modelRuntime;
 		const sessionModel = this.session.state?.model;
-		let providerId = sessionModel?.provider && sessionModel.provider !== "unknown" ? sessionModel.provider : undefined;
+		let providerId =
+			sessionModel?.provider && sessionModel.provider !== "unknown" ? sessionModel.provider : undefined;
 		if (!providerId) {
 			try {
 				providerId = runtime
@@ -4886,14 +4950,22 @@ export class InteractiveMode {
 		if (!modelId) {
 			try {
 				modelId =
-					runtime.getModels(providerId).find((model) => model.id === defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider])?.id ??
+					runtime
+						.getModels(providerId)
+						.find(
+							(model) =>
+								model.id === defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider],
+						)?.id ??
 					runtime.getProvider(providerId)?.getDefaultModelId?.() ??
 					runtime.getAvailableSnapshot().find((model) => model.provider === providerId)?.id;
 			} catch {
 				modelId = undefined;
 			}
 		}
-		return { providerId, modelId: modelId ?? defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider] ?? "default" };
+		return {
+			providerId,
+			modelId: modelId ?? defaultModelPerProvider[providerId as keyof typeof defaultModelPerProvider] ?? "default",
+		};
 	}
 
 	private handleSetupCommand(): void {
@@ -4959,7 +5031,9 @@ export class InteractiveMode {
 				return;
 			}
 			if (choice === "1" || choice === "change key") {
-				const option = findSetupProvider(this.session.modelRuntime, flow.providerId) ?? getSetupProviders(this.session.modelRuntime)[0];
+				const option =
+					findSetupProvider(this.session.modelRuntime, flow.providerId) ??
+					getSetupProviders(this.session.modelRuntime)[0];
 				this.editor.setText("");
 				if (!option) {
 					this.addSetupNotice(SETUP_STRINGS.noProviders);
@@ -5040,7 +5114,11 @@ export class InteractiveMode {
 			this.addSetupNotice(message ?? OLLAMA_NO_MODELS_TEXT);
 			return;
 		}
-		const items: AurelPanelItem[] = models.map((model) => ({ name: model.id, description: OLLAMA_PROVIDER_ID, hint: "enter" }));
+		const items: AurelPanelItem[] = models.map((model) => ({
+			name: model.id,
+			description: OLLAMA_PROVIDER_ID,
+			hint: "enter",
+		}));
 		this.showAurelPanel({
 			title: MENU_STRINGS.titles.ollamaModels,
 			items,
@@ -5199,7 +5277,10 @@ export class InteractiveMode {
 			const result = this.session.rewindStore.restoreBefore(step);
 			this.session.refreshSelfExtensions();
 			this.markWorkflowStale();
-			const lines = result.restored.map((item) => `${item.displayPath}: ${item.action === "restored" ? "restored" : item.action === "deleted" ? "removed" : "left as user edit"}`);
+			const lines = result.restored.map(
+				(item) =>
+					`${item.displayPath}: ${item.action === "restored" ? "restored" : item.action === "deleted" ? "removed" : "left as user edit"}`,
+			);
 			this.addWorkflowNotice(`rewound to before step ${step}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`);
 			for (const warning of result.warnings) this.showWarning(warning);
 		} catch (error) {
@@ -5238,7 +5319,7 @@ export class InteractiveMode {
 			this.showError("no model selected for race mode");
 			return;
 		}
-		let models;
+		let models: Awaited<ReturnType<typeof resolveRaceModels>>;
 		try {
 			models = await resolveRaceModels({
 				currentModel: model,
@@ -5252,7 +5333,9 @@ export class InteractiveMode {
 			return;
 		}
 		const cwd = this.sessionManager.getCwd();
-		this.addWorkflowNotice(`racing · A ${models.current.provider}/${models.current.id} · B ${models.second.provider}/${models.second.id} · isolated copies`);
+		this.addWorkflowNotice(
+			`racing · A ${models.current.provider}/${models.current.id} · B ${models.second.provider}/${models.second.id} · isolated copies`,
+		);
 		try {
 			const result = await runRace({
 				cwd,
@@ -5304,7 +5387,9 @@ export class InteractiveMode {
 				commandSource: "AUREL.md",
 			};
 		} else if (aurelMd) {
-			this.addWorkflowNotice("AUREL.md has no commands under the commands that must pass; criteria keep their own checks.");
+			this.addWorkflowNotice(
+				"AUREL.md has no commands under the commands that must pass; criteria keep their own checks.",
+			);
 		}
 		this.workflow.setScope(scope);
 		this.staleOfferShown = false;
@@ -5342,6 +5427,160 @@ export class InteractiveMode {
 		this.ui.requestRender();
 	}
 
+	private ensureProofTurn(): { verifyRuns: VerifyRun[]; changedFiles: Set<string>; argsByCall: Map<string, unknown> } {
+		this.proofTurn ??= { verifyRuns: [], changedFiles: new Set(), argsByCall: new Map() };
+		return this.proofTurn;
+	}
+
+	private startRunBrakes(): void {
+		this.stopBrakeTimer();
+		const brakes = new RunBrakes({
+			maxSteps: this.settingsManager.getMaxSteps(),
+			maxMinutes: this.settingsManager.getMaxMinutes(),
+			maxTokens: this.settingsManager.getMaxTokens(),
+			maxCost: this.settingsManager.getMaxCost(),
+		});
+		this.activeBrakes = brakes;
+		this.pendingBrakeNotice = undefined;
+		if (brakes.limits.maxMinutes > 0) {
+			this.brakeTimer = setInterval(() => {
+				const hit = this.activeBrakes?.check();
+				if (hit) this.triggerBrakeStop(hit);
+			}, 1000);
+			this.brakeTimer.unref?.();
+		}
+	}
+
+	private stopBrakeTimer(): void {
+		if (this.brakeTimer) clearInterval(this.brakeTimer);
+		this.brakeTimer = undefined;
+	}
+
+	private recordRunAssistant(message: AssistantMessage): void {
+		const brakes = this.activeBrakes;
+		if (!brakes) return;
+		if (message.content.some((block) => block.type === "toolCall")) brakes.addStep();
+		brakes.addUsage({ tokens: message.usage?.totalTokens, cost: message.usage?.cost?.total });
+		const hit = brakes.check();
+		if (hit) this.triggerBrakeStop(hit);
+	}
+
+	private triggerBrakeStop(kind: BrakeKind): void {
+		const brakes = this.activeBrakes;
+		if (!brakes || this.pendingBrakeNotice) return;
+		const line = brakes.stopLine() ?? `brakes: ${kind} cap reached`;
+		this.pendingBrakeNotice = line;
+		void this.session.abort();
+	}
+
+	private flushBrakeNotice(): void {
+		this.stopBrakeTimer();
+		if (!this.pendingBrakeNotice) return;
+		const line = this.pendingBrakeNotice;
+		this.pendingBrakeNotice = undefined;
+		this.addWorkflowNotice(line);
+	}
+
+	private recordToolProof(toolCallId: string, toolName: string, result: unknown, isError: boolean): void {
+		const turn = this.ensureProofTurn();
+		const args = turn.argsByCall.get(toolCallId);
+		turn.argsByCall.delete(toolCallId);
+		const record = args && typeof args === "object" ? (args as Record<string, unknown>) : undefined;
+		if (toolName === "bash" || toolName === "powershell" || toolName === "shell") {
+			const command = typeof record?.command === "string" ? record.command : undefined;
+			if (command && isVerifyCommand(command)) {
+				turn.verifyRuns.push({
+					command: command.trim(),
+					passed: !isError,
+					exitCode: isError ? 1 : 0,
+					output: resultText(result),
+				});
+			}
+			return;
+		}
+		if (!isError && ["write", "write_file", "edit", "edit_file", "multi_edit"].includes(toolName)) {
+			const path =
+				typeof record?.path === "string"
+					? record.path
+					: typeof record?.file_path === "string"
+						? record.file_path
+						: typeof record?.filePath === "string"
+							? record.filePath
+							: undefined;
+			if (path) turn.changedFiles.add(path);
+		}
+	}
+
+	private queueReplyProof(text: string): void {
+		const turn = this.ensureProofTurn();
+		this.pendingProofCheck = { text, changedFiles: [...turn.changedFiles] };
+	}
+
+	private flushReplyProof(): void {
+		const pending = this.pendingProofCheck;
+		this.pendingProofCheck = undefined;
+		if (!pending || this.verificationInFlight) return;
+		const turn = this.ensureProofTurn();
+		const result = evaluateReplyProof({
+			replyText: pending.text,
+			verifyRuns: turn.verifyRuns,
+			changedFiles: [...new Set([...pending.changedFiles, ...turn.changedFiles])],
+		});
+		if (!result.checked) return;
+		if (result.marker) this.addWorkflowNotice(result.marker);
+		else if (result.proofBlock) this.addWorkflowNotice(result.proofBlock);
+	}
+
+	private async handleGoalCommand(text: string): Promise<void> {
+		const raw = text.slice("/goal".length).trim();
+		if (!raw) {
+			this.addWorkflowNotice("usage: /goal <goal>. works in small steps with checks; writes .aurel/goal-report.md.");
+			return;
+		}
+		const goal = raw.replace(/^(["'])(.*)\1$/s, "$2").trim();
+		const parsed = parseGoalArgs([goal]);
+		if (!parsed.ok) {
+			this.showWarning(parsed.error);
+			return;
+		}
+		this.goalRunning = true;
+		this.stopBrakeTimer();
+		this.activeBrakes = undefined;
+		this.addWorkflowNotice(`goal started · no prompts · checks after each step`);
+		this.ui.requestRender();
+		let report: GoalReport | undefined;
+		try {
+			const code = await runGoalCliCommand([goal], {
+				cwd: this.sessionManager.getCwd(),
+				agentDir: getAgentDir(),
+				stdout: (line) => this.addWorkflowNotice(line),
+				stderr: (line) => this.showWarning(line),
+				onReport: (value) => {
+					report = value;
+				},
+				createHost: async () => ({
+					session: this.session,
+					model: this.session.state.model,
+					modelRuntime: this.session.modelRuntime,
+					dispose: async () => {},
+				}),
+			});
+			if (!report) {
+				this.showWarning(code === 2 ? "goal could not start" : "goal stopped before it wrote a report");
+			}
+		} catch (error) {
+			this.showError(`goal failed: ${error instanceof Error ? error.message : String(error)}`);
+		} finally {
+			this.goalRunning = false;
+			this.session.setToolApprovalHandler?.((context, signal) => this.handleToolApproval(context, signal));
+			if (report) {
+				this.chatContainer.addChild(new Spacer(1));
+				this.chatContainer.addChild(new AurelGoalCard(report));
+			}
+			this.ui.requestRender();
+		}
+	}
+
 	private async runVerification(automatic: boolean): Promise<void> {
 		if (this.verificationInFlight) return;
 		const scope = this.workflow.scope;
@@ -5377,31 +5616,49 @@ export class InteractiveMode {
 
 	private applyVerifierOutput(output: string, scope: TaskScope): void {
 		const parsed = parseVerificationVerdict(output, scope);
-		const commands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
-		const verdict: VerificationVerdict =
-			parsed.verdict ??
-			({
-				verdict: "FAILED",
-				criteria: scope.criteria.map((criterion) => ({
-					id: criterion.id,
-					statement: criterion.statement,
-					result: "MISSING" as const,
-					evidence: "verifier returned no structured verdict",
-				})),
-				gaps: parsed.errors.length > 0 ? parsed.errors : ["malformed verifier output"],
-				...(commands.length > 0 ? { commands } : {}),
-				raw: output,
-				timestamp: new Date().toISOString(),
-			});
+		const commands = [
+			...new Set(
+				scope.criteria
+					.map((criterion) => criterion.command)
+					.filter((command): command is string => Boolean(command)),
+			),
+		];
+		const verdict: VerificationVerdict = parsed.verdict ?? {
+			verdict: "FAILED",
+			criteria: scope.criteria.map((criterion) => ({
+				id: criterion.id,
+				statement: criterion.statement,
+				result: "MISSING" as const,
+				evidence: "verifier returned no structured verdict",
+			})),
+			gaps: parsed.errors.length > 0 ? parsed.errors : ["malformed verifier output"],
+			...(commands.length > 0 ? { commands } : {}),
+			raw: output,
+			timestamp: new Date().toISOString(),
+		};
 		verdict.treeState = computeTreeState(this.sessionManager.getCwd());
 		if (!parsed.ok && parsed.verdict) {
 			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
 		}
 		writeVerificationEvidence(this.sessionManager.getCwd(), verdict, { scope });
 		const previousProof = readProof(this.sessionManager.getCwd());
-		recordProofVerdict(this.sessionManager.getCwd(), verdict, previousProof?.file ? { path: previousProof.file, line: previousProof.line } : undefined);
+		recordProofVerdict(
+			this.sessionManager.getCwd(),
+			verdict,
+			previousProof?.file ? { path: previousProof.file, line: previousProof.line } : undefined,
+		);
 		this.workflow.applyVerdict(parsed.verdict ? { ...parsed, verdict } : { ...parsed, verdict, ok: false });
 		this.staleOfferShown = false;
+		const proofTurn = !this.goalRunning ? this.ensureProofTurn?.() : undefined;
+		if (proofTurn) {
+			const passed = verdict.verdict === "VERIFIED";
+			proofTurn.verifyRuns.push({
+				command: commands.length > 0 ? commands.join(" && ") : "aurel verify",
+				passed,
+				exitCode: passed ? 0 : 1,
+				output: verdict.gaps.length > 0 ? verdict.gaps.join("; ") : verdict.verdict,
+			});
+		}
 		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.verdict, verdict);
 	}
 
@@ -5471,12 +5728,17 @@ export class InteractiveMode {
 		} else if (setupNeeded) {
 			placeholder = PROMPT_STRINGS.setupPlaceholder;
 		}
+		const brakeStatus =
+			this.activeBrakes && (state === "working" || this.activeBrakes.hit || this.pendingBrakeNotice)
+				? this.activeBrakes.status()
+				: undefined;
 		return {
 			state,
 			themeName: theme.name ?? "ember",
 			sessionName: this.sessionManager.getSessionName() || "aurel/session",
 			contextPercent: this.session.getContextUsage()?.percent ?? null,
 			verification: returnCheck?.state ?? this.workflow.state,
+			...(brakeStatus ? { brakeStatus } : {}),
 			busyElapsed,
 			spinnerFrame: Math.floor(Date.now() / 90),
 			setupNeeded,
@@ -5995,7 +6257,13 @@ export class InteractiveMode {
 		const release = this.pendingBackgroundUpdate;
 		if (!release || this.isShuttingDown || !this.isInitialized) return;
 		if (!this.settingsManager.getCheckForUpdates()) return;
-		if (this.updatePromptActive || this.session.isStreaming || this.activeSelectorToken || this.extensionDialogs.length > 0) return;
+		if (
+			this.updatePromptActive ||
+			this.session.isStreaming ||
+			this.activeSelectorToken ||
+			this.extensionDialogs.length > 0
+		)
+			return;
 		this.pendingBackgroundUpdate = undefined;
 		this.settingsManager.setUpdateNoticeVersion(release.version);
 		void this.showUpdatePrompt(release);
@@ -6417,6 +6685,9 @@ export class InteractiveMode {
 		context: BeforeToolCallContext,
 		signal?: AbortSignal,
 	): Promise<BeforeToolCallResult | undefined> {
+		const safeMode =
+			typeof this.settingsManager?.getSafeMode === "function" ? this.settingsManager.getSafeMode() : true;
+		if (!safeMode) return undefined;
 		const request = getToolApprovalRequest(context.toolCall.name, context.args, this.sessionManager.getCwd());
 		if (!request) return undefined;
 		if (this.approvalSession !== this.session) {
@@ -6558,6 +6829,11 @@ export class InteractiveMode {
 					quietStartup: this.settingsManager.getQuietStartup(),
 					clearOnShrink: this.settingsManager.getClearOnShrink(),
 					showTerminalProgress: this.settingsManager.getShowTerminalProgress(),
+					maxSteps: this.settingsManager.getMaxSteps(),
+					maxMinutes: this.settingsManager.getMaxMinutes(),
+					maxTokens: this.settingsManager.getMaxTokens(),
+					maxCost: this.settingsManager.getMaxCost(),
+					safeMode: this.settingsManager.getSafeMode(),
 					tuiMode: this.ui.mode,
 					fullscreenExitOutput: this.settingsManager.getFullscreenExitOutput(),
 					fullscreenScrollbar: this.settingsManager.getFullscreenScrollbar(),
@@ -6719,6 +6995,26 @@ export class InteractiveMode {
 					},
 					onShowTerminalProgressChange: (enabled) => {
 						this.settingsManager.setShowTerminalProgress(enabled);
+					},
+					onMaxStepsChange: (steps) => {
+						this.settingsManager.setMaxSteps(steps);
+						this.showStatus(`Max steps per run: ${steps === 0 ? "off" : steps}`);
+					},
+					onMaxMinutesChange: (minutes) => {
+						this.settingsManager.setMaxMinutes(minutes);
+						this.showStatus(`Max minutes per run: ${minutes === 0 ? "off" : minutes}`);
+					},
+					onMaxTokensChange: (tokens) => {
+						this.settingsManager.setMaxTokens(tokens);
+						this.showStatus(`Max tokens per run: ${tokens === 0 ? "off" : tokens}`);
+					},
+					onMaxCostChange: (cost) => {
+						this.settingsManager.setMaxCost(cost);
+						this.showStatus(`Max cost per run: ${cost === 0 ? "off" : `$${cost}`}`);
+					},
+					onSafeModeChange: (enabled) => {
+						this.settingsManager.setSafeMode(enabled);
+						this.showStatus(`Safe mode: ${enabled ? "on" : "off"}`);
 					},
 					onTuiModeChange: (mode) => {
 						if (!this.switchTuiMode(mode)) {
@@ -7004,11 +7300,16 @@ export class InteractiveMode {
 		const items: AurelPanelItem[] = models.map((model) => ({
 			name: model.id,
 			description: model.label ? `${model.provider} ${COMMON_STRINGS.dot} ${model.label}` : model.provider,
-			hint: model.provider === this.session.model?.provider && model.id === this.session.model?.id ? "current" : "enter",
+			hint:
+				model.provider === this.session.model?.provider && model.id === this.session.model?.id
+					? "current"
+					: "enter",
 		}));
 		const selectedIndex = Math.max(
 			0,
-			models.findIndex((model) => model.provider === this.session.model?.provider && model.id === this.session.model?.id),
+			models.findIndex(
+				(model) => model.provider === this.session.model?.provider && model.id === this.session.model?.id,
+			),
 		);
 		const ollamaMessage = getOllamaMessage(this.session.modelRuntime);
 		if (ollamaMessage && (models.length === 0 || this.session.model?.provider === OLLAMA_PROVIDER_ID)) {
@@ -7020,7 +7321,9 @@ export class InteractiveMode {
 			items,
 			selectedIndex,
 			onSelect: (item) => {
-				const model = byId.get(`${item.description?.split(" ")[0]}/${item.name}`) ?? models.find((entry) => entry.id === item.name);
+				const model =
+					byId.get(`${item.description?.split(" ")[0]}/${item.name}`) ??
+					models.find((entry) => entry.id === item.name);
 				if (model) void selectModel(model);
 			},
 		});
@@ -7069,7 +7372,14 @@ export class InteractiveMode {
 		const current = this.themeController.getThemeSelection();
 		const items: AurelPanelItem[] = themes.map((name) => ({
 			name,
-			description: name === "ember" ? "warm amber on deep ink" : name === "graphite" ? "neutral dark" : name === "parchment" ? "warm paper" : "theme",
+			description:
+				name === "ember"
+					? "warm amber on deep ink"
+					: name === "graphite"
+						? "neutral dark"
+						: name === "parchment"
+							? "warm paper"
+							: "theme",
 			hint: name === current ? "current" : "enter",
 		}));
 		this.showAurelPanel({
@@ -7437,10 +7747,7 @@ export class InteractiveMode {
 	private async showSessionSelector(): Promise<void> {
 		let sessions: Awaited<ReturnType<typeof SessionManager.list>>;
 		try {
-			sessions = await SessionManager.list(
-				this.sessionManager.getCwd(),
-				this.sessionManager.getCustomSessionDir(),
-			);
+			sessions = await SessionManager.list(this.sessionManager.getCwd(), this.sessionManager.getCustomSessionDir());
 		} catch (error) {
 			this.showError(error instanceof Error ? error.message : String(error));
 			return;
@@ -7459,7 +7766,10 @@ export class InteractiveMode {
 		this.showAurelPanel({
 			title: MENU_STRINGS.titles.sessions,
 			items,
-			selectedIndex: Math.max(0, sessions.slice(0, 12).findIndex((session) => session.path === currentPath)),
+			selectedIndex: Math.max(
+				0,
+				sessions.slice(0, 12).findIndex((session) => session.path === currentPath),
+			),
 			onSelect: (item) => {
 				const index = items.indexOf(item);
 				const session = sessions.slice(0, 12)[index];
@@ -7850,10 +8160,9 @@ export class InteractiveMode {
 					const savedProvider = session.settingsManager.getDefaultProvider();
 					const savedModelId = session.settingsManager.getDefaultModel();
 					const hasSavedDefault = Boolean(savedProvider && savedModelId);
-					const savedModel =
-						hasSavedDefault
-							? availableModels.find((model) => model.provider === savedProvider && model.id === savedModelId)
-							: undefined;
+					const savedModel = hasSavedDefault
+						? availableModels.find((model) => model.provider === savedProvider && model.id === savedModelId)
+						: undefined;
 					if (accountDefault) {
 						const previous = getBranchSelection(session.sessionManager.getBranch(), (provider, id) =>
 							session.modelRuntime.getModel(provider, id),
@@ -8776,9 +9085,7 @@ export class InteractiveMode {
 			});
 			if (result.cancelled) return;
 		} catch (error: unknown) {
-			this.showError(
-				`cannot open ${resolved.path}: ${error instanceof Error ? error.message : String(error)}`,
-			);
+			this.showError(`cannot open ${resolved.path}: ${error instanceof Error ? error.message : String(error)}`);
 			return;
 		}
 		this.previousProjectVerdict = await findLatestProjectVerdict(

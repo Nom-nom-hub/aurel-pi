@@ -31,17 +31,18 @@ import { runAuthLogin } from "./cli/auth-login.ts";
 import { runAuthLogout } from "./cli/auth-logout.ts";
 import { createProcessLoginTerminal } from "./cli/auth-terminal.ts";
 import { resolveCredentialForPrint } from "./cli/credential-print.ts";
+import { runDoctorCommand } from "./cli/doctor-command.ts";
 import { processFileArguments } from "./cli/file-processor.ts";
+import { runGoalCliCommand } from "./cli/goal-command.ts";
+import { runInitCommand } from "./cli/init-command.ts";
 import { buildInitialMessage } from "./cli/initial-message.ts";
 import { listModels } from "./cli/list-models.ts";
-import { runDoctorCommand } from "./cli/doctor-command.ts";
-import { runHeadlessCliCommand } from "./cli/run-command.ts";
-import { runVerifyCliCommand } from "./cli/verify-command.ts";
-import { runRaceCliCommand } from "./cli/race-command.ts";
-import { runInitCommand } from "./cli/init-command.ts";
 import { createProjectTrustContext } from "./cli/project-trust.ts";
+import { runRaceCliCommand } from "./cli/race-command.ts";
+import { runHeadlessCliCommand } from "./cli/run-command.ts";
 import { selectSession } from "./cli/session-picker.ts";
 import { shouldRunFirstTimeSetup, showFirstTimeSetup, showStartupSelector } from "./cli/startup-ui.ts";
+import { runVerifyCliCommand } from "./cli/verify-command.ts";
 import { APP_NAME, ENV_SESSION_DIR, expandTildePath, getAgentDir, getPackageDir, VERSION } from "./config.ts";
 import { type CreateAgentSessionRuntimeFactory, createAgentSessionRuntime } from "./core/agent-session-runtime.ts";
 import {
@@ -626,7 +627,8 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 	// Commands and startup selectors can load user-authored themes before runtime creation.
 	setThemeJsonValidator(validateThemeJson);
 	const extensionFactories = [...builtInExtensions, ...(options?.extensionFactories ?? [])];
-	const offlineMode = args.includes("--offline") || isTruthyEnvFlag(process.env.AUREL_OFFLINE ?? process.env.PI_OFFLINE);
+	const offlineMode =
+		args.includes("--offline") || isTruthyEnvFlag(process.env.AUREL_OFFLINE ?? process.env.PI_OFFLINE);
 	if (offlineMode) {
 		process.env.AUREL_OFFLINE = "1";
 		process.env.PI_OFFLINE = "1";
@@ -666,7 +668,9 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		try {
 			process.chdir(cwd);
 		} catch (error) {
-			console.error(chalk.red(`Error: cannot open ${cwd}: ${error instanceof Error ? error.message : String(error)}`));
+			console.error(
+				chalk.red(`Error: cannot open ${cwd}: ${error instanceof Error ? error.message : String(error)}`),
+			);
 			process.exit(1);
 		}
 	}
@@ -702,6 +706,15 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 
 	if (args[0] === "race") {
 		process.exitCode = await runRaceCliCommand(args.slice(1), {
+			cwd,
+			agentDir: getAgentDir(),
+			offline: offlineMode,
+		});
+		return;
+	}
+
+	if (args[0] === "build") {
+		process.exitCode = await runGoalCliCommand(args.slice(1), {
 			cwd,
 			agentDir: getAgentDir(),
 			offline: offlineMode,

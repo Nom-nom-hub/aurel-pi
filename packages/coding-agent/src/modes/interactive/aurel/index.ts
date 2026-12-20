@@ -2,6 +2,7 @@
 export * from "./approval-card.ts";
 export * from "./dialog.ts";
 export * from "./diff.ts";
+export * from "./goal-card.ts";
 export * from "./grid.ts";
 export * from "./help-card.ts";
 export * from "./layout.ts";

@@ -29,6 +29,13 @@ export const SETTINGS_DEFAULTS = {
 	defaultProjectTrust: "ask",
 	collapseChangelog: false,
 	checkForUpdates: true,
+	// Spend and time brakes for one run. 0 disables that cap.
+	maxSteps: 30,
+	maxMinutes: 120,
+	maxTokens: 0,
+	maxCost: 0,
+	// Ask before destructive actions. A trusted project can relax this in .aurel/settings.json.
+	safeMode: true,
 	enableAnalytics: false,
 	enableSkillCommands: true,
 	terminal: {

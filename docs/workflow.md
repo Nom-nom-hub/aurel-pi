@@ -46,6 +46,36 @@ While the state is not `verified`, the completion guard refuses to call the task
 what failed or what is unverified. After a failed verdict, it names the failing criteria, for
 example: `not done: C2 failed verification. run /verify to check this.`
 
+## Proof in every reply
+
+Every finished reply is checked in code. When the reply says the work is done, or files changed in
+that turn, AUREL checks for a passing test, check, or `/verify` run in the same turn. No run gives a
+clear `unproven` marker under the reply. A passing run with no proof line in the reply gets the
+actual proof block attached: command, exit, output, and changed file. `/verify` and `aurel verify`
+stay the proof source, and old results do not count.
+
+## Overnight goal builder
+
+`/goal <goal>` and `aurel build "<goal>"` work a goal in small steps with no prompts. AUREL plans
+the goal into ordered steps, runs the step, then runs the project's check command: tests, verify,
+or `--verify-command`. Only passing steps are committed. A failed step gets one fix attempt; if it
+still fails, the failure is recorded and the run stops. Step and time brakes apply. The morning
+report at `.aurel/goal-report.md` lists the goal, done steps with proof and commits, failed steps,
+and what is left. Exit codes: `0` all steps passed and checked, `1` stopped early with work kept,
+`2` could not start.
+
+## Spend brakes and safe mode
+
+The settings `maxSteps`, `maxMinutes`, `maxTokens` and `maxCost` cap one run. `maxSteps` defaults
+to 30 and `maxMinutes` to 120; token and cost caps default to 0 (off). When a cap is hit, AUREL
+stops cleanly, keeps the work, and says what was finished and what is left. The prompt status strip
+shows the cap status during the run and after a brake stop.
+
+Safe mode is on by default. Destructive actions ask first and show exactly what would run:
+deletes, force push, `reset --hard`, package installs, and broad shell removes or overwrites. A
+trusted project can relax it with `"safeMode": false` in `.aurel/settings.json`; the global
+`safeMode` setting also relaxes it.
+
 ## Cards
 
 A passing verify card shows the verdict, the criteria, the evidence, the pass time, and the check

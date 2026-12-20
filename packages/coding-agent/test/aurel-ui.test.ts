@@ -1,29 +1,38 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { type Component, Container, getCapabilities, setCapabilities, TuiAltScreen, visibleWidth } from "@earendil-works/pi-tui";
+import {
+	type Component,
+	Container,
+	getCapabilities,
+	setCapabilities,
+	TuiAltScreen,
+	visibleWidth,
+} from "@earendil-works/pi-tui";
 import { beforeAll, describe, expect, it } from "vitest";
 import { VirtualTerminal } from "../../tui/test/virtual-terminal.ts";
+import type { TaskPlan, TaskScope, VerificationVerdict } from "../src/aurel/workflow.ts";
 import {
+	APPROVAL_STRINGS,
 	AurelApprovalCard,
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
+	AurelGoalCard,
 	AurelHelpCard,
 	AurelNotice,
 	AurelPanel,
 	type AurelPanelItem,
 	AurelPlanCard,
 	AurelPromptCard,
+	type AurelRailState,
 	AurelResultCard,
 	AurelScopeCard,
 	AurelToolLine,
 	AurelTopRail,
-	type AurelRailState,
 	AurelUserMessage,
 	AurelVerifyCard,
 	AurelWelcome,
-	APPROVAL_STRINGS,
 	createAurelLayout,
 	createPermissionCard,
 	createPlanCard,
@@ -31,8 +40,13 @@ import {
 	MENU_STRINGS,
 	NOTICE_STRINGS,
 } from "../src/modes/interactive/aurel/index.ts";
-import { DEFAULT_THEME_NAME, getAvailableThemes, getThemeByName, initTheme, theme } from "../src/modes/interactive/theme/theme.ts";
-import type { TaskPlan, TaskScope, VerificationVerdict } from "../src/aurel/workflow.ts";
+import {
+	DEFAULT_THEME_NAME,
+	getAvailableThemes,
+	getThemeByName,
+	initTheme,
+	theme,
+} from "../src/modes/interactive/theme/theme.ts";
 
 process.env.COLORTERM = "truecolor";
 setCapabilities({ ...getCapabilities(), trueColor: true });
@@ -82,7 +96,10 @@ function parseAnsi(line: string): { cells: Cell[]; spans: Span[] } {
 					index = end + 1;
 					continue;
 				}
-				const params = line.slice(index + 2, end).split(";").map((part) => part.trim());
+				const params = line
+					.slice(index + 2, end)
+					.split(";")
+					.map((part) => part.trim());
 				let cursor = 0;
 				while (cursor < params.length) {
 					const code = Number.parseInt(params[cursor] ?? "0", 10);
@@ -198,7 +215,17 @@ const promptData = {
 	verification: "unverified" as const,
 };
 
-function makePrompt(options: { text?: string; state?: typeof promptData.state; elapsed?: string; spinnerFrame?: number; focused?: boolean; verification?: typeof promptData.verification | "verified" | "stale" } = {}): AurelPromptCard {
+function makePrompt(
+	options: {
+		text?: string;
+		state?: typeof promptData.state;
+		elapsed?: string;
+		spinnerFrame?: number;
+		focused?: boolean;
+		verification?: typeof promptData.verification | "verified" | "stale";
+		brakeStatus?: string;
+	} = {},
+): AurelPromptCard {
 	return new AurelPromptCard({
 		text: options.text ?? "",
 		focused: options.focused ?? false,
@@ -208,6 +235,7 @@ function makePrompt(options: { text?: string; state?: typeof promptData.state; e
 			verification: options.verification ?? "unverified",
 			busyElapsed: options.elapsed,
 			spinnerFrame: options.spinnerFrame,
+			...(options.brakeStatus ? { brakeStatus: options.brakeStatus } : {}),
 		}),
 	});
 }
@@ -317,6 +345,59 @@ function themes(): AurelPanelItem[] {
 	];
 }
 
+const sampleGoal = {
+	goal: "add retries to the fetch client",
+	startedAt: "2026-12-20T22:00:00.000Z",
+	endedAt: "2026-12-20T22:08:00.000Z",
+	status: "stopped" as const,
+	stopReason: "step failed after one fix attempt",
+	verifyCommand: "npx vitest run test/fetch.test.ts",
+	limits: { maxSteps: 30, maxMinutes: 120, maxTokens: 0, maxCost: 0 },
+	usage: { steps: 3, minutes: 8, tokens: 48000, cost: 0.12 },
+	stepsDone: [
+		{
+			index: 0,
+			step: "add retry option types and defaults",
+			status: "done" as const,
+			attempts: 1,
+			proofs: [
+				{
+					command: "npx vitest run test/fetch.test.ts",
+					exitCode: 0,
+					passed: true,
+					output: "Test Files 1 passed (1), Tests 8 passed (8)",
+					durationMs: 640,
+					attempt: 1,
+					at: "2026-12-20T22:02:00.000Z",
+				},
+			],
+			commit: "a1b2c3d4e5f6",
+		},
+	],
+	steps: [],
+	failed: [
+		{
+			index: 1,
+			step: "retry 429 and 503 responses with backoff",
+			attempts: 2,
+			reason: "tests failed after one fix attempt",
+			proofs: [
+				{
+					command: "npx vitest run test/fetch.test.ts",
+					exitCode: 1,
+					passed: false,
+					output: "FAIL test/fetch.test.ts: expected 3 retries, received 1",
+					durationMs: 700,
+					attempt: 2,
+					at: "2026-12-20T22:08:00.000Z",
+				},
+			],
+		},
+	],
+	left: ["retry 429 and 503 responses with backoff", "add a test for timeout retries"],
+	reportPath: ".aurel/goal-report.md",
+};
+
 interface Scenario {
 	name: string;
 	document: Component[];
@@ -328,17 +409,28 @@ interface Scenario {
 function scenarios(): Scenario[] {
 	const long = Array.from({ length: 14 }, (_, index) => `line ${index + 1}: const value = readCell(context);`);
 	return [
-		{ name: "welcome", document: [new AurelWelcome({ project: "aurel-pi", branch: "main", model: "claude-sonnet-4" })], prompt: makePrompt() },
+		{
+			name: "welcome",
+			document: [new AurelWelcome({ project: "aurel-pi", branch: "main", model: "claude-sonnet-4" })],
+			prompt: makePrompt(),
+		},
 		{
 			name: "active-turn",
 			document: [
 				new AurelUserMessage("read src/main.rs and show me the entry point"),
 				new AurelAssistantMessage([
 					{ kind: "thinking", text: "Find the main function first." },
-					{ kind: "text", text: "The entry point is `fn main()` in **src/main.rs**.\n\n- arguments are checked first\n\nSee [the loader](https://example.invalid/loader)." },
+					{
+						kind: "text",
+						text: "The entry point is `fn main()` in **src/main.rs**.\n\n- arguments are checked first\n\nSee [the loader](https://example.invalid/loader).",
+					},
 				]),
 				new AurelToolLine({ toolName: "read_file", arg: "src/main.rs", status: "done" }),
-				new AurelResultCard({ title: "result · read_file", lines: ["1  fn main() {", "2      run()", "3  }"], lineCount: 3 }),
+				new AurelResultCard({
+					title: "result · read_file",
+					lines: ["1  fn main() {", "2      run()", "3  }"],
+					lineCount: 3,
+				}),
 				new AurelDiff(formatAurelDiff(["let quiet = false;"], ["let quiet = true;"])),
 			],
 			prompt: makePrompt({ state: "working", elapsed: "0:12", spinnerFrame: 2 }),
@@ -371,10 +463,18 @@ function scenarios(): Scenario[] {
 			}),
 			railState: "waiting",
 		},
-		{ name: "plan", document: [new AurelUserMessage("move the prompt card")], prompt: makePrompt({ state: "waiting" }), panel: createPlanCard("1. grid\n2. prompt\n3. tests") },
+		{
+			name: "plan",
+			document: [new AurelUserMessage("move the prompt card")],
+			prompt: makePrompt({ state: "waiting" }),
+			panel: createPlanCard("1. grid\n2. prompt\n3. tests"),
+		},
 		{
 			name: "scope",
-			document: [new AurelUserMessage("add the lead and verifier workflow to the interactive shell"), new AurelScopeCard(sampleScope)],
+			document: [
+				new AurelUserMessage("add the lead and verifier workflow to the interactive shell"),
+				new AurelScopeCard(sampleScope),
+			],
 			prompt: makePrompt({ state: "waiting" }),
 		},
 		{
@@ -384,17 +484,56 @@ function scenarios(): Scenario[] {
 		},
 		{
 			name: "verify-pass",
-			document: [new AurelUserMessage("verify the lead and verifier workflow"), new AurelVerifyCard(sampleVerdictPass)],
+			document: [
+				new AurelUserMessage("verify the lead and verifier workflow"),
+				new AurelVerifyCard(sampleVerdictPass),
+			],
 			prompt: makePrompt({ verification: "verified" }),
 		},
 		{
 			name: "verify-fail",
-			document: [new AurelUserMessage("verify the lead and verifier workflow"), new AurelVerifyCard(sampleVerdictFail)],
+			document: [
+				new AurelUserMessage("verify the lead and verifier workflow"),
+				new AurelVerifyCard(sampleVerdictFail),
+			],
 			prompt: makePrompt({ state: "error" }),
 		},
 		{
+			name: "goal",
+			document: [new AurelUserMessage("/goal add retries to the fetch client"), new AurelGoalCard(sampleGoal)],
+			prompt: makePrompt(),
+		},
+		{
+			name: "brakes",
+			document: [
+				new AurelUserMessage("refactor the retry layer"),
+				new AurelNotice(
+					"brakes: token cap reached (100k/100k tok). stopped cleanly; work is kept. finished: work up to 3 steps. left: the rest of the run.",
+				),
+			],
+			prompt: makePrompt({
+				state: "working",
+				elapsed: "4:12",
+				brakeStatus: "brakes 3/30 steps · 4/120m · 100k/100k tok",
+			}),
+		},
+		{
+			name: "unproven",
+			document: [
+				new AurelUserMessage("fix the retry test"),
+				new AurelAssistantMessage([{ kind: "text", text: "Fixed the retry test. All tests pass now." }]),
+				new AurelNotice(
+					"unproven: no verify run happened in this turn. run /verify or a test command before calling it done.",
+				),
+			],
+			prompt: makePrompt(),
+		},
+		{
 			name: "error",
-			document: [new AurelUserMessage("run the build"), new AurelErrorCard("build failed: prompt.ts:42: unused binding")],
+			document: [
+				new AurelUserMessage("run the build"),
+				new AurelErrorCard("build failed: prompt.ts:42: unused binding"),
+			],
 			prompt: makePrompt({ state: "error" }),
 		},
 		{
@@ -403,8 +542,18 @@ function scenarios(): Scenario[] {
 			prompt: makePrompt({ text: "/" }),
 			panel: makePanel(MENU_STRINGS.titles.commands, commands(), 1),
 		},
-		{ name: "model-picker", document: [new AurelNotice("choose a model.")], prompt: makePrompt(), panel: makePanel(MENU_STRINGS.titles.models, models(), 0) },
-		{ name: "theme-picker", document: [new AurelNotice("preview follows the selected row.")], prompt: makePrompt(), panel: makePanel(MENU_STRINGS.titles.themes, themes(), 0) },
+		{
+			name: "model-picker",
+			document: [new AurelNotice("choose a model.")],
+			prompt: makePrompt(),
+			panel: makePanel(MENU_STRINGS.titles.models, models(), 0),
+		},
+		{
+			name: "theme-picker",
+			document: [new AurelNotice("preview follows the selected row.")],
+			prompt: makePrompt(),
+			panel: makePanel(MENU_STRINGS.titles.themes, themes(), 0),
+		},
 		{ name: "help", document: [new AurelHelpCard()], prompt: makePrompt() },
 		{ name: "esc-cleared", document: [], prompt: makePrompt({ focused: true }) },
 		{
@@ -436,7 +585,11 @@ function scenarios(): Scenario[] {
 
 class TestTerminal extends VirtualTerminal {}
 
-async function renderScene(scene: Scenario, width: number, height: number): Promise<{ text: string[]; ansi: string[] }> {
+async function renderScene(
+	scene: Scenario,
+	width: number,
+	height: number,
+): Promise<{ text: string[]; ansi: string[] }> {
 	initTheme("ember");
 	const terminal = new TestTerminal(width, height);
 	const ui = new TuiAltScreen(terminal, false, undefined, { mouse: false, copyOnSelect: false });
@@ -518,7 +671,10 @@ describe("top rail", () => {
 		expect(line.startsWith(" aurel 0.1.0 ")).toBe(true);
 		expect(line.endsWith("ctx 12% ◇")).toBe(true);
 		const parsed = parseAnsi(rail.render(190)[0] ?? "");
-		const wordmark = parsed.cells.slice(1, 6).map((cell) => cell.char).join("");
+		const wordmark = parsed.cells
+			.slice(1, 6)
+			.map((cell) => cell.char)
+			.join("");
 		expect(wordmark).toBe("aurel");
 		expect(parsed.cells[1]?.fg).toBe("#f0b45f");
 		expect(parsed.cells[1]?.bold).toBe(true);
@@ -622,11 +778,23 @@ describe("pickers", () => {
 				const marker = cells.find((cell) => cell.char === "›");
 				expect(marker?.fg).toBe("#f0b45f");
 				expect(marker?.bg).toBe("#2a2416");
-				const nameStart = cells.findIndex((cell, index) => cells.slice(index, index + item.name.length).map((entry) => entry.char).join("") === item.name && cell.bg === "#2a2416");
+				const nameStart = cells.findIndex(
+					(cell, index) =>
+						cells
+							.slice(index, index + item.name.length)
+							.map((entry) => entry.char)
+							.join("") === item.name && cell.bg === "#2a2416",
+				);
 				expect(nameStart).toBeGreaterThanOrEqual(0);
 				for (let i = 0; i < item.name.length; i++) expect(cells[nameStart + i]?.fg).toBe("#f0b45f");
 				if (item.hint) {
-					const hintStart = cells.findIndex((cell, index) => cells.slice(index, index + item.hint!.length).map((entry) => entry.char).join("") === item.hint && cell.bg === "#2a2416");
+					const hintStart = cells.findIndex(
+						(cell, index) =>
+							cells
+								.slice(index, index + item.hint!.length)
+								.map((entry) => entry.char)
+								.join("") === item.hint && cell.bg === "#2a2416",
+					);
 					expect(hintStart).toBeGreaterThanOrEqual(0);
 					expect(cells[hintStart]?.fg).toBe("#f0b45f");
 				}
@@ -635,7 +803,11 @@ describe("pickers", () => {
 	});
 
 	it("shows scroll indicators inside the border when the list exceeds the visible window", () => {
-		const items = Array.from({ length: 10 }, (_, index) => ({ name: `model-${index + 1}`, description: "test", hint: "enter" }));
+		const items = Array.from({ length: 10 }, (_, index) => ({
+			name: `model-${index + 1}`,
+			description: "test",
+			hint: "enter",
+		}));
 		const panel = new AurelPanel({ title: MENU_STRINGS.titles.models, items, selectedIndex: 5, maxVisible: 6 });
 		const lines = panel.render(64);
 		const text = lines.map((line) => strip(line)).join("\n");
@@ -696,7 +868,10 @@ describe("transcript components", () => {
 			new AurelUserMessage("read src/main.rs"),
 			new AurelAssistantMessage([
 				{ kind: "thinking", text: "check the entry point first" },
-				{ kind: "text", text: "## entry\nUse `fn main()` in **src/main.rs**.\n\n> reads before it writes\n\n- one\n- two\n\nSee [docs](https://example.invalid)." },
+				{
+					kind: "text",
+					text: "## entry\nUse `fn main()` in **src/main.rs**.\n\n> reads before it writes\n\n- one\n- two\n\nSee [docs](https://example.invalid).",
+				},
 			]),
 			new AurelToolLine({ toolName: "read_file", arg: "src/main.rs", status: "done" }),
 			new AurelDiff(formatAurelDiff(["let quiet = false;"], ["let quiet = true;", "let ember = true;"])),
@@ -784,7 +959,7 @@ describe("transcript components", () => {
 		expect(corners[0]?.fg).toBe("#f0b45f");
 		expect(corners[1]?.fg).toBe("#262a36");
 		expect(corners[2]?.fg).toBe("#262a36");
-		expect((corners[1]?.char ? topCells.indexOf(corners[1]) - topCells.indexOf(corners[0]!) : 0)).toBe(36);
+		expect(corners[1]?.char ? topCells.indexOf(corners[1]) - topCells.indexOf(corners[0]!) : 0).toBe(36);
 
 		const narrow = new AurelWelcome(
 			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
@@ -866,6 +1041,9 @@ describe("snapshot harness output", () => {
 		"plan-card",
 		"verify-pass",
 		"verify-fail",
+		"goal",
+		"brakes",
+		"unproven",
 		"self",
 		"rewind",
 		"race",

@@ -1,17 +1,17 @@
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
 
 describe("stage 11 packaging", () => {
-	it("keeps the product version at aurel 0.2.1", () => {
+	it("keeps the product version at aurel 0.3.0", () => {
 		const pkg = JSON.parse(readFileSync(join(ROOT, "packages", "coding-agent", "package.json"), "utf8"));
 		const rootPkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
 		expect(pkg.name).toBe("@aurel/cli");
-		expect(pkg.version).toBe("0.2.1");
+		expect(pkg.version).toBe("0.3.0");
 		expect(pkg.bin).toEqual({ aurel: "dist/bundle/cli.js" });
-		expect(rootPkg.version).toBe("0.2.1");
+		expect(rootPkg.version).toBe("0.3.0");
 	});
 
 	it("ships only the AUREL package files and legal files", () => {
@@ -31,9 +31,10 @@ describe("stage 11 packaging", () => {
 		expect(notice).toContain("https://github.com/earendil-works/pi");
 	});
 
-	it("has honest 0.2.1, 0.2.0, 0.1.4, 0.1.3, 0.1.2, 0.1.1 and 0.1.0 changelog entries in root and package", () => {
+	it("has honest 0.3.0, 0.2.1, 0.2.0, 0.1.4, 0.1.3, 0.1.2, 0.1.1 and 0.1.0 changelog entries in root and package", () => {
 		for (const path of ["CHANGELOG.md", join("packages", "coding-agent", "CHANGELOG.md")]) {
 			const text = readFileSync(join(ROOT, path), "utf8");
+			expect(text).toContain("## 0.3.0");
 			expect(text).toContain("## 0.2.1");
 			expect(text).toContain("## 0.2.0");
 			expect(text).toContain("## 0.1.4");

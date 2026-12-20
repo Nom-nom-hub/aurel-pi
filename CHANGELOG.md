@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+Proof in every reply: every assistant reply is checked in code, not only by prompt. When a reply says work is done, or files changed in that turn, AUREL looks for a passing test or verify run in the same turn. If there is none, the reply gets a clear `unproven` marker with what to run. If a run passed, the actual proof block (command, exit, output, changed file) is attached when the reply omitted it. `aurel verify` and `/verify` remain the proof source; no old result is reused.
+
+Overnight builder: `/goal <goal>` and `aurel build "<goal>"` work a goal in small steps with no prompts. The goal is planned into steps, then after each step AUREL runs the project's check command (tests, verify, or `--verify-command`). Only passing steps are committed. A failed step gets one fix attempt; if it still fails, the failure is recorded and the run stops cleanly. A morning report at `.aurel/goal-report.md` lists the goal, done steps with proof and commits, failed steps with the failing output, and what is left. Step and time caps apply, and `aurel build --json` prints the report as one object.
+
+Spend and time brakes: settings for max steps, max minutes, and optional max tokens and estimated cost per run (`maxSteps`, `maxMinutes`, `maxTokens`, `maxCost`; 0 turns a cap off). Interactive and headless runs stop cleanly when a cap is hit, keep the work done so far, and say what was finished and what is left. The prompt status line shows the cap status, and `/settings` has entries for each brake. Safe mode: destructive actions ask first and show the exact command, including deletes, force push, `reset --hard`, package installs, redirects and broad shell removes or overwrites. A trusted project can relax it with `"safeMode": false` in `.aurel/settings.json`. New `/goal` card and brake status line follow the ember theme. Release assets now include `SHA256SUMS.txt` alongside `SHA256SUMS`.
+
 ## 0.2.1
 
 AUREL now remembers the model you pick. `/model` and the `/model` picker save the provider and model id as the user default, including ollama and custom `models.json` entries, and restore it on every start, `aurel <folder>`, new sessions and `/cd`. Loading a provider key later does not reset the saved default, and a one-session model choice from a run does not overwrite it.

@@ -109,19 +109,18 @@
 <rect x="54.5" y="408" width="595" height="18" fill="#12141b"/>
 <rect x="649.5" y="408" width="8.5" height="18" fill="#12141b"/>
 <text x="12" y="422" xml:space="preserve" fill="#c8ccd6"><tspan>    </tspan><tspan fill="#5d667e">│</tspan><tspan>                                                                      </tspan><tspan fill="#5d667e">│</tspan><tspan>    </tspan></text>
-<rect x="46" y="426" width="8.5" height="18" fill="#12141b"/>
-<rect x="54.5" y="426" width="8.5" height="18" fill="#12141b"/>
-<rect x="63" y="426" width="119" height="18" fill="#12141b"/>
-<rect x="182" y="426" width="25.5" height="18" fill="#12141b"/>
-<rect x="207.5" y="426" width="42.5" height="18" fill="#12141b"/>
-<rect x="250" y="426" width="25.5" height="18" fill="#12141b"/>
-<rect x="275.5" y="426" width="93.5" height="18" fill="#12141b"/>
-<rect x="369" y="426" width="25.5" height="18" fill="#12141b"/>
-<rect x="394.5" y="426" width="85" height="18" fill="#12141b"/>
-<rect x="479.5" y="426" width="25.5" height="18" fill="#12141b"/>
-<rect x="505" y="426" width="59.5" height="18" fill="#12141b"/>
-<rect x="564.5" y="426" width="76.5" height="18" fill="#12141b"/>
-<rect x="641" y="426" width="8.5" height="18" fill="#12141b"/>
+<rect x="46" y="426" width="17" height="18" fill="#12141b"/>
+<rect x="63" y="426" width="8.5" height="18" fill="#12141b"/>
+<rect x="71.5" y="426" width="119" height="18" fill="#12141b"/>
+<rect x="190.5" y="426" width="25.5" height="18" fill="#12141b"/>
+<rect x="216" y="426" width="42.5" height="18" fill="#12141b"/>
+<rect x="258.5" y="426" width="25.5" height="18" fill="#12141b"/>
+<rect x="284" y="426" width="93.5" height="18" fill="#12141b"/>
+<rect x="377.5" y="426" width="25.5" height="18" fill="#12141b"/>
+<rect x="403" y="426" width="85" height="18" fill="#12141b"/>
+<rect x="488" y="426" width="25.5" height="18" fill="#12141b"/>
+<rect x="513.5" y="426" width="59.5" height="18" fill="#12141b"/>
+<rect x="573" y="426" width="68" height="18" fill="#12141b"/>
 <rect x="649.5" y="426" width="8.5" height="18" fill="#12141b"/>
-<text x="12" y="440" xml:space="preserve" fill="#c8ccd6"><tspan>    </tspan><tspan fill="#5d667e">└</tspan><tspan> </tspan><tspan fill="#f0b45f">⠹ working 0:12</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#f0b45f">ember</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">aurel/board</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">unverified</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan fill="#7b849b"> · ? help</tspan><tspan> </tspan><tspan fill="#5d667e">┘</tspan><tspan>    </tspan></text>
+<text x="12" y="440" xml:space="preserve" fill="#c8ccd6"><tspan>    </tspan><tspan fill="#5d667e">└─</tspan><tspan> </tspan><tspan fill="#f0b45f">⠹ working 0:12</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#f0b45f">ember</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">aurel/board</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">unverified</tspan><tspan fill="#7b849b"> · </tspan><tspan fill="#8b93a7">ctx 12%</tspan><tspan fill="#7b849b"> · ? hel</tspan><tspan>…</tspan><tspan fill="#5d667e">┘</tspan><tspan>    </tspan></text>
 </svg>

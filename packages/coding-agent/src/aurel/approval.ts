@@ -9,6 +9,9 @@ export type ApprovalKind =
 	| "bash-delete"
 	| "bash-move"
 	| "bash-force-push"
+	| "bash-reset-hard"
+	| "bash-install"
+	| "bash-overwrite"
 	| "tool-unclassified";
 export type ApprovalChoice = "allow-once" | "allow-session" | "deny";
 
@@ -22,13 +25,76 @@ export interface ApprovalRequest {
 	key: string;
 }
 
-const DELETE_COMMANDS = new Set(["rm", "rmdir", "unlink", "shred", "srm", "trash", "del", "erase", "rd", "remove-item", "ri"]);
+const DELETE_COMMANDS = new Set([
+	"rm",
+	"rmdir",
+	"unlink",
+	"shred",
+	"srm",
+	"trash",
+	"del",
+	"erase",
+	"rd",
+	"remove-item",
+	"ri",
+]);
 const MOVE_COMMANDS = new Set(["mv", "move", "ren", "rename", "move-item", "mi"]);
+const OVERWRITE_COMMANDS = new Set([
+	"cp",
+	"copy",
+	"copy-item",
+	"cpi",
+	"rsync",
+	"robocopy",
+	"tee",
+	"dd",
+	"truncate",
+	"install",
+	"scp",
+	"set-content",
+	"add-content",
+	"out-file",
+]);
+const PACKAGE_INSTALLERS = new Set([
+	"npm",
+	"pnpm",
+	"yarn",
+	"bun",
+	"pip",
+	"pip3",
+	"pipx",
+	"uv",
+	"poetry",
+	"pipenv",
+	"conda",
+	"mamba",
+	"apt",
+	"apt-get",
+	"dnf",
+	"yum",
+	"apk",
+	"pacman",
+	"zypper",
+	"brew",
+	"port",
+	"choco",
+	"winget",
+	"scoop",
+	"cargo",
+	"go",
+	"gem",
+	"composer",
+	"dotnet",
+	"nuget",
+]);
+const INSTALL_SUBCOMMANDS = new Set(["install", "i", "add", "ci", "require", "upgrade", "update"]);
 const SHELL_WRAPPERS = new Set(["sudo", "doas", "env", "command", "builtin", "nohup", "time", "exec", "xargs"]);
 const WRAPPER_OPTIONS_WITH_VALUE = new Set(["-u", "-g", "-C", "-h", "-p", "-n", "-I", "-L", "-P", "-s"]);
 
 function commandName(token: string): string {
-	return basename(token).toLowerCase().replace(/\.exe$/, "");
+	return basename(token)
+		.toLowerCase()
+		.replace(/\.exe$/, "");
 }
 
 /** Split a shell command into simple command token lists. */
@@ -93,7 +159,15 @@ export function splitShellSegments(command: string): string[][] {
 
 function parseGitCommand(args: string[]): { subcommand?: string; rest: string[] } {
 	let index = 0;
-	const optionsWithValue = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--exec-path"]);
+	const optionsWithValue = new Set([
+		"-C",
+		"-c",
+		"--git-dir",
+		"--work-tree",
+		"--namespace",
+		"--config-env",
+		"--exec-path",
+	]);
 	while (index < args.length) {
 		const arg = args[index]!;
 		if (arg === "--") {
@@ -122,6 +196,78 @@ function isForcePushFlag(arg: string): boolean {
 
 function isForcePush(gitArgs: string[]): boolean {
 	return gitArgs.some((arg) => isForcePushFlag(arg) || (arg.startsWith("+") && arg.length > 1));
+}
+
+function isPackageInstall(command: string, args: string[]): boolean {
+	if (!PACKAGE_INSTALLERS.has(command)) return false;
+	const first = args.find((arg) => !arg.startsWith("-"))?.toLowerCase();
+	if (command === "dotnet")
+		return args.some((arg) => arg.toLowerCase() === "add") && args.some((arg) => arg.toLowerCase() === "package");
+	if (command === "uv")
+		return first === "pip" ? args.includes("install") : first === "add" || first === "sync" || first === "install";
+	if (command === "python" || command === "python3") return false;
+	if (command === "pacman") return args.some((arg) => arg === "-S" || arg === "--sync");
+	if (command === "apk") return first === "add";
+	if (command === "go") return first === "install" || first === "get";
+	if (command === "npm" || command === "pnpm" || command === "yarn" || command === "bun") {
+		return Boolean(first && INSTALL_SUBCOMMANDS.has(first));
+	}
+	return Boolean(first && INSTALL_SUBCOMMANDS.has(first));
+}
+
+function isInlineEdit(command: string, _args: string[], rawTokens: string[]): boolean {
+	if (command === "sed" || command === "perl") {
+		return rawTokens.some(
+			(arg) => arg === "-i" || arg.startsWith("-i") || arg === "--in-place" || arg.startsWith("--in-place="),
+		);
+	}
+	return false;
+}
+
+/** True when an unquoted `>` or `>>` redirect writes to a real file rather than a device or fd. */
+function hasFileRedirect(command: string): boolean {
+	let quote: "'" | '"' | null = null;
+	let escaped = false;
+	for (let index = 0; index < command.length; index++) {
+		const char = command[index]!;
+		if (escaped) {
+			escaped = false;
+			continue;
+		}
+		if (quote) {
+			if (char === "\\" && quote === '"') {
+				escaped = true;
+				continue;
+			}
+			if (char === quote) quote = null;
+			continue;
+		}
+		if (char === "\\") {
+			escaped = true;
+			continue;
+		}
+		if (char === "'" || char === '"') {
+			quote = char;
+			continue;
+		}
+		if (char !== ">") continue;
+		// Skip >>, >&, >|, and compare operators like 2>&1.
+		let cursor = index + 1;
+		if (command[cursor] === ">") cursor += 1;
+		while (cursor < command.length && /\s/.test(command[cursor]!)) cursor += 1;
+		const rest = command.slice(cursor);
+		const target = rest.split(/[\s;|&()]/)[0] ?? "";
+		if (!target || target.startsWith("&") || target.startsWith("|")) {
+			index = cursor - 1;
+			continue;
+		}
+		if (/^(?:\/dev\/(?:null|stdout|stderr|tty)|\$null|nul|con)$/i.test(target)) {
+			index = cursor - 1;
+			continue;
+		}
+		return true;
+	}
+	return false;
 }
 
 function classifySimpleCommand(tokens: string[]): ApprovalKind | undefined {
@@ -154,24 +300,53 @@ function classifySimpleCommand(tokens: string[]): ApprovalKind | undefined {
 		if (subcommand === "push") {
 			return isForcePush(rest) ? "bash-force-push" : undefined;
 		}
+		if (subcommand === "reset" && rest.some((arg) => arg === "--hard")) return "bash-reset-hard";
 		if (subcommand === "rm") return "bash-delete";
 		if (subcommand === "mv") return "bash-move";
-		if (subcommand === "clean" && rest.some((arg) => arg === "--force" || (/^-[^-]/.test(arg) && arg.includes("f")))) {
+		if (
+			subcommand === "clean" &&
+			rest.some((arg) => arg === "--force" || (/^-[^-]/.test(arg) && arg.includes("f")))
+		) {
 			return "bash-delete";
+		}
+		if (subcommand === "checkout" || subcommand === "restore") {
+			if (rest.some((arg) => arg === "." || arg === "--" || arg === "-f" || arg === "--force"))
+				return "bash-overwrite";
 		}
 		return undefined;
 	}
+	// Python module installs: python -m pip install ...
+	if (["python", "python3", "py"].includes(command)) {
+		const pipIndex = args.findIndex((arg) => arg === "pip" || arg === "pip3");
+		if (pipIndex >= 0 && args.slice(pipIndex + 1).some((arg) => arg.toLowerCase() === "install"))
+			return "bash-install";
+		return undefined;
+	}
+	if (isPackageInstall(command, args)) return "bash-install";
 	if (DELETE_COMMANDS.has(command)) return "bash-delete";
 	if (MOVE_COMMANDS.has(command)) return "bash-move";
+	if (OVERWRITE_COMMANDS.has(command)) return "bash-overwrite";
+	if (isInlineEdit(command, args, tokens)) return "bash-overwrite";
 	if (command === "find" && args.includes("-delete")) return "bash-delete";
+	if (command === "find" && args.some((arg) => arg === "-exec" || arg === "-execdir")) {
+		const execIndex = args.findIndex((arg) => arg === "-exec" || arg === "-execdir");
+		const nested = args[execIndex + 1];
+		if (nested && DELETE_COMMANDS.has(commandName(nested))) return "bash-delete";
+	}
 	return undefined;
 }
 
 function classifyShellCommand(command: string): ApprovalKind | undefined {
+	// Hard resets and deletes take priority over a redirect on the same command line.
+	let kind: ApprovalKind | undefined;
 	for (const segment of splitShellSegments(command)) {
-		const kind = classifySimpleCommand(segment);
-		if (kind) return kind;
+		const next = classifySimpleCommand(segment);
+		if (!next) continue;
+		if (next === "bash-delete" || next === "bash-reset-hard" || next === "bash-force-push") return next;
+		kind ??= next;
 	}
+	if (kind) return kind;
+	if (hasFileRedirect(command)) return "bash-overwrite";
 	return undefined;
 }
 
@@ -249,6 +424,9 @@ export function formatApprovalNotDone(request: ApprovalRequest): string {
 	if (request.kind === "edit-outside") return APPROVAL_STRINGS.notDone.edit(request.target);
 	if (request.kind === "bash-move") return APPROVAL_STRINGS.notDone.move(request.target);
 	if (request.kind === "bash-force-push") return APPROVAL_STRINGS.notDone.forcePush(request.target);
+	if (request.kind === "bash-reset-hard") return APPROVAL_STRINGS.notDone.resetHard(request.target);
+	if (request.kind === "bash-install") return APPROVAL_STRINGS.notDone.install(request.target);
+	if (request.kind === "bash-overwrite") return APPROVAL_STRINGS.notDone.overwrite(request.target);
 	if (request.kind === "tool-unclassified") return APPROVAL_STRINGS.notDone.unclassified(request.target);
 	return APPROVAL_STRINGS.notDone.remove(request.target);
 }

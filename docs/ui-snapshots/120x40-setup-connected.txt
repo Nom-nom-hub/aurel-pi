@@ -1,19 +1,19 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                                                              ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-      ▌ ─ setup ──────────────────────────────────────────────────────────────────────────────────── 6 providers ─
-      ▌  choose a provider by number. one key is enough.
+      ▌ ─ setup ──────────────────────────────────────────────────────────────────────────────────── 7 providers ─
+      ▌  choose a provider by number. ollama needs no key.
       ▌
-      ▌   1  anthropic       ANTHROPIC_API_KEY
-      ▌   2  openai          OPENAI_API_KEY
-      ▌   3  google          GEMINI_API_KEY
-      ▌   4  openrouter      OPENROUTER_API_KEY
-      ▌   5  xai             XAI_API_KEY
-      ▌   6  groq            GROQ_API_KEY
+      ▌   1  ollama          no key needed
+      ▌   2  anthropic       ANTHROPIC_API_KEY
+      ▌   3  openai          OPENAI_API_KEY
+      ▌   4  google          GEMINI_API_KEY
+      ▌   5  openrouter      OPENROUTER_API_KEY
+      ▌   6  xai             XAI_API_KEY
+      ▌   7  groq            GROQ_API_KEY
       ▌
       ▌  the key is saved to ~/.aurel/keys.json with mode 600.
       ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
       ▌ connected. claude-opus-5-5 is ready.
-
 
 
 

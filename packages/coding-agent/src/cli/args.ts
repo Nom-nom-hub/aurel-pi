@@ -347,7 +347,11 @@ ${chalk.bold("Commands:")}
   ${APP_NAME} mcp <command>             Manage MCP servers
   ${APP_NAME} init                      Write a starter AUREL.md in this project
   ${APP_NAME} doctor                    Show config, providers, trust, and the last verdict
-  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp/init/doctor
+  ${APP_NAME} run "<task>"             Run one task headless and print the result
+  ${APP_NAME} verify                    Run the verifier for the current scope
+  ${APP_NAME} race "<task>"            Run a task with two models and pick a winner
+  ${APP_NAME} build "<goal>"           Work a goal in small steps with checks and a morning report
+  ${APP_NAME} <command> --help          Show help for install/remove/uninstall/update/list/config/auth/mcp/init/doctor/run/verify/race/build
 
 ${chalk.bold("Options:")}
   --provider <name>              Provider to search for --model (requires --model)

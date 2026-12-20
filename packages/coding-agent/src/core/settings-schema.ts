@@ -2,7 +2,7 @@ import { type Static, type TSchemaOptions, Type } from "typebox";
 import { ModelThinkingLevelSchema } from "./pi-ai-schemas.ts";
 import { SETTINGS_DEFAULTS } from "./settings-defaults.ts";
 
-function nonNegativeSafeInteger(options: { default?: number } = {}) {
+function nonNegativeSafeInteger(options: { default?: number; description?: string } = {}) {
 	return Type.Integer({ minimum: 0, maximum: Number.MAX_SAFE_INTEGER, ...options });
 }
 
@@ -323,12 +323,46 @@ export const SettingsSchema = Type.Object(
 		),
 		checkForUpdates: Type.Optional(
 			Type.Boolean({
-				description: "Check quietly for a newer AUREL release at startup and every 6 hours; /update always checks now.",
+				description:
+					"Check quietly for a newer AUREL release at startup and every 6 hours; /update always checks now.",
 				default: SETTINGS_DEFAULTS.checkForUpdates,
 			}),
 		),
 		updateNoticeVersion: Type.Optional(
 			Type.String({ description: "Last release version announced by the background update check. Global only." }),
+		),
+		maxSteps: Type.Optional(
+			nonNegativeSafeInteger({
+				description: "Spend brake: maximum assistant steps per run. 0 disables the cap.",
+				default: SETTINGS_DEFAULTS.maxSteps,
+			}),
+		),
+		maxMinutes: Type.Optional(
+			Type.Number({
+				minimum: 0,
+				description: "Spend brake: maximum wall-clock minutes per run. 0 disables the cap.",
+				default: SETTINGS_DEFAULTS.maxMinutes,
+			}),
+		),
+		maxTokens: Type.Optional(
+			nonNegativeSafeInteger({
+				description: "Spend brake: maximum estimated tokens per run. 0 disables the cap.",
+				default: SETTINGS_DEFAULTS.maxTokens,
+			}),
+		),
+		maxCost: Type.Optional(
+			Type.Number({
+				minimum: 0,
+				description: "Spend brake: maximum estimated cost in USD per run. 0 disables the cap.",
+				default: SETTINGS_DEFAULTS.maxCost,
+			}),
+		),
+		safeMode: Type.Optional(
+			Type.Boolean({
+				description:
+					"Ask before destructive actions such as deletes, force pushes, hard resets, package installs and broad overwrites. A trusted project can relax this in .aurel/settings.json.",
+				default: SETTINGS_DEFAULTS.safeMode,
+			}),
 		),
 		enableAnalytics: Type.Optional(
 			Type.Boolean({
@@ -433,7 +467,9 @@ export const SettingsSchema = Type.Object(
 			}),
 		),
 		httpProxy: Type.Optional(
-			Type.String({ description: "Proxy URL applied as HTTP_PROXY and HTTPS_PROXY for aurel-managed HTTP clients." }),
+			Type.String({
+				description: "Proxy URL applied as HTTP_PROXY and HTTPS_PROXY for aurel-managed HTTP clients.",
+			}),
 		),
 		httpIdleTimeoutMs: Type.Optional(
 			timeoutSetting({

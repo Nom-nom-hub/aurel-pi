@@ -12,6 +12,7 @@ import {
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
+	AurelGoalCard,
 	AurelHelpCard,
 	AurelNotice,
 	AurelPanel,
@@ -47,7 +48,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "update", "update-prompt"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race", "goal", "brakes", "unproven", "update", "update-prompt"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -102,6 +103,7 @@ function makePrompt(options: {
 	setupNeeded?: boolean;
 	maskInput?: boolean;
 	placeholder?: string;
+	brakeStatus?: string;
 } = {}): AurelPromptCard {
 	return new AurelPromptCard({
 		text: options.text ?? "",
@@ -115,6 +117,7 @@ function makePrompt(options: {
 			setupNeeded: options.setupNeeded,
 			maskInput: options.maskInput,
 			...(options.placeholder ? { placeholder: options.placeholder } : {}),
+			...(options.brakeStatus ? { brakeStatus: options.brakeStatus } : {}),
 		}),
 	});
 }
@@ -234,6 +237,59 @@ const sampleSelf = {
 		{ time: "2026-12-20T19:40:00.000Z", action: "added tool", name: "word_count", reason: "count words without a shell pipeline", line: "2026-12-20T19:40:00.000Z added tool word_count | count words without a shell pipeline" },
 		{ time: "2026-12-20T20:02:00.000Z", action: "proposed edit", name: "edit-m4k2-a1b2", reason: "shorter replies were vague", line: "2026-12-20T20:02:00.000Z proposed edit edit-m4k2-a1b2 | shorter replies were vague" },
 	],
+};
+
+const sampleGoal = {
+	goal: "add retries to the fetch client",
+	startedAt: "2026-12-20T22:00:00.000Z",
+	endedAt: "2026-12-20T22:08:00.000Z",
+	status: "stopped" as const,
+	stopReason: "step failed after one fix attempt",
+	verifyCommand: "npx vitest run test/fetch.test.ts",
+	limits: { maxSteps: 30, maxMinutes: 120, maxTokens: 0, maxCost: 0 },
+	usage: { steps: 3, minutes: 8, tokens: 48000, cost: 0.12 },
+	stepsDone: [
+		{
+			index: 0,
+			step: "add retry option types and defaults",
+			status: "done" as const,
+			attempts: 1,
+			proofs: [
+				{
+					command: "npx vitest run test/fetch.test.ts",
+					exitCode: 0,
+					passed: true,
+					output: "Test Files 1 passed (1), Tests 8 passed (8)",
+					durationMs: 640,
+					attempt: 1,
+					at: "2026-12-20T22:02:00.000Z",
+				},
+			],
+			commit: "a1b2c3d4e5f6",
+		},
+	],
+	steps: [],
+	failed: [
+		{
+			index: 1,
+			step: "retry 429 and 503 responses with backoff",
+			attempts: 2,
+			reason: "tests failed after one fix attempt",
+			proofs: [
+				{
+					command: "npx vitest run test/fetch.test.ts",
+					exitCode: 1,
+					passed: false,
+					output: "FAIL test/fetch.test.ts: expected 3 retries, received 1",
+					durationMs: 700,
+					attempt: 2,
+					at: "2026-12-20T22:08:00.000Z",
+				},
+			],
+		},
+	],
+	left: ["retry 429 and 503 responses with backoff", "add a test for timeout retries"],
+	reportPath: ".aurel/goal-report.md",
 };
 
 const sampleRewind = [
@@ -502,6 +558,34 @@ const scenarios: Scenario[] = [
 		build: () => ({
 			document: [new AurelUserMessage("/race make the prompt card report the last verification"), new AurelRaceCard(sampleRace)],
 			prompt: makePrompt({ state: "waiting" }),
+		}),
+	},
+	{
+		name: "goal",
+		build: () => ({
+			document: [new AurelUserMessage("/goal add retries to the fetch client"), new AurelGoalCard(sampleGoal)],
+			prompt: makePrompt({ brakeStatus: "brakes 3/30 steps · 8/120m" }),
+		}),
+	},
+	{
+		name: "brakes",
+		build: () => ({
+			document: [
+				new AurelUserMessage("refactor the retry layer"),
+				new AurelNotice("brakes: token cap reached (100k/100k tok). stopped cleanly; work is kept. finished: work up to 3 steps. left: the rest of the run."),
+			],
+			prompt: makePrompt({ state: "working", elapsed: "4:12", brakeStatus: "brakes 3/30 steps · 4/120m · 100k/100k tok" }),
+		}),
+	},
+	{
+		name: "unproven",
+		build: () => ({
+			document: [
+				new AurelUserMessage("fix the retry test"),
+				new AurelAssistantMessage([{ kind: "text", text: "Fixed the retry test. All tests pass now." }]),
+				new AurelNotice("unproven: no verify run happened in this turn. run /verify or a test command before calling it done."),
+			],
+			prompt: makePrompt(),
 		}),
 	},
 	{

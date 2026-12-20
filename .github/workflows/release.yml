@@ -142,6 +142,7 @@ jobs:
             aurel-linux-x64 \
             aurel-linux-x64.tar.gz > SHA256SUMS
           sha256sum -c SHA256SUMS
+          cp SHA256SUMS SHA256SUMS.txt
 
       - name: Smoke-test linux binary
         shell: bash

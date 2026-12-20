@@ -20,7 +20,11 @@ try {
   $sumsPath = Join-Path $tmp "SHA256SUMS"
   Write-Host "Downloading $baseUrl/$archive ..."
   Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/$archive" -OutFile $archivePath
-  Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
+  try {
+    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/SHA256SUMS.txt" -OutFile $sumsPath
+  } catch {
+    Invoke-WebRequest -UseBasicParsing -Uri "$baseUrl/SHA256SUMS" -OutFile $sumsPath
+  }
 
   $line = Get-Content -LiteralPath $sumsPath |
     Where-Object { ($_ -split "\s+", 2)[1].TrimStart("*") -eq $archive } |

@@ -1094,6 +1094,56 @@ export class SettingsManager {
 		this.save();
 	}
 
+	getMaxSteps(): number {
+		return this.settings.maxSteps ?? SETTINGS_DEFAULTS.maxSteps;
+	}
+
+	setMaxSteps(value: number): void {
+		this.globalSettings.maxSteps = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+		this.markModified("maxSteps");
+		this.save();
+	}
+
+	getMaxMinutes(): number {
+		return this.settings.maxMinutes ?? SETTINGS_DEFAULTS.maxMinutes;
+	}
+
+	setMaxMinutes(value: number): void {
+		this.globalSettings.maxMinutes = Number.isFinite(value) && value > 0 ? value : 0;
+		this.markModified("maxMinutes");
+		this.save();
+	}
+
+	getMaxTokens(): number {
+		return this.settings.maxTokens ?? SETTINGS_DEFAULTS.maxTokens;
+	}
+
+	setMaxTokens(value: number): void {
+		this.globalSettings.maxTokens = Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+		this.markModified("maxTokens");
+		this.save();
+	}
+
+	getMaxCost(): number {
+		return this.settings.maxCost ?? SETTINGS_DEFAULTS.maxCost;
+	}
+
+	setMaxCost(value: number): void {
+		this.globalSettings.maxCost = Number.isFinite(value) && value > 0 ? value : 0;
+		this.markModified("maxCost");
+		this.save();
+	}
+
+	getSafeMode(): boolean {
+		return this.settings.safeMode ?? SETTINGS_DEFAULTS.safeMode;
+	}
+
+	setSafeMode(enabled: boolean): void {
+		this.globalSettings.safeMode = enabled;
+		this.markModified("safeMode");
+		this.save();
+	}
+
 	getEnableAnalytics(): boolean {
 		return this.settings.enableAnalytics ?? SETTINGS_DEFAULTS.enableAnalytics;
 	}
@@ -1420,7 +1470,10 @@ export class SettingsManager {
 	}
 
 	getShowHardwareCursor(): boolean {
-		return this.settings.showHardwareCursor ?? (process.env.AUREL_HARDWARE_CURSOR ?? process.env.PI_HARDWARE_CURSOR) === "1";
+		return (
+			this.settings.showHardwareCursor ??
+			(process.env.AUREL_HARDWARE_CURSOR ?? process.env.PI_HARDWARE_CURSOR) === "1"
+		);
 	}
 
 	setShowHardwareCursor(enabled: boolean): void {

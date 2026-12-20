@@ -14,6 +14,9 @@ export const APPROVAL_STRINGS = {
 		"bash-delete": "delete files with a shell command",
 		"bash-move": "move files with a shell command",
 		"bash-force-push": "force-push with git",
+		"bash-reset-hard": "reset the repo and throw away uncommitted changes",
+		"bash-install": "install packages with a shell command",
+		"bash-overwrite": "overwrite files with a shell command",
 		"tool-unclassified": "run an unclassified tool",
 	},
 	notDone: {
@@ -22,6 +25,9 @@ export const APPROVAL_STRINGS = {
 		remove: (target: string) => `not done: did not delete files: ${target}.`,
 		move: (target: string) => `not done: did not move files: ${target}.`,
 		forcePush: (target: string) => `not done: did not force-push: ${target}.`,
+		resetHard: (target: string) => `not done: did not reset hard: ${target}.`,
+		install: (target: string) => `not done: did not install packages: ${target}.`,
+		overwrite: (target: string) => `not done: did not overwrite files: ${target}.`,
 		unclassified: (target: string) => `not done: did not run unclassified tool: ${target}.`,
 	},
 } as const;

@@ -38,7 +38,9 @@ download() {
 }
 
 download "$base_url/$archive" "$tmp/$archive"
-download "$base_url/SHA256SUMS" "$tmp/SHA256SUMS"
+if ! download "$base_url/SHA256SUMS.txt" "$tmp/SHA256SUMS" 2>/dev/null; then
+  download "$base_url/SHA256SUMS" "$tmp/SHA256SUMS"
+fi
 
 expected="$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1; exit }' "$tmp/SHA256SUMS")"
 [ -n "$expected" ] || fail "no checksum for $archive in SHA256SUMS"

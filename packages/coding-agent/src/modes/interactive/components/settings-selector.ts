@@ -96,6 +96,11 @@ export interface SettingsConfig {
 	defaultProjectTrust: DefaultProjectTrust;
 	clearOnShrink: boolean;
 	showTerminalProgress: boolean;
+	maxSteps: number;
+	maxMinutes: number;
+	maxTokens: number;
+	maxCost: number;
+	safeMode: boolean;
 	tuiMode: TuiMode;
 	fullscreenExitOutput: FullscreenExitOutput;
 	fullscreenScrollbar: ScrollViewScrollbar;
@@ -137,6 +142,11 @@ export interface SettingsCallbacks {
 	onDefaultProjectTrustChange: (defaultProjectTrust: DefaultProjectTrust) => void;
 	onClearOnShrinkChange: (enabled: boolean) => void;
 	onShowTerminalProgressChange: (enabled: boolean) => void;
+	onMaxStepsChange: (steps: number) => void;
+	onMaxMinutesChange: (minutes: number) => void;
+	onMaxTokensChange: (tokens: number) => void;
+	onMaxCostChange: (cost: number) => void;
+	onSafeModeChange: (enabled: boolean) => void;
 	onTuiModeChange: (mode: TuiMode) => void;
 	onFullscreenExitOutputChange: (output: FullscreenExitOutput) => void;
 	onFullscreenScrollbarChange: (mode: ScrollViewScrollbar) => void;
@@ -929,6 +939,53 @@ export class SettingsSelectorComponent extends Container {
 			values: ["true", "false"],
 		});
 
+		// Spend and time brakes, then safe mode.
+		const withCurrent = (current: number, values: string[]) => {
+			const text = String(current);
+			return values.includes(text) ? values : [...values, text];
+		};
+		const terminalProgressIndex = items.findIndex((item) => item.id === "terminal-progress");
+		items.splice(
+			terminalProgressIndex + 1,
+			0,
+			{
+				id: "max-steps",
+				label: "Max steps per run",
+				description: "Stop the run cleanly after this many steps; 0 disables the cap",
+				currentValue: String(config.maxSteps),
+				values: withCurrent(config.maxSteps, ["10", "20", "30", "50", "100", "0"]),
+			},
+			{
+				id: "max-minutes",
+				label: "Max minutes per run",
+				description: "Stop the run cleanly after this many minutes; 0 disables the cap",
+				currentValue: String(config.maxMinutes),
+				values: withCurrent(config.maxMinutes, ["15", "30", "60", "120", "240", "0"]),
+			},
+			{
+				id: "max-tokens",
+				label: "Max tokens per run",
+				description: "Stop the run cleanly after this many tokens; 0 disables the cap",
+				currentValue: String(config.maxTokens),
+				values: withCurrent(config.maxTokens, ["0", "100000", "250000", "500000", "1000000", "2000000"]),
+			},
+			{
+				id: "max-cost",
+				label: "Max cost per run (USD)",
+				description: "Stop the run cleanly after this estimated cost; 0 disables the cap",
+				currentValue: String(config.maxCost),
+				values: withCurrent(config.maxCost, ["0", "1", "5", "10", "25", "50"]),
+			},
+			{
+				id: "safe-mode",
+				label: "Safe mode",
+				description:
+					"Ask before destructive actions; trusted projects can set safeMode false in .aurel/settings.json",
+				currentValue: config.safeMode ? "true" : "false",
+				values: ["true", "false"],
+			},
+		);
+
 		// Add borders
 		this.addChild(new DynamicBorder());
 
@@ -1028,6 +1085,21 @@ export class SettingsSelectorComponent extends Container {
 						break;
 					case "terminal-progress":
 						callbacks.onShowTerminalProgressChange(newValue === "true");
+						break;
+					case "max-steps":
+						callbacks.onMaxStepsChange(Math.max(0, parseInt(newValue, 10) || 0));
+						break;
+					case "max-minutes":
+						callbacks.onMaxMinutesChange(Math.max(0, parseInt(newValue, 10) || 0));
+						break;
+					case "max-tokens":
+						callbacks.onMaxTokensChange(Math.max(0, parseInt(newValue, 10) || 0));
+						break;
+					case "max-cost":
+						callbacks.onMaxCostChange(Math.max(0, Number(newValue) || 0));
+						break;
+					case "safe-mode":
+						callbacks.onSafeModeChange(newValue === "true");
 						break;
 					case "tui-mode":
 						callbacks.onTuiModeChange(newValue as TuiMode);

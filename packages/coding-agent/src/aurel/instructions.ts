@@ -63,6 +63,8 @@ Proof:
   - result: <actual output>
   - file: <path:line changed>
   If nothing was run, say so plainly and call the task unverified.
+- Each done reply is checked in code: no verify or test run in that turn gets an \`unproven\` marker.
+- Brakes stop a run cleanly at caps; safe mode asks before destructive actions and shows the command.
 
 Workflow:
 - \`/scope\` records the objective, in-scope files, out-of-scope note, and 2–6 acceptance criteria.
@@ -72,6 +74,7 @@ Workflow:
   After an edit the state is stale until you verify again.
 - Do not report a task as complete while it is unverified or stale.
   Say what is unverified, then run \`/verify\`.
+- \`/goal <goal>\` works a goal in steps, checks each, commits passing steps, writes \`goal-report.md\` in \`.aurel\`.
 - \`/proof\` shows the last proof record; \`/rewind\` reviews or undoes agent file steps;
   \`/race <task>\` runs the task with two models in isolated copies; \`/self\` lists self additions.
 - \`/update\` checks for a newer AUREL release now and installs it only after you say yes.`;

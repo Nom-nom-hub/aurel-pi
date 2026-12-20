@@ -41,6 +41,7 @@ const KNOWN_SUBCOMMANDS = new Set([
 	"init",
 	"doctor",
 	"run",
+	"build",
 	"verify",
 	"auth",
 	"mcp",
@@ -58,10 +59,7 @@ const PATH_LIKE = /^(?:~(?=$|[\\/])|\.{1,2}(?:$|[\\/])|[\\/]|[A-Za-z]:[\\/]|\\\\
  * Treat a leading folder argument (`aurel .`, `aurel C:\code\app`) as the working folder.
  * Plain words stay as messages, and subcommands keep their own arguments.
  */
-export function resolveFolderArgument(
-	args: string[],
-	cwd: string,
-): { cwd: string; args: string[]; error?: string } {
+export function resolveFolderArgument(args: string[], cwd: string): { cwd: string; args: string[]; error?: string } {
 	const first = args[0];
 	if (!first || KNOWN_SUBCOMMANDS.has(first) || first.startsWith("-") || first.startsWith("@")) {
 		return { cwd, args };

@@ -3,13 +3,14 @@ import { execFile } from "node:child_process";
 import { relative } from "node:path";
 import { promisify } from "node:util";
 import { Agent, type AgentTool } from "@earendil-works/pi-agent-core";
-import { createAssistantMessageEventStream, type AssistantMessage } from "@earendil-works/pi-ai";
+import { type AssistantMessage, createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { Model } from "@earendil-works/pi-ai/compat";
-import { convertToLlm } from "../core/messages.ts";
 import type { AgentSession, AgentSessionEvent } from "../core/agent-session.ts";
+import { convertToLlm } from "../core/messages.ts";
 import type { ModelRuntime } from "../core/model-runtime.ts";
 import { resolvePath } from "../utils/paths.ts";
 import { formatApprovalNotDone, getToolApprovalRequest } from "./approval.ts";
+import { type BrakeKind, RunBrakes } from "./brakes.ts";
 import { writeStoredScope, writeVerificationEvidence } from "./evidence.ts";
 import { recordProofVerdict } from "./proof.ts";
 import { runIndependentVerifier } from "./verify-runner.ts";
@@ -45,6 +46,10 @@ export interface HeadlessRunOptions {
 	model?: Model<any>;
 	modelRuntime?: ModelRuntime;
 	maxSteps?: number;
+	maxMinutes?: number;
+	maxTokens?: number;
+	maxCost?: number;
+	now?: () => number;
 	signal?: AbortSignal;
 	onLine?: (line: string) => void;
 }
@@ -57,6 +62,10 @@ export interface HeadlessRunResult {
 	checkCommands: string[];
 	capped: boolean;
 	maxSteps: number;
+	/** Which spend or time brake stopped the run, when one did. */
+	brake?: BrakeKind;
+	/** One line explaining a brake stop. */
+	brakeLine?: string;
 	lines: string[];
 	denied: string[];
 	/** What is still open when the run is not VERIFIED. */
@@ -85,7 +94,7 @@ const PLAN_SYSTEM_PROMPT = `You turn an AUREL task scope into an ordered plan. R
 
 Every step must map to one or more criterion ids from the scope.`;
 
-function stripCodeFence(text: string): string {
+export function stripCodeFence(text: string): string {
 	const lines = text.replace(/\r\n/g, "\n").split("\n");
 	if (lines.length > 0 && lines[0]!.trim().startsWith("```")) lines.shift();
 	if (lines.length > 0 && lines[lines.length - 1]!.trim() === "```") lines.pop();
@@ -95,13 +104,16 @@ function stripCodeFence(text: string): string {
 function assistantText(message: AssistantMessage | undefined): string {
 	if (!message || !Array.isArray(message.content)) return "";
 	return message.content
-		.filter((block): block is { type: "text"; text: string } => block.type === "text" && typeof (block as any).text === "string")
+		.filter(
+			(block): block is { type: "text"; text: string } =>
+				block.type === "text" && typeof (block as any).text === "string",
+		)
 		.map((block) => block.text)
 		.join("\n")
 		.trim();
 }
 
-async function completeText(options: {
+export async function completeText(options: {
 	model: Model<any>;
 	modelRuntime: ModelRuntime;
 	systemPrompt: string;
@@ -153,7 +165,7 @@ async function createScopeFromTask(options: {
 	const cleaned = stripCodeFence(text);
 	const start = cleaned.search(/^objective\s*:/im);
 	const input = start > 0 ? cleaned.slice(start) : cleaned;
-	let parsed = parseScope(input);
+	const parsed = parseScope(input);
 	if (!parsed.ok || !parsed.scope) {
 		throw new HeadlessStartError(`could not set scope: ${parsed.errors.join("; ") || "invalid scope output"}`);
 	}
@@ -220,7 +232,7 @@ function summarizeToolCall(name: string, args: unknown): string {
 	return name;
 }
 
-function createCapAbortedStream(model: Model<any>, maxSteps: number) {
+function createCapAbortedStream(model: Model<any>, reason: string) {
 	const stream = createAssistantMessageEventStream();
 	const message: AssistantMessage = {
 		role: "assistant",
@@ -237,7 +249,7 @@ function createCapAbortedStream(model: Model<any>, maxSteps: number) {
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 		},
 		stopReason: "aborted",
-		errorMessage: `step cap reached at ${maxSteps} steps`,
+		errorMessage: reason,
 		timestamp: Date.now(),
 	};
 	queueMicrotask(() => {
@@ -284,7 +296,9 @@ async function collectGitChangedFiles(cwd: string): Promise<string[]> {
 
 function fallbackVerdict(scope: TaskScope, message: string): VerificationVerdict {
 	const commands = [
-		...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command))),
+		...new Set(
+			scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)),
+		),
 	];
 	return {
 		verdict: "FAILED",
@@ -325,16 +339,20 @@ async function runVerifier(options: {
 		const parsed = parseVerificationVerdict(result.output, options.scope);
 		const verdict =
 			parsed.verdict ??
-			fallbackVerdict(options.scope, parsed.errors.length > 0 ? parsed.errors.join("; ") : "verifier returned no structured verdict");
+			fallbackVerdict(
+				options.scope,
+				parsed.errors.length > 0 ? parsed.errors.join("; ") : "verifier returned no structured verdict",
+			);
 		if (!parsed.ok && parsed.verdict) {
-			verdict.gaps = [
-				...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)]),
-			];
+			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
 		}
 		if (!verdict.commands && commands.length > 0) verdict.commands = commands;
 		return verdict;
 	} catch (error) {
-		return fallbackVerdict(options.scope, `verifier failed: ${error instanceof Error ? error.message : String(error)}`);
+		return fallbackVerdict(
+			options.scope,
+			`verifier failed: ${error instanceof Error ? error.message : String(error)}`,
+		);
 	}
 }
 
@@ -343,7 +361,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 	const task = options.task.trim();
 	if (!task) throw new HeadlessStartError("bad task: the task is empty");
 	const maxSteps = Math.floor(options.maxSteps ?? DEFAULT_HEADLESS_MAX_STEPS);
-	if (!Number.isFinite(maxSteps) || maxSteps < 1) {
+	if (!Number.isFinite(maxSteps) || maxSteps < 0) {
 		throw new HeadlessStartError("bad task: --max-steps must be a positive integer");
 	}
 	const model = options.model ?? options.session.model;
@@ -384,15 +402,54 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 	let capPending = false;
 	let capReached = false;
 	let leadActive = false;
+	let brakeKind: BrakeKind | undefined;
+	let brakeLine: string | undefined;
+	const brakes = new RunBrakes(
+		{
+			maxSteps: 0,
+			maxMinutes: options.maxMinutes ?? 0,
+			maxTokens: options.maxTokens ?? 0,
+			maxCost: options.maxCost ?? 0,
+		},
+		{ now: options.now },
+	);
+	const capReason = () => brakeLine ?? `step cap reached at ${maxSteps} steps`;
+	const triggerBrake = (kind: BrakeKind) => {
+		if (capReached) return;
+		capReached = true;
+		brakeKind = kind;
+		brakeLine = brakes.stopLine() ?? `brakes: ${kind} cap reached`;
+		emit(brakeLine);
+		options.session.agent.abort();
+	};
+	let brakeTimer: ReturnType<typeof setTimeout> | undefined;
+	if (brakes.limits.maxMinutes > 0) {
+		brakeTimer = setTimeout(
+			() => {
+				const hit = brakes.check() ?? "minutes";
+				triggerBrake(hit);
+			},
+			Math.max(0, brakes.limits.maxMinutes * 60_000),
+		);
+		brakeTimer.unref?.();
+	}
 
-	options.session.setToolApprovalHandler(async (context) => {
-		const request = getToolApprovalRequest(context.toolCall.name, context.args, options.cwd);
-		if (!request) return undefined;
-		const notice = formatApprovalNotDone(request);
-		denied.push(notice);
-		emit(`denied: ${notice}`);
-		return { block: true, reason: notice };
-	});
+	const safeMode =
+		typeof options.session.settingsManager?.getSafeMode === "function"
+			? options.session.settingsManager.getSafeMode()
+			: true;
+	if (safeMode) {
+		options.session.setToolApprovalHandler(async (context) => {
+			const request = getToolApprovalRequest(context.toolCall.name, context.args, options.cwd);
+			if (!request) return undefined;
+			const notice = formatApprovalNotDone(request);
+			denied.push(notice);
+			emit(`denied: ${notice}`);
+			return { block: true, reason: notice };
+		});
+	} else {
+		options.session.setToolApprovalHandler(undefined);
+	}
 
 	const onEvent = (event: AgentSessionEvent) => {
 		if (event.type === "tool_execution_start") {
@@ -409,6 +466,12 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 			if (event.isError) openItems.push(describeFailedTool(event.toolName, args, event.result));
 			return;
 		}
+		if (event.type === "message_end" && event.message.role === "assistant") {
+			const assistant = event.message as AssistantMessage;
+			brakes.addUsage({ tokens: assistant.usage?.totalTokens, cost: assistant.usage?.cost?.total });
+			const hit = brakes.check();
+			if (hit) triggerBrake(hit);
+		}
 		if (!leadActive) return;
 		if (event.type === "message_end" && event.message.role === "assistant") {
 			const assistant = event.message as AssistantMessage;
@@ -416,7 +479,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 			leadSteps += 1;
 			const summary = summarizeAssistantStep(assistant);
 			emit(`step ${leadSteps}  ${summary.text}`);
-			if (summary.hasToolCalls && leadSteps >= maxSteps) capPending = true;
+			if (summary.hasToolCalls && maxSteps > 0 && leadSteps >= maxSteps) capPending = true;
 			return;
 		}
 		if (event.type === "turn_end" && capPending && !capReached) {
@@ -428,7 +491,7 @@ export async function runHeadlessTask(options: HeadlessRunOptions): Promise<Head
 	const unsubscribe = options.session.subscribe(onEvent);
 	const originalStreamFunction = options.session.agent.streamFunction;
 	options.session.agent.streamFunction = (requestModel, context, requestOptions) => {
-		if (capReached) return createCapAbortedStream(requestModel, maxSteps);
+		if (capReached) return createCapAbortedStream(requestModel, capReason());
 		return originalStreamFunction(requestModel, context, requestOptions);
 	};
 	leadActive = true;
@@ -446,6 +509,7 @@ Make the needed changes, run the checks you need, and finish with a short summar
 		await options.session.prompt(leadPrompt);
 	} finally {
 		leadActive = false;
+		if (brakeTimer) clearTimeout(brakeTimer);
 		options.session.agent.streamFunction = originalStreamFunction;
 		unsubscribe();
 		options.session.setToolApprovalHandler(undefined);
@@ -462,7 +526,7 @@ Make the needed changes, run the checks you need, and finish with a short summar
 	});
 	if (capReached) {
 		verdict.verdict = "PARTIAL";
-		verdict.gaps = [...new Set([...verdict.gaps, `step cap reached at ${maxSteps} steps`])];
+		verdict.gaps = [...new Set([...verdict.gaps, capReason()])];
 	}
 	// A failed command, tool call, or denied action stays open. A plain "done" from the model cannot close it.
 	if (openItems.length > 0) {
@@ -480,7 +544,11 @@ Make the needed changes, run the checks you need, and finish with a short summar
 	].filter((item) => item.trim().length > 0);
 	if (verdict.verdict !== "VERIFIED" && open.length === 0) open.push(`verdict is ${verdict.verdict}`);
 
-	const checkCommands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
+	const checkCommands = [
+		...new Set(
+			scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)),
+		),
+	];
 	writeVerificationEvidence(options.cwd, verdict, { commands: checkCommands, scope });
 	const changedFiles = [...changed].sort();
 	recordProofVerdict(options.cwd, verdict, changedFiles[0] ? { path: changedFiles[0], line: 1 } : undefined);
@@ -492,6 +560,8 @@ Make the needed changes, run the checks you need, and finish with a short summar
 		checkCommands,
 		capped: capReached,
 		maxSteps,
+		...(brakeKind ? { brake: brakeKind } : {}),
+		...(brakeLine ? { brakeLine } : {}),
 		lines,
 		denied,
 		open,
@@ -502,7 +572,7 @@ Make the needed changes, run the checks you need, and finish with a short summar
 
 export function formatHeadlessPlain(result: HeadlessRunResult): string[] {
 	const lines = [...result.lines];
-	if (result.capped) lines.push(`cap reached: max steps ${result.maxSteps}`);
+	if (result.capped) lines.push(result.brakeLine ?? `cap reached: max steps ${result.maxSteps}`);
 	lines.push(`verdict: ${result.verdict}`);
 	for (const criterion of result.criteria) {
 		if (criterion.result === "PASS") continue;
@@ -529,6 +599,7 @@ export function toHeadlessJson(result: HeadlessRunResult): Record<string, unknow
 		filesChanged: result.filesChanged,
 		checkCommands: result.checkCommands,
 		...(result.capped ? { capped: true } : {}),
+		...(result.brake ? { brake: result.brake } : {}),
 		...(result.denied.length > 0 ? { denied: result.denied } : {}),
 		...(result.open.length > 0 ? { open: result.open } : {}),
 	};

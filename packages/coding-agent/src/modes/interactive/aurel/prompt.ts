@@ -1,12 +1,13 @@
 /** Prompt card with the status strip embedded in its bottom border. */
 import { type Component, CURSOR_MARKER, visibleWidth } from "@earendil-works/pi-tui";
-import { fit, fillRow, ruleRow } from "./grid.ts";
+import type { VerificationState } from "../../../aurel/workflow.ts";
+import { theme } from "../theme/theme.ts";
+import * as grid from "./grid.ts";
+import { fillRow } from "./grid.ts";
+import type { AurelRailState } from "./rail.ts";
 import { COMMON_STRINGS } from "./strings/common.ts";
 import { PROMPT_STRINGS } from "./strings/prompt.ts";
 import { RAIL_STRINGS } from "./strings/rail.ts";
-import { theme } from "../theme/theme.ts";
-import type { AurelRailState } from "./rail.ts";
-import type { VerificationState } from "../../../aurel/workflow.ts";
 
 export interface AurelPromptData {
 	state: AurelRailState;
@@ -14,6 +15,8 @@ export interface AurelPromptData {
 	sessionName: string;
 	contextPercent: number | null;
 	verification?: VerificationState;
+	/** Short spend and time cap status, for example "brakes 2/30 steps". */
+	brakeStatus?: string;
 	busyElapsed?: string;
 	spinnerFrame?: number;
 	setupNeeded?: boolean;
@@ -72,7 +75,7 @@ export class AurelPromptCard implements Component {
 		// Row 2: blank padding row inside the frame.
 		out.push(`${edge}${fillRow("", innerWidth, "surface")}${edge}`);
 		// Row 3..3+n: input lines inside the frame.
-		for (const line of input) out.push(`${edge}${fit(line, innerWidth)}${edge}`);
+		for (const line of input) out.push(`${edge}${grid.fit(line, innerWidth)}${edge}`);
 		// Row 4: blank padding row inside the frame.
 		out.push(`${edge}${fillRow("", innerWidth, "surface")}${edge}`);
 		// Row 5: bottom border with corners and the status strip embedded.
@@ -93,13 +96,14 @@ export class AurelPromptCard implements Component {
 		return rawLines.map((line, index) => {
 			if (index === 0) {
 				if (line.length === 0) {
-					const placeholder = theme.fg("dim", fit(this.placeholder, Math.max(0, width - 4)));
+					const placeholder = theme.fg("dim", grid.fit(this.placeholder, Math.max(0, width - 4)));
 					return padCell(`${prefix}${cursorCell} ${placeholder}`, width);
 				}
 				return padCell(`${prefix}${cursorCell} ${theme.fg("text", line)}`, width);
 			}
 			const continuation = `   ${line}`;
-			const markerLine = index === rawLines.length - 1 && this.focused ? `${continuation}${CURSOR_MARKER}` : continuation;
+			const markerLine =
+				index === rawLines.length - 1 && this.focused ? `${continuation}${CURSOR_MARKER}` : continuation;
 			return padCell(markerLine, width);
 		});
 	}
@@ -118,18 +122,42 @@ export class AurelPromptCard implements Component {
 						const elapsed = data.busyElapsed ?? "0:00";
 						return theme.fg("accent", `${frame} ${COMMON_STRINGS.status[data.state]} ${elapsed}`);
 					})()
-				: theme.fg(data.state === "error" ? "error" : data.state === "done" ? "success" : "accent2", COMMON_STRINGS.status[data.state]);
-		const percent = data.contextPercent === null ? "--" : `${Math.max(0, Math.min(100, Math.round(data.contextPercent)))}%`;
+				: theme.fg(
+						data.state === "error" ? "error" : data.state === "done" ? "success" : "accent2",
+						COMMON_STRINGS.status[data.state],
+					);
+		const percent =
+			data.contextPercent === null ? "--" : `${Math.max(0, Math.min(100, Math.round(data.contextPercent)))}%`;
 		const themeName = theme.fg("accent", data.themeName);
 		const session = theme.fg("muted", data.sessionName);
 		const verification = data.verification ?? "unverified";
-		const verificationToken = verification === "verified" ? "success" : verification === "stale" ? "warning" : "muted";
+		const verificationToken =
+			verification === "verified" ? "success" : verification === "stale" ? "warning" : "muted";
 		const verificationWord = theme.fg(verificationToken, verification);
 		const ctx = theme.fg("muted", `${RAIL_STRINGS.contextPrefix} ${percent}`);
 		const help = theme.fg("dim", RAIL_STRINGS.help);
-		const status = ` ${stateWord}${dot}${themeName}${dot}${session}${dot}${verificationWord}${dot}${ctx}${dot}${help} `;
-		const statusWidth = visibleWidth(status);
-		if (statusWidth >= width) return padCell(fit(status, width), width);
+		const baseParts = [stateWord, themeName, session, verificationWord];
+		const brakeWord = data.brakeStatus ? theme.fg("warning", data.brakeStatus) : undefined;
+		const withBrake = brakeWord ? [...baseParts, brakeWord, ctx, help] : undefined;
+		const withoutBrake = [...baseParts, ctx, help];
+		const candidates = [
+			...(withBrake ? [withBrake, [...baseParts, brakeWord!, ctx], [stateWord, brakeWord!]] : []),
+			withoutBrake,
+		];
+		const pick = (parts: string[]) => ` ${parts.join(dot)} `;
+		let status = pick(withoutBrake);
+		for (const parts of candidates) {
+			if (visibleWidth(pick(parts)) <= width - 1) {
+				status = pick(parts);
+				break;
+			}
+		}
+		let statusWidth = visibleWidth(status);
+		if (statusWidth > width) {
+			status = pick(baseParts);
+			statusWidth = visibleWidth(status);
+		}
+		if (statusWidth > width) return padCell(grid.fit(status, width), width);
 		const left = theme.fg("borderStrong", "─");
 		const right = theme.fg("borderStrong", "─".repeat(Math.max(0, width - statusWidth - 1)));
 		return fillRow(`${left}${status}${right}`, width, "surface");
