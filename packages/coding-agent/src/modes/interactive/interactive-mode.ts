@@ -151,6 +151,11 @@ import { stripBom } from "../../utils/text.ts";
 import { ensureTool, type ToolStatus } from "../../utils/tools-manager.ts";
 import { checkForNewPiVersion, type LatestPiRelease } from "../../utils/version-check.ts";
 import { reportBug } from "./bug-report.ts";
+import { createAurelLayout } from "./aurel/layout.ts";
+import { AurelPromptDock } from "./aurel/prompt-editor.ts";
+import type { AurelPromptData } from "./aurel/prompt.ts";
+import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
+import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
 import { AssistantMessageComponent } from "./components/assistant-message.ts";
@@ -435,7 +440,7 @@ type LoginProviderCompletionOption = {
 	subscription?: boolean;
 };
 
-const RADIUS_LOGIN_INTRO = "Radius is a service crafted for Pi by the builders of Pi, Earendil Works";
+const RADIUS_LOGIN_INTRO = "Radius is a service from Earendil Works";
 // The Pi to Radius intro (easter-egg-radius.ts) is off: it plays neither on startup nor through /radius.
 const RADIUS_INTRO_ENABLED = false;
 
@@ -735,6 +740,7 @@ export class InteractiveMode {
 		void this.handleRightClickPaste();
 	};
 	private autoTrustOnReloadCwd: string | undefined;
+	private aurelBusySince: number | undefined;
 	private themeController: InteractiveThemeController;
 
 	// Convenience accessors
@@ -789,7 +795,7 @@ export class InteractiveMode {
 		this.chatContainer = new Container();
 		this.documentContainer = new Container();
 		this.documentContainer.addChild(this.headerContainer);
-		this.documentContainer.addChild(this.loadedResourcesContainer);
+		if (this.renderer.mode !== "fullscreen") this.documentContainer.addChild(this.loadedResourcesContainer);
 		this.documentContainer.addChild(this.chatContainer);
 		this.pendingMessagesContainer = new Container();
 		this.statusContainer = new Container();
@@ -1128,29 +1134,45 @@ export class InteractiveMode {
 
 		// Keep one component tree and remount it when changing renderers.
 		this.renderWidgets(); // Initialize with default spacer
-		const viewport = createChatViewport({
-			document: this.documentContainer,
-			pendingMessages: this.pendingMessagesContainer,
-			status: this.statusContainer,
-			widgetsAbove: this.widgetContainerAbove,
-			editor: this.editorContainer,
-			widgetsBelow: this.widgetContainerBelow,
-			footer: this.footerContainer,
-			scrollbar: this.settingsManager.getFullscreenScrollbar(),
-			scrollbarTrackStyle: (text) => theme.fg("scrollbarTrack", text),
-			scrollbarThumbStyle: (text) => theme.fg("scrollbarThumb", text),
-		});
-		this.transcriptScrollView = viewport.transcript;
-		this.fullscreenLayoutRoot = viewport.root;
-		this.mountInteractiveTui(this.renderer, [
-			this.documentContainer,
-			this.pendingMessagesContainer,
-			this.statusContainer,
-			this.widgetContainerAbove,
-			this.editorContainer,
-			this.widgetContainerBelow,
-			this.footerContainer,
-		]);
+		if (this.renderer.mode === "fullscreen") {
+			// AUREL ember shell: top rail, centered transcript, five-row prompt card.
+			const layout = createAurelLayout({
+				rail: new AurelTopRail({ data: () => this.getAurelRailData() }),
+				document: this.documentContainer,
+				prompt: new AurelPromptDock(this.defaultEditor, this.editorContainer, () => this.getAurelPromptData()),
+			});
+			this.transcriptScrollView = layout.transcript;
+			this.fullscreenLayoutRoot = layout.root;
+			this.mountInteractiveTui(this.renderer, [
+				this.documentContainer,
+				this.editorContainer,
+				this.footerContainer,
+			]);
+		} else {
+			const viewport = createChatViewport({
+				document: this.documentContainer,
+				pendingMessages: this.pendingMessagesContainer,
+				status: this.statusContainer,
+				widgetsAbove: this.widgetContainerAbove,
+				editor: this.editorContainer,
+				widgetsBelow: this.widgetContainerBelow,
+				footer: this.footerContainer,
+				scrollbar: this.settingsManager.getFullscreenScrollbar(),
+				scrollbarTrackStyle: (text) => theme.fg("scrollbarTrack", text),
+				scrollbarThumbStyle: (text) => theme.fg("scrollbarThumb", text),
+			});
+			this.transcriptScrollView = viewport.transcript;
+			this.fullscreenLayoutRoot = viewport.root;
+			this.mountInteractiveTui(this.renderer, [
+				this.documentContainer,
+				this.pendingMessagesContainer,
+				this.statusContainer,
+				this.widgetContainerAbove,
+				this.editorContainer,
+				this.widgetContainerBelow,
+				this.footerContainer,
+			]);
+		}
 		// Accept text while startup completes, but only enable interrupt, exit, and submission feedback.
 		this.defaultEditor.onAction("app.clear", () => this.handleCtrlC());
 		this.defaultEditor.onCtrlD = () => this.handleCtrlD();
@@ -1233,7 +1255,7 @@ export class InteractiveMode {
 					`Press ${keyText("app.tools.expand")} to show full startup help${showDetails ? " and loaded resources" : ""}.`,
 				);
 			const onboarding = () =>
-				theme.fg("dim", `Pi can explain its own features and look up its docs. Ask it how to use or extend Pi.`);
+				theme.fg("dim", "type /help for commands. ask aurel to read, change, or explain your code.");
 			const header = new BuiltInHeader(
 				() => `${withLogo(compactInstructions())}\n${compactOnboarding()}\n\n${onboarding()}`,
 				() => `${withLogo(expandedInstructions())}\n\n${onboarding()}`,
@@ -1253,7 +1275,21 @@ export class InteractiveMode {
 			this.builtInHeader = new Text("", 0, 0);
 			this.headerContainer.addChild(this.builtInHeader);
 		}
-		if (this.renderer.mode === "fullscreen") this.showFullscreenModelScopeNotice();
+		if (this.renderer.mode === "fullscreen") {
+			// AUREL welcome hero replaces the pi logo header in the fullscreen transcript.
+			this.headerContainer.clear();
+			const model = this.session.state.model;
+			const welcome = new AurelWelcome({
+				project: path.basename(this.sessionManager.getCwd()) || "/",
+				branch: this.footerDataProvider.getGitBranch() || "-",
+				model: model?.id && model.id !== "unknown" ? model.id : "no model",
+			});
+			this.builtInHeader = welcome;
+			this.headerContainer.addChild(new Spacer(1));
+			this.headerContainer.addChild(welcome);
+			this.headerContainer.addChild(new Spacer(1));
+			this.showFullscreenModelScopeNotice();
+		}
 		this.ui.requestRender();
 
 		// Ensure fd and rg are available after mounting the TUI (downloads if missing, adds to PATH via getBinDir)
@@ -1317,7 +1353,7 @@ export class InteractiveMode {
 	async run(): Promise<void> {
 		await this.init();
 
-		if (!process.env.PI_OFFLINE) {
+		if (!(process.env.AUREL_OFFLINE ?? process.env.PI_OFFLINE)) {
 			const controller = new AbortController();
 			const timeout = setTimeout(() => controller.abort(), 15_000);
 			void refreshModelCatalogs(this.session.modelRuntime, controller.signal)
@@ -1426,7 +1462,7 @@ export class InteractiveMode {
 	}
 
 	private async checkForPackageUpdates(): Promise<string[]> {
-		if (process.env.PI_OFFLINE) {
+		if (process.env.AUREL_OFFLINE ?? process.env.PI_OFFLINE) {
 			return [];
 		}
 
@@ -1484,7 +1520,7 @@ export class InteractiveMode {
 		}
 
 		if (extendedKeysFormat === "xterm") {
-			return "tmux extended-keys-format is xterm. Pi works best with csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart tmux.";
+			return "tmux extended-keys-format is xterm. aurel works best with csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart tmux.";
 		}
 
 		return undefined;
@@ -4554,6 +4590,47 @@ export class InteractiveMode {
 		}
 	}
 
+	private getAurelState(): AurelRailState {
+		if (this.session.isStreaming || this.session.isCompacting) return "working";
+		if (this.extensionDialogs.length > 0) return "waiting";
+		return "idle";
+	}
+
+	private getAurelRailData(): AurelRailData {
+		const model = this.session.state.model;
+		const modelId = model?.id && model.id !== "unknown" ? model.id : "no model";
+		const provider = model?.provider && model.provider !== "unknown" ? model.provider : "-";
+		return {
+			version: this.version,
+			project: path.basename(this.sessionManager.getCwd()) || "/",
+			branch: this.footerDataProvider.getGitBranch() || "-",
+			model: modelId,
+			provider,
+			contextPercent: this.session.getContextUsage()?.percent ?? null,
+			state: this.getAurelState(),
+		};
+	}
+
+	private getAurelPromptData(): AurelPromptData {
+		const state = this.getAurelState();
+		if (state === "working") {
+			this.aurelBusySince ??= Date.now();
+		} else {
+			this.aurelBusySince = undefined;
+		}
+		const elapsedMs = this.aurelBusySince === undefined ? 0 : Date.now() - this.aurelBusySince;
+		const seconds = Math.floor(elapsedMs / 1000);
+		const busyElapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+		return {
+			state,
+			themeName: theme.name ?? "ember",
+			sessionName: this.sessionManager.getSessionName() || "aurel/session",
+			contextPercent: this.session.getContextUsage()?.percent ?? null,
+			busyElapsed,
+			spinnerFrame: Math.floor(Date.now() / 90),
+		};
+	}
+
 	private renderProjectTrustWarningIfNeeded(): void {
 		if (this.settingsManager.isProjectTrusted() || !hasTrustRequiringProjectResources(this.sessionManager.getCwd())) {
 			return;
@@ -4566,8 +4643,8 @@ export class InteractiveMode {
 			new ThemedText(
 				() =>
 					theme.fg(
-						"warning",
-						`This project is not trusted. Project ${CONFIG_DIR_NAME} resources and packages are ignored. Use /trust to save a trust decision, then restart pi.`,
+						"dim",
+						`project not trusted. project ${CONFIG_DIR_NAME} settings and resources are off. run /trust to save a decision.`,
 					),
 				1,
 				0,
@@ -4989,13 +5066,14 @@ export class InteractiveMode {
 
 	showError(errorMessage: string): void {
 		this.chatContainer.addChild(new Spacer(1));
-		this.chatContainer.addChild(new ThemedText(() => theme.fg("error", `Error: ${errorMessage}`), this.outputPad, 0));
+		this.chatContainer.addChild(new AurelErrorCard(errorMessage));
+		this.chatContainer.addChild(new Spacer(1));
 		this.ui.requestRender();
 	}
 
 	showWarning(warningMessage: string): void {
 		this.chatContainer.addChild(new Spacer(1));
-		this.chatContainer.addChild(new ThemedText(() => theme.fg("warning", `Warning: ${warningMessage}`), 1, 0));
+		this.chatContainer.addChild(new AurelNotice(warningMessage));
 		this.ui.requestRender();
 	}
 
@@ -5003,7 +5081,7 @@ export class InteractiveMode {
 		const updateInstruction = () =>
 			theme.fg("muted", `New version ${release.version} is available. Run `) +
 			theme.fg("accent", `${APP_NAME} update`);
-		const changelogUrl = "https://pi.dev/changelog";
+		const changelogUrl = "https://github.com/Nom-nom-hub/aurel-pi/blob/main/CHANGELOG.md";
 		const changelogLine = () => {
 			const changelogLink = getCapabilities().hyperlinks
 				? hyperlink(theme.fg("accent", changelogUrl), changelogUrl)

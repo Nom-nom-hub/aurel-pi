@@ -1,0 +1,24 @@
+ aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+│  you
+│  move the prompt card to a five-row layout
+
+
+
+
+    ─ plan ─────────────────────────────────────────────────────────────────
+     review this plan. start when you are ready.
+
+     1. add the grid helpers
+     2. build the prompt card
+     3. wire the status strip
+     4. render snapshots and tests
+
+     │ start │ │ deny (esc) │
+    ────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ waiting on you · ember · aurel/board · ctx 12% · ? help ──────────────────────

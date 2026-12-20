@@ -22,7 +22,6 @@ import {
 	type TerminalColors,
 	type TextAttributes,
 } from "@earendil-works/pi-tui";
-import chalk from "chalk";
 import { getCustomThemesDir, getThemesDir } from "../../../config.ts";
 import type { SourceInfo } from "../../../core/source-info.ts";
 import { closeWatcher, watchWithErrorHandler } from "../../../utils/fs-watch.ts";
@@ -312,23 +311,23 @@ export class Theme {
 	}
 
 	bold(text: string): string {
-		return chalk.bold(text);
+		return `\x1b[1m${text}\x1b[22m`;
 	}
 
 	italic(text: string): string {
-		return chalk.italic(text);
+		return `\x1b[3m${text}\x1b[23m`;
 	}
 
 	underline(text: string): string {
-		return chalk.underline(text);
+		return `\x1b[4m${text}\x1b[24m`;
 	}
 
 	inverse(text: string): string {
-		return chalk.inverse(text);
+		return `\x1b[7m${text}\x1b[27m`;
 	}
 
 	strikethrough(text: string): string {
-		return chalk.strikethrough(text);
+		return `\x1b[9m${text}\x1b[29m`;
 	}
 
 	/** Opening escape sequence for a foreground token. Faint tokens include SGR 2, which `\x1b[22m` closes. */
@@ -376,16 +375,22 @@ export class Theme {
 // Theme Loading
 // ============================================================================
 
+export const DEFAULT_THEME_NAME = "ember";
+const AUREL_BUILTIN_THEME_ORDER = ["ember", "graphite", "parchment"] as const;
+
 let BUILTIN_THEMES: Record<string, ThemeJson> | undefined;
 
 function getBuiltinThemes(): Record<string, ThemeJson> {
 	if (!BUILTIN_THEMES) {
 		const themesDir = getThemesDir();
-		const darkPath = path.join(themesDir, "dark.json");
-		const lightPath = path.join(themesDir, "light.json");
+		const read = (name: string) =>
+			JSON.parse(stripBom(fs.readFileSync(path.join(themesDir, `${name}.json`), "utf-8"))) as ThemeJson;
 		BUILTIN_THEMES = {
-			dark: JSON.parse(stripBom(fs.readFileSync(darkPath, "utf-8"))) as ThemeJson,
-			light: JSON.parse(stripBom(fs.readFileSync(lightPath, "utf-8"))) as ThemeJson,
+			ember: read("ember"),
+			graphite: read("graphite"),
+			parchment: read("parchment"),
+			dark: read("dark"),
+			light: read("light"),
 		};
 	}
 	return BUILTIN_THEMES;
@@ -412,7 +417,10 @@ export function getAvailableThemesWithPaths(): ThemeInfo[] {
 		result.push(themeInfo);
 	};
 
-	// Built-in themes. The system theme is generated, so it has no file.
+	// Aurel identities first, then the generated system theme and the legacy built-ins kept for compatibility.
+	for (const name of AUREL_BUILTIN_THEME_ORDER) {
+		addTheme({ name, path: path.join(themesDir, `${name}.json`) });
+	}
 	addTheme({ name: SYSTEM_THEME_NAME, path: undefined });
 	for (const name of Object.keys(getBuiltinThemes())) {
 		addTheme({ name, path: path.join(themesDir, `${name}.json`) });
@@ -685,7 +693,7 @@ export function setRegisteredThemes(themes: Theme[]): void {
 }
 
 export function initTheme(themeName?: string, enableWatcher: boolean = false): void {
-	const name = themeName ?? SYSTEM_THEME_NAME;
+	const name = themeName ?? DEFAULT_THEME_NAME;
 	currentThemeName = name;
 	try {
 		setGlobalTheme(loadTheme(name));
@@ -742,6 +750,9 @@ function startThemeWatcher(): void {
 	// Only watch if it's a custom theme (not built-in)
 	if (
 		!currentThemeName ||
+		currentThemeName === "ember" ||
+		currentThemeName === "graphite" ||
+		currentThemeName === "parchment" ||
 		currentThemeName === "dark" ||
 		currentThemeName === "light" ||
 		currentThemeName === SYSTEM_THEME_NAME

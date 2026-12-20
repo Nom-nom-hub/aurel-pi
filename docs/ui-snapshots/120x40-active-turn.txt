@@ -1,0 +1,40 @@
+ aurel v0.1.0 ▏ project aurel-pi ▕ ▏ branch main ▕ ▏ model claude-sonnet-4 ▕ ▏ provider anthropic ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+      │  you
+      │  read src/main.rs and show me the entry point
+      │  thinking
+      │  Find the main function, then read the surrounding lines before writing anything.
+
+      │  aurel
+      │   # entry point
+      │  The entry point is  fn main()  in src/main.rs.
+      │
+      │  │ it parses the arguments, then starts the agent loop.
+      │
+      │  · arguments are checked first
+      │  · configuration loads before the session
+      │
+      │  See the loader for details.
+      │  https://example.invalid/loader
+      │  ✓ tool  read_file  src/main.rs                                                                       done
+         ─ result · read_file ───────────────────────────────────────────────────────────────── 4 lines · ctrl+o ─
+          1  fn main() -> Result<()> {
+          2      let args = Args::parse()?;
+          3      run(args)
+          4  }
+         ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+            1 @@ -1 +1 @@
+            2 -let quiet = false;
+            3 +let quiet = true;
+            4 +let ember = Theme::default();
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ ⠹ working 0:12 · ember · aurel/board · ctx 12% · ? help ──────────────────────────────────────────────────────────────

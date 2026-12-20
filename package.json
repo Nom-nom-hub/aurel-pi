@@ -1,5 +1,5 @@
 {
-	"name": "pi-monorepo",
+	"name": "aurel-monorepo",
 	"private": true,
 	"type": "module",
 	"workspaces": [
@@ -41,6 +41,8 @@
 		"test": "node scripts/test-all.mjs",
 		"test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts",
 		"test:mcp-conformance": "node packages/coding-agent/test/mcp-conformance/run.ts",
+		"ui:snapshots": "node --import ./packages/coding-agent/src/experimental/source-resolver.ts packages/coding-agent/scripts/ui-snapshots.ts",
+		"ui:snapshots:test": "node $(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js --run packages/coding-agent/test/aurel-ui.test.ts",
 		"version:patch": "npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
 		"version:minor": "npm version minor --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
 		"version:major": "npm version major --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",

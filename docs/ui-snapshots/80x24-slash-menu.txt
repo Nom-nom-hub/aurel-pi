@@ -1,0 +1,24 @@
+ aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+                       aurel-pi · main · claude-sonnet-4
+
+                          │ explain this repository │
+                           │ find the riskiest code │
+                       │ write a test for the main path │
+
+welcome back. session restored.
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │ commands                                                             │
+    │    settings             open settings menu                     enter │
+    │  › model                select a model                         enter │
+    │    tree                 navigate the session tree              enter │
+    │    thinking             set the thinking level                 enter │
+    │    scoped-models        choose models for ctrl+p cycling       enter │
+    │    export               export this session                    enter │
+    └──────────────────────────────────────────────────────────────────────┘
+
+────────────────────────────────────────────────────────────────────────────────
+
+ › /
+
+─ idle · ember · aurel/board · ctx 12% · ? help ────────────────────────────────

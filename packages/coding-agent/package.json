@@ -1,13 +1,14 @@
 {
-	"name": "@earendil-works/pi-coding-agent",
-	"version": "1.10.0",
-	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
+	"name": "@aurel/cli",
+	"version": "0.1.0",
+	"description": "AUREL coding agent CLI, built on pi",
 	"type": "module",
 	"piConfig": {
-		"configDir": ".pi"
+		"name": "aurel",
+		"configDir": ".aurel"
 	},
 	"bin": {
-		"pi": "dist/bundle/cli.js"
+		"aurel": "dist/bundle/cli.js"
 	},
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -85,11 +86,11 @@
 		"tui",
 		"agent"
 	],
-	"author": "Mario Zechner",
+	"author": "AUREL",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/earendil-works/pi.git",
+		"url": "git+https://github.com/Nom-nom-hub/aurel-pi.git",
 		"directory": "packages/coding-agent"
 	},
 	"engines": {

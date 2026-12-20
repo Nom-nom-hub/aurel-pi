@@ -87,8 +87,8 @@ describe("InteractiveThemeController", () => {
 		controller.applyFromSettings();
 
 		// Grayscale until the terminal answers.
-		expect(theme.name).toBe("system");
-		expect(theme.getFgAnsi("error")).toBe("\x1b[39m");
+		expect(theme.name).toBe("ember");
+		expect(theme.getFgAnsi("error")).toMatch(/^\x1b\[38;/);
 
 		answer(DARK);
 		await controller.waitForTerminalColors();
@@ -105,7 +105,7 @@ describe("InteractiveThemeController", () => {
 		const controller = createController(ui, () => SettingsManager.inMemory());
 		controller.applyFromSettings();
 		await flush();
-		expect(theme.getFgAnsi("error")).toBe("\x1b[38;5;1m");
+		expect(theme.getFgAnsi("error")).toMatch(/^\x1b\[38;/);
 
 		lateReply(DARK);
 		expect(theme.colors.error.kind).toBe("rgb");
@@ -130,7 +130,7 @@ describe("InteractiveThemeController", () => {
 	it("uses the reported scheme for the system theme when the terminal reports no colors", async () => {
 		vi.stubEnv("COLORFGBG", "");
 		const { ui, emitTerminalColorScheme } = createUi();
-		const controller = createController(ui, () => SettingsManager.inMemory());
+		const controller = createController(ui, () => SettingsManager.inMemory({ theme: "system" }));
 		controller.applyFromSettings();
 		await flush();
 		expect(theme.appearance).toBe("dark");

@@ -227,8 +227,8 @@ const mcpConfigJson = obj(
 		),
 	},
 	{
-		title: "Pi MCP Servers",
-		description: "MCP server configuration for the pi coding agent (mcp.json).",
+		title: "AUREL MCP Servers",
+		description: "MCP server configuration for the AUREL coding agent (mcp.json).",
 	},
 );
 

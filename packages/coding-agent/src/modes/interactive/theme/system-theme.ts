@@ -66,6 +66,11 @@ const FAMILIES = {
 type FamilyName = keyof typeof FAMILIES;
 
 const TOKEN_FAMILIES: Record<ThemeToken, FamilyName> = {
+	bg: "neutral",
+	surface: "neutral",
+	surface2: "neutral",
+	toolDiffAddedBg: "green",
+	toolDiffRemovedBg: "red",
 	selectedBg: "blue",
 	searchMatchBg: "orange",
 	userMessageBg: "blue",
@@ -97,6 +102,8 @@ const TOKEN_FAMILIES: Record<ThemeToken, FamilyName> = {
 	borderMuted: "neutral",
 
 	accent: "violet",
+	accent2: "calamine",
+	borderStrong: "blue",
 	borderAccent: "violet",
 	customMessageLabel: "violet",
 	mdCode: "violet",
@@ -259,6 +266,11 @@ interface Rule {
 const TOOL_PANELS: Surface[] = ["toolPendingBg", "toolSuccessBg", "toolErrorBg"];
 const MESSAGE_PANELS: Surface[] = ["userMessageBg", "customMessageBg"];
 const PANELS: ThemeBg[] = [
+	"bg",
+	"surface",
+	"surface2",
+	"toolDiffAddedBg",
+	"toolDiffRemovedBg",
 	"userMessageBg",
 	"toolPendingBg",
 	"toolSuccessBg",

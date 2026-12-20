@@ -22,10 +22,20 @@ function defineThemeTokens<const T extends ThemeTokenDescriptors>(tokens: T): T 
 
 /** Theme token metadata in the same order used by theme files and the published JSON Schema. */
 export const THEME_TOKENS = defineThemeTokens({
-	accent: { slot: "foreground", description: "Primary accent color (logo, selected items, cursor)" },
+	accent: { slot: "foreground", description: "Primary accent color (wordmark, selected items, cursor)" },
+	accent2: {
+		slot: "foreground",
+		description: "Secondary accent color (Aurel rail, links, tool names; falls back to mdLink when omitted)",
+		fallback: "mdLink",
+	},
 	border: { slot: "foreground", description: "Normal borders" },
 	borderAccent: { slot: "foreground", description: "Highlighted borders" },
 	borderMuted: { slot: "foreground", description: "Subtle borders" },
+	borderStrong: {
+		slot: "foreground",
+		description: "Strong borders (chips, focus; falls back to borderAccent when omitted)",
+		fallback: "borderAccent",
+	},
 	success: { slot: "foreground", description: "Success states" },
 	error: { slot: "foreground", description: "Error states" },
 	warning: { slot: "foreground", description: "Warning states" },
@@ -42,6 +52,21 @@ export const THEME_TOKENS = defineThemeTokens({
 		slot: "foreground",
 		description: "Fullscreen scrollbar thumb foreground (falls back to text when omitted)",
 		fallback: "text",
+	},
+	bg: {
+		slot: "background",
+		description: "Canvas background (falls back to userMessageBg when omitted)",
+		fallback: "userMessageBg",
+	},
+	surface: {
+		slot: "background",
+		description: "Filled panels, top rail and cards (falls back to userMessageBg when omitted)",
+		fallback: "userMessageBg",
+	},
+	surface2: {
+		slot: "background",
+		description: "Chips, inline code and second-level fills (falls back to customMessageBg when omitted)",
+		fallback: "customMessageBg",
 	},
 	selectedBg: { slot: "background", description: "Selected item background" },
 	searchMatchBg: {
@@ -75,7 +100,17 @@ export const THEME_TOKENS = defineThemeTokens({
 	mdHr: { slot: "foreground", description: "Markdown horizontal rule" },
 	mdListBullet: { slot: "foreground", description: "Markdown list bullets/numbers" },
 	toolDiffAdded: { slot: "foreground", description: "Added lines in tool diffs" },
+	toolDiffAddedBg: {
+		slot: "background",
+		description: "Background tint for added lines in tool diffs (falls back to toolSuccessBg when omitted)",
+		fallback: "toolSuccessBg",
+	},
 	toolDiffRemoved: { slot: "foreground", description: "Removed lines in tool diffs" },
+	toolDiffRemovedBg: {
+		slot: "background",
+		description: "Background tint for removed lines in tool diffs (falls back to toolErrorBg when omitted)",
+		fallback: "toolErrorBg",
+	},
 	toolDiffContext: { slot: "foreground", description: "Context lines in tool diffs" },
 	syntaxComment: { slot: "foreground", description: "Syntax highlighting: comments" },
 	syntaxKeyword: { slot: "foreground", description: "Syntax highlighting: keywords" },

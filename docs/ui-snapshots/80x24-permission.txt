@@ -1,0 +1,24 @@
+ aurel v0.1.0 ▏ project ▕ ▏ branch ▕ ▏ model ▕ ▏ provider ▕           ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────
+│  you
+│  run the focused tests
+│  ◇ tool  bash  npm run test -- ui                                      working
+
+
+
+
+
+
+
+    ─ permission · run bash ────────────────────────────────────────────────
+     npm run test -- ui
+     in /work/aurel-pi
+
+     │ allow │ │ deny (esc) │
+    ────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────
+
+ › ask aurel to read, change, or explain your code
+
+─ waiting on you · ember · aurel/board · ctx 12% · ? help ──────────────────────

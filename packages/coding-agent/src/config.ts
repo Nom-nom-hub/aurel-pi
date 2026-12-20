@@ -600,26 +600,31 @@ try {
 }
 
 const piConfigName: string | undefined = pkg.piConfig?.name;
-export const PACKAGE_NAME: string = pkg.name || "@earendil-works/pi-coding-agent";
-export const APP_NAME: string = piConfigName || "pi";
-export const APP_TITLE: string = piConfigName ? APP_NAME : "π";
-export const CONFIG_DIR_NAME: string = pkg.piConfig?.configDir || ".pi";
+export const PACKAGE_NAME: string = pkg.name || "@aurel/cli";
+export const APP_NAME: string = piConfigName || "aurel";
+export const APP_TITLE: string = piConfigName ? APP_NAME : "aurel";
+export const CONFIG_DIR_NAME: string = pkg.piConfig?.configDir || ".aurel";
 export const VERSION: string = pkg.version || "0.0.0";
 
-// e.g., PI_CODING_AGENT_DIR or TAU_CODING_AGENT_DIR
-export const ENV_AGENT_DIR = `${APP_NAME.toUpperCase()}_CODING_AGENT_DIR`;
-export const ENV_SESSION_DIR = `${APP_NAME.toUpperCase()}_CODING_AGENT_SESSION_DIR`;
+// Primary AUREL_* variables, with the old PI_* names accepted as fallbacks.
+export const ENV_AGENT_DIR = "AUREL_CODING_AGENT_DIR";
+export const ENV_SESSION_DIR = "AUREL_CODING_AGENT_SESSION_DIR";
+
+/** Read an AUREL_* environment variable, falling back to the matching PI_* variable. */
+export function envCompat(name: string): string | undefined {
+	return process.env[`AUREL_${name}`] ?? process.env[`PI_${name}`];
+}
 
 export function expandTildePath(path: string): string {
 	return normalizePath(path);
 }
 
-const DEFAULT_SHARE_VIEWER_URL = "https://pi.dev/session/";
+const DEFAULT_SHARE_VIEWER_URL = "https://github.com/Nom-nom-hub/aurel-pi#session-";
 
 /** Get the share viewer URL for a gist ID. */
 export function getShareViewerUrl(gistId: string): string {
-	const baseUrl = process.env.PI_SHARE_VIEWER_URL || DEFAULT_SHARE_VIEWER_URL;
-	return `${baseUrl}#${gistId}`;
+	const baseUrl = envCompat("SHARE_VIEWER_URL") || DEFAULT_SHARE_VIEWER_URL;
+	return `${baseUrl}${gistId}`;
 }
 
 // =============================================================================
@@ -635,20 +640,20 @@ export function getShareViewerUrl(gistId: string): string {
  * reads both. Do not cache the result at module load (see above).
  */
 export function getAgentDir(): string {
-	const envDir = process.env[ENV_AGENT_DIR];
+	const envDir = envCompat("CODING_AGENT_DIR");
 	if (envDir) {
 		return expandTildePath(envDir);
 	}
 	return getHomeAgentDir();
 }
 
-/** True unless `--agent-dir` or PI_CODING_AGENT_DIR moved the agent config directory away from ~/.pi/agent/ */
+/** True unless `--agent-dir`, AUREL_CODING_AGENT_DIR or PI_CODING_AGENT_DIR moved the agent config directory away from ~/.aurel */
 export function usesDefaultAgentDir(): boolean {
 	return pathsEqual(getAgentDir(), getHomeAgentDir());
 }
 
 function getHomeAgentDir(): string {
-	return join(homedir(), CONFIG_DIR_NAME, "agent");
+	return join(homedir(), CONFIG_DIR_NAME);
 }
 
 /** Get path to user's custom themes directory */
