@@ -43,8 +43,8 @@
                                          │ graphite            neutral dark                        dark │
                                          │ parchment           warm paper                         light │
                                          └──────────────────────────────────────────────────────────────┘
-                                         ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-                                          › ask aurel to read, change, or explain your code
-
-                                         ─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────────────────────────────────────────
+                                         ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+                                         │                                                                                                          │
+                                         │ › ask aurel to read, change, or explain your code                                                        │
+                                         │                                                                                                          │
+                                         └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

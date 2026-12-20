@@ -197,7 +197,31 @@ const scenarios: Scenario[] = [
 			document: [
 				new AurelWelcome(
 					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5 },
+					{ availableRows: () => height - 2 - 5, wordmark: "a" },
+				),
+			],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "welcome-hero-a",
+		build: (_width, height) => ({
+			document: [
+				new AurelWelcome(
+					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+					{ availableRows: () => height - 2 - 5, wordmark: "a" },
+				),
+			],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "welcome-hero-b",
+		build: (_width, height) => ({
+			document: [
+				new AurelWelcome(
+					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+					{ availableRows: () => height - 2 - 5, wordmark: "b" },
 				),
 			],
 			prompt: makePrompt(),

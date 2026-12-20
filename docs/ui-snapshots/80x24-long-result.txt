@@ -1,24 +1,24 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌ you ──────────────────────────────────────────────────────────────────
+    ▌ you  ────────────────────────────────────────────────────────────────
+    ▌
     ▌ scan the engine for read sites
+    ▌
     ▌ ✓ grep  readCell                                                  done
     ▌ ─ result · grep ────────────────────────────────── 14 lines · ctrl+o ─
-    ▌  src/core/engine.ts:41  const value1 = readCell(context);
-    ▌  src/core/engine.ts:42  const value2 = readCell(context);
-    ▌  src/core/engine.ts:43  const value3 = readCell(context);
-    ▌  src/core/engine.ts:44  const value4 = readCell(context);
-    ▌  src/core/engine.ts:45  const value5 = readCell(context);
-    ▌  src/core/engine.ts:46  const value6 = readCell(context);
-    ▌  src/core/engine.ts:47  const value7 = readCell(context);
-    ▌  src/core/engine.ts:48  const value8 = readCell(context);
-    ▌  … 6 more lines
+    ▌        src/core/engine.ts:41  const value1 = readCell(context);
+    ▌        src/core/engine.ts:42  const value2 = readCell(context);
+    ▌        src/core/engine.ts:43  const value3 = readCell(context);
+    ▌        src/core/engine.ts:44  const value4 = readCell(context);
+    ▌        src/core/engine.ts:45  const value5 = readCell(context);
+    ▌        src/core/engine.ts:46  const value6 = readCell(context);
+    ▌        src/core/engine.ts:47  const value7 = readCell(context);
+    ▌        src/core/engine.ts:48  const value8 = readCell(context);
+    ▌   … 6 more lines
     ▌ ──────────────────────────────────────────────────────────────────────
     ▌ result is capped at 8 lines. ctrl+o opens the full card.
-
-
-    ────────────────────────────────────────────────────────────────────────
-
-     › ask aurel to read, change, or explain your code
-
-    ─ idle · ember · aurel/board · unverified · ctx 12% · ? help ───────────
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────┘

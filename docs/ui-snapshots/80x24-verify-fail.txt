@@ -1,7 +1,9 @@
  aurel 0.1.0  project aurel-pi   main   sonnet-4                      ctx 12% ◇
 ────────────────────────────────────────────────────────────────────────────────
-    ▌ you ──────────────────────────────────────────────────────────────────
+    ▌ you  ────────────────────────────────────────────────────────────────
+    ▌
     ▌ verify the lead and verifier workflow
+    ▌
     ▌ ─ verify   FAILED  ─────────────────────────────────────────────── · ─
     ▌  × FAIL  C1  scope parsing rejects a task with fewer than two
     ▌        criteria
@@ -15,10 +17,8 @@
     ▌  gaps
     ▌  - completion guard still reports done after a failed verify
     ▌ ──────────────────────────────────────────────────────────────────────
-
-
-    ────────────────────────────────────────────────────────────────────────
-
-     › ask aurel to read, change, or explain your code
-
-    ─ error · ember · aurel/board · stale · ctx 12% · ? help ───────────────
+    ┌──────────────────────────────────────────────────────────────────────┐
+    │                                                                      │
+    │ › ask aurel to read, change, or explain your code                    │
+    │                                                                      │
+    └─ error · ember · aurel/board · stale · ctx 12% · ? help ─────────────┘

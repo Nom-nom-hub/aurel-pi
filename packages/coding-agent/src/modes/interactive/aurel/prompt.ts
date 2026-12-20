@@ -58,19 +58,22 @@ export class AurelPromptCard implements Component {
 	invalidate(): void {}
 
 	render(width: number): readonly string[] {
-		const safeWidth = Math.max(1, Math.floor(width));
-		const input = this.renderInput(safeWidth);
+		const safeWidth = Math.max(2, Math.floor(width));
+		const innerWidth = Math.max(1, safeWidth - 2);
+		const input = this.renderInput(innerWidth);
+		const corner = (text: string) => theme.bg("surface", theme.fg("border", text));
+		const edge = corner("│");
 		const out: string[] = [];
-		// Row 1: top border.
-		out.push(fillRow(ruleRow(safeWidth, "border"), safeWidth, "surface"));
-		// Row 2: blank padding row.
-		out.push(fillRow("", safeWidth, "surface"));
-		// Row 3..3+n: input lines.
-		out.push(...input);
-		// Row 4: blank padding row.
-		out.push(fillRow("", safeWidth, "surface"));
-		// Row 5: bottom border with the status strip embedded.
-		out.push(this.renderStatusBorder(safeWidth));
+		// Row 1: top border with corners.
+		out.push(`${corner("┌")}${theme.bg("surface", theme.fg("border", "─".repeat(innerWidth)))}${corner("┐")}`);
+		// Row 2: blank padding row inside the frame.
+		out.push(`${edge}${fillRow("", innerWidth, "surface")}${edge}`);
+		// Row 3..3+n: input lines inside the frame.
+		for (const line of input) out.push(`${edge}${fit(line, innerWidth)}${edge}`);
+		// Row 4: blank padding row inside the frame.
+		out.push(`${edge}${fillRow("", innerWidth, "surface")}${edge}`);
+		// Row 5: bottom border with corners and the status strip embedded.
+		out.push(`${corner("└")}${this.renderStatusBorder(innerWidth)}${corner("┘")}`);
 		return out;
 	}
 
@@ -99,6 +102,7 @@ export class AurelPromptCard implements Component {
 
 	private renderStatusBorder(width: number): string {
 		const data = this.data();
+		// Width is the inner width; corners are added by the caller.
 		const dot = theme.fg("dim", ` ${COMMON_STRINGS.dot} `);
 		const busy = data.state === "working" || data.state === "thinking";
 		const stateWord = busy

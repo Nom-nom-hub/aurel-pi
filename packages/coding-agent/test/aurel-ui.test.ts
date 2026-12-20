@@ -496,9 +496,14 @@ describe("prompt card", () => {
 			for (const line of lines) expect(visibleWidth(line)).toBe(width);
 			const top = strip(lines[0] ?? "");
 			const bottom = strip(lines[4] ?? "");
-			expect(top).toMatch(/^─+$/);
-			expect(bottom.startsWith("─ idle · ember · aurel/board · unverified · ctx 12% · ? help ")).toBe(true);
-			expect(bottom.endsWith("─")).toBe(true);
+			expect(top).toMatch(/^┌─+┐$/);
+			expect(bottom.startsWith("└─ idle · ember · aurel/board · unverified · ctx 12% · ? help ")).toBe(true);
+			expect(bottom.endsWith("┘")).toBe(true);
+			for (const line of [lines[1], lines[2], lines[3]]) {
+				const text = strip(line ?? "");
+				expect(text.startsWith("│")).toBe(true);
+				expect(text.endsWith("│")).toBe(true);
+			}
 			// Every row is filled with the surface background.
 			for (const line of lines) {
 				const cells = parseAnsi(line).cells;
@@ -513,7 +518,7 @@ describe("prompt card", () => {
 		const lines = card.render(80);
 		expect(lines).toHaveLength(6);
 		for (const line of lines) expect(visibleWidth(line)).toBe(80);
-		expect(strip(lines[0] ?? "")).toMatch(/^─+$/);
+		expect(strip(lines[0] ?? "")).toMatch(/^┌─+┐$/);
 		expect(strip(lines[5] ?? "")).toContain(" idle · ember · aurel/board · unverified · ctx 12% · ? help ");
 	});
 
@@ -527,7 +532,7 @@ describe("prompt card", () => {
 		expect(placeholderIndex).toBeGreaterThan(cursorIndex);
 		const cursorColumn = visibleWidth(input.slice(0, cursorIndex));
 		const placeholderColumn = visibleWidth(input.slice(0, placeholderIndex));
-		expect(cursorColumn).toBe(2);
+		expect(cursorColumn).toBe(3);
 		expect(placeholderColumn).toBeGreaterThanOrEqual(cursorColumn + 1);
 		const placeholderCells = parseAnsi(input).cells.slice(placeholderColumn, placeholderColumn + 10);
 		expect(placeholderCells.every((cell) => cell.bg === "#12141b")).toBe(true);
@@ -663,23 +668,39 @@ describe("transcript components", () => {
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(100);
 	});
 
-	it("renders a 5-row amber wordmark, equal 34-wide chips and vertical centering", () => {
+	it("renders half-block wordmarks, real 34-wide chips and vertical centering", () => {
 		const hero = new AurelWelcome(
 			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-			{ availableRows: 33 },
+			{ availableRows: 33, wordmark: "a" },
 		);
 		const lines = hero.render(108);
-		expect(lines.length).toBeGreaterThan(12);
-		expect(lines.slice(0, 10).every((line) => strip(line) === "")).toBe(true);
-		const content = lines.slice(10);
-		expect(content).toHaveLength(12);
-		const amber = parseAnsi(content[0] ?? "").cells.filter((cell) => cell.fg === "#f0b45f");
-		expect(amber.length).toBeGreaterThan(20);
-		const chipLines = content.slice(9);
-		expect(chipLines).toHaveLength(3);
-		for (const chip of chipLines) expect(visibleWidth(strip(chip).trim())).toBe(34);
-		const firstBorder = parseAnsi(chipLines[0] ?? "").cells.find((cell) => cell.char === "│");
-		expect(firstBorder?.fg).toBe("#f0b45f");
+		expect(lines.length).toBeGreaterThan(19);
+		expect(lines.slice(0, 7).every((line) => strip(line) === "")).toBe(true);
+		const content = lines.slice(7);
+		expect(content).toHaveLength(19);
+		for (const row of content.slice(0, 5)) {
+			const chars = strip(row).trim();
+			expect(chars).toMatch(/^[▀▄▌▐ ]+$/);
+			expect(parseAnsi(row).cells.some((cell) => cell.char !== " " && cell.fg === "#f0b45f")).toBe(true);
+		}
+		expect(strip(content[5] ?? "")).toBe("");
+		expect(strip(content[6] ?? "")).toContain("point it at your code. it reads before it writes.");
+		const chipLines = content.slice(10);
+		expect(chipLines).toHaveLength(9);
+		for (let index = 0; index < 3; index++) {
+			const chip = chipLines.slice(index * 3, index * 3 + 3).map((line) => strip(line).trim());
+			expect(chip[0]).toMatch(/^┌─+┐$/);
+			expect(chip[1]).toMatch(/^│ .+ │$/);
+			expect(chip[2]).toMatch(/^└─+┘$/);
+			for (const line of chip) expect(visibleWidth(line)).toBe(34);
+			const border = parseAnsi(chipLines[index * 3] ?? "").cells.find((cell) => cell.char !== " ");
+			expect(border?.fg).toBe(index === 0 ? "#f0b45f" : "#262a36");
+		}
+		const varied = new AurelWelcome(
+			{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
+			{ availableRows: 33, wordmark: "b" },
+		).render(108);
+		expect(strip(varied[7] ?? "")).not.toBe(strip(lines[7] ?? ""));
 	});
 });
 
@@ -736,6 +757,8 @@ describe("full screens through the real renderer", () => {
 describe("snapshot harness output", () => {
 	const scenes = [
 		"welcome",
+		"welcome-hero-a",
+		"welcome-hero-b",
 		"active-turn",
 		"long-result",
 		"permission",
