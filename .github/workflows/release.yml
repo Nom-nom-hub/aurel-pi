@@ -59,6 +59,11 @@ jobs:
       - name: Build workspace packages
         run: npm run build:offline
 
+      - name: Install NSIS
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis
+
       - name: Build release binaries and archives
         shell: bash
         run: |
@@ -118,10 +123,18 @@ jobs:
             fi
           done
 
+          # Build the per-user Windows installer from the same staged win-x64 tree.
+          version="$(node -p 'require("./package.json").version')"
+          rm -rf "$GITHUB_WORKSPACE/packaging/windows/payload"
+          mkdir -p "$GITHUB_WORKSPACE/packaging/windows/payload"
+          cp -R "$RUNNER_TEMP/stage-win-x64/." "$GITHUB_WORKSPACE/packaging/windows/payload/"
+          (cd "$GITHUB_WORKSPACE/packaging/windows" && makensis -DVERSION="$version" aurel.iss)
+
           cd "$ASSET_DIR"
           sha256sum \
             aurel-win-x64.exe \
             aurel-win-x64.zip \
+            "aurel-setup-$version.exe" \
             aurel-macos-arm64 \
             aurel-macos-arm64.tar.gz \
             aurel-macos-x64 \

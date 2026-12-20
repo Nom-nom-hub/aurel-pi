@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+Windows users get an installer. Download `aurel-setup-0.1.2.exe` from the release, run it, and `aurel` works in any new terminal. It installs for the current user without an admin prompt, adds `aurel` to PATH, adds a Start menu entry, and adds "Open AUREL here" to the right-click menu on folders. Uninstall removes the files, shortcuts, registry entries, and the PATH entry. The single-file exe and portable zip remain in the release.
+
+`aurel .` opens AUREL in a folder, and a folder dropped onto the Windows exe does the same. `/cd <folder>` switches folders inside AUREL and starts a fresh session there with that folder's `AUREL.md` and `.aurel`. A fresh start in a folder with no `AUREL.md` shows one line: run `aurel init`, or press `i` to make one.
+
 ## 0.1.1
 
 Ollama is now a built-in provider. Pick `ollama` in `/setup` or run `/login ollama`; no API key is needed. aurel finds every installed model from the local server at `http://localhost:11434`, or at `OLLAMA_HOST` when set. Models appear in `/model` with the tags Ollama reports, such as `qwen2.5-coder:7b`, and work with the agent loop and `/verify`.

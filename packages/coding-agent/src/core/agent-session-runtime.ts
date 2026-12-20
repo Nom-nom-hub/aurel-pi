@@ -260,19 +260,23 @@ export class AgentSessionRuntime {
 
 	async newSession(options?: {
 		parentSession?: string;
+		/** Start the fresh session in this folder instead of the current one (`/cd`). */
+		cwd?: string;
 		setup?: (sessionManager: SessionManager) => Promise<void>;
 		withSession?: (ctx: ReplacedSessionContext) => Promise<void>;
+		projectTrustContextFactory?: (cwd: string) => ProjectTrustContext;
 	}): Promise<{ cancelled: boolean }> {
 		const beforeResult = await this.emitBeforeSwitch("new");
 		if (beforeResult.cancelled) {
 			return beforeResult;
 		}
 
+		const targetCwd = options?.cwd ?? this.cwd;
 		const previousSessionFile = this.session.sessionFile;
 		const sessionDir = this.session.sessionManager.getCustomSessionDir();
 		const sessionManager = this.session.sessionManager.isPersisted()
-			? SessionManager.create(this.cwd, sessionDir)
-			: SessionManager.inMemory(this.cwd);
+			? SessionManager.create(targetCwd, sessionDir)
+			: SessionManager.inMemory(targetCwd);
 		if (options?.parentSession) {
 			sessionManager.newSession({ parentSession: options.parentSession });
 		}
@@ -280,10 +284,11 @@ export class AgentSessionRuntime {
 		await this.teardownCurrent("new", sessionManager.getSessionFile());
 		this.apply(
 			await this.createRuntime({
-				cwd: this.cwd,
+				cwd: targetCwd,
 				agentDir: this.services.agentDir,
 				sessionManager,
 				sessionStartEvent: { type: "session_start", reason: "new", previousSessionFile },
+				projectTrustContext: options?.projectTrustContextFactory?.(targetCwd),
 			}),
 		);
 		if (options?.setup) {

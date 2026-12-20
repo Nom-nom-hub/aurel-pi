@@ -130,6 +130,7 @@ import {
 	type UsageEntry,
 } from "../../core/session-manager.ts";
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
+import { writeStarterAurelMd } from "../../cli/init-command.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
@@ -179,6 +180,7 @@ import { evidenceToVerdict, readVerificationEvidence, writeStoredScope, writeVer
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
 import { getOllamaMessage, OLLAMA_NO_MODELS_TEXT, OLLAMA_PROVIDER_ID, refreshOllama } from "../../core/ollama.ts";
+import { hasAurelMd, resolveFolder } from "../../core/working-folder.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelApprovalCard } from "./aurel/approval-card.ts";
@@ -191,6 +193,7 @@ import type { AurelPromptData } from "./aurel/prompt.ts";
 import { AurelTopRail, type AurelRailData, type AurelRailState } from "./aurel/rail.ts";
 import { APPROVAL_STRINGS } from "./aurel/strings/approval.ts";
 import { COMMON_STRINGS } from "./aurel/strings/common.ts";
+import { NOTICE_STRINGS } from "./aurel/strings/notices.ts";
 import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts";
 import { AurelSetupCard } from "./aurel/setup-card.ts";
 import { PROMPT_STRINGS } from "./aurel/strings/prompt.ts";
@@ -1347,25 +1350,7 @@ export class InteractiveMode {
 		}
 		if (this.renderer.mode === "fullscreen") {
 			// AUREL welcome hero replaces the pi logo header in the fullscreen transcript.
-			this.headerContainer.clear();
-			const model = this.session.state.model;
-			const welcome = new AurelWelcome(
-				{
-					project: path.basename(this.sessionManager.getCwd()) || "/",
-					branch: this.footerDataProvider.getGitBranch() || "-",
-					model: model?.id && model.id !== "unknown" ? model.id : "no model",
-				},
-				{
-					availableRows: () => this.ui.terminal.rows - 2 - 5 - 1,
-					terminalWidth: () => this.ui.terminal.columns,
-					lastCheck: () => {
-						const check = this.getReturnCheck();
-						return check ? { text: check.text, tone: check.tone } : undefined;
-					},
-				},
-			);
-			this.builtInHeader = welcome;
-			this.headerContainer.addChild(welcome);
+			this.refreshAurelWelcome();
 			this.showFullscreenModelScopeNotice();
 		}
 		this.ui.requestRender();
@@ -1389,6 +1374,7 @@ export class InteractiveMode {
 
 		// Render initial messages AFTER showing loaded resources
 		this.renderInitialMessages();
+		this.maybeShowMissingProjectNotice();
 
 		// Set up git branch watcher (uses provider instead of footer)
 		this.footerDataProvider.onBranchChange(() => {
@@ -3481,6 +3467,7 @@ export class InteractiveMode {
 		this.defaultEditor.onAction("app.session.tree", () => this.showTreeSelector());
 		this.defaultEditor.onAction("app.session.fork", () => this.showUserMessageSelector());
 		this.defaultEditor.onAction("app.session.resume", () => this.showSessionSelector());
+		this.defaultEditor.onInitProject = () => this.handleInitProjectKey();
 
 		this.defaultEditor.onChange = (text: string) => {
 			const wasBashMode = this.isBashMode;
@@ -3587,6 +3574,12 @@ export class InteractiveMode {
 			if (text === "/scoped-models") {
 				this.editor.setText("");
 				await this.showModelsSelector();
+				return;
+			}
+			if (text === "/cd" || text.startsWith("/cd ")) {
+				const folder = text.startsWith("/cd ") ? text.slice(3).trim() : "";
+				this.editor.setText("");
+				await this.handleCdCommand(folder);
 				return;
 			}
 			if (text === "/model" || text.startsWith("/model ")) {
@@ -8230,9 +8223,106 @@ export class InteractiveMode {
 			this.restoreWorkflowState();
 			this.chatContainer.addChild(new Spacer(1));
 			this.chatContainer.addChild(new ThemedText(() => theme.fg("accent", "✓ New session started"), 1, 1));
+			this.maybeShowMissingProjectNotice();
 			this.ui.requestRender();
 		} catch (error: unknown) {
 			await this.handleFatalRuntimeError("Failed to create session", error);
+		}
+	}
+
+	/** Switch folders and start a fresh session there. Refuses while a turn is running. */
+	private async handleCdCommand(target: string): Promise<void> {
+		this.clearStatusIndicator();
+		if (!target) {
+			this.showWarning(NOTICE_STRINGS.folderUsage);
+			return;
+		}
+		if (this.session.isStreaming || this.session.isCompacting || this.session.isBashRunning) {
+			this.showWarning(NOTICE_STRINGS.folderBusy);
+			return;
+		}
+		const resolved = resolveFolder(target, this.sessionManager.getCwd());
+		if (!resolved.ok) {
+			this.showWarning(resolved.message);
+			return;
+		}
+		try {
+			const result = await this.runtimeHost.newSession({
+				cwd: resolved.path,
+				projectTrustContextFactory: (cwd) => this.createProjectTrustContext(cwd),
+			});
+			if (result.cancelled) return;
+		} catch (error: unknown) {
+			this.showError(
+				`cannot open ${resolved.path}: ${error instanceof Error ? error.message : String(error)}`,
+			);
+			return;
+		}
+		this.previousProjectVerdict = await findLatestProjectVerdict(
+			this.sessionManager.getCwd(),
+			this.sessionManager.getSessionDir(),
+		);
+		this.restoreWorkflowState();
+		this.refreshAurelWelcome();
+		this.addWorkflowNotice(NOTICE_STRINGS.folderChanged(resolved.path));
+		this.maybeShowMissingProjectNotice();
+	}
+
+	private refreshAurelWelcome(): void {
+		if (this.renderer.mode !== "fullscreen") return;
+		this.headerContainer.clear();
+		const model = this.session.state.model;
+		const welcome = new AurelWelcome(
+			{
+				project: path.basename(this.sessionManager.getCwd()) || "/",
+				branch: this.footerDataProvider.getGitBranch() || "-",
+				model: model?.id && model.id !== "unknown" ? model.id : "no model",
+			},
+			{
+				availableRows: () => this.ui.terminal.rows - 2 - 5 - 1,
+				terminalWidth: () => this.ui.terminal.columns,
+				lastCheck: () => {
+					const check = this.getReturnCheck();
+					return check ? { text: check.text, tone: check.tone } : undefined;
+				},
+			},
+		);
+		this.builtInHeader = welcome;
+		this.headerContainer.addChild(welcome);
+	}
+
+	/** One clear line when a fresh session starts in a folder with no AUREL.md. */
+	private maybeShowMissingProjectNotice(): void {
+		if (hasAurelMd(this.sessionManager.getCwd())) return;
+		if (this.sessionManager.buildContextEntries().length > 0) return;
+		if (this.chatContainer.children.length > 0) this.chatContainer.addChild(new Spacer(1));
+		this.chatContainer.addChild(new AurelNotice(NOTICE_STRINGS.noProjectFile));
+		this.ui.requestRender();
+	}
+
+	/** `i` on an empty prompt writes AUREL.md when the folder has none. Returns false to type the character. */
+	private handleInitProjectKey(): boolean {
+		if (this.setupFlow || this.helpCard) return false;
+		if (this.session.isStreaming || this.session.isCompacting || this.session.isBashRunning) return false;
+		if (hasAurelMd(this.sessionManager.getCwd())) return false;
+		void this.createStarterProjectFile();
+		return true;
+	}
+
+	private async createStarterProjectFile(): Promise<void> {
+		try {
+			const result = writeStarterAurelMd(this.sessionManager.getCwd());
+			if (!result.created) return;
+			const session = this.session as { reload?: () => Promise<void> };
+			if (typeof session.reload === "function") {
+				await session.reload();
+				this.applyRuntimeSettings();
+				this.setupAutocompleteProvider();
+				this.showLoadedResources({ force: false, showDiagnosticsWhenQuiet: true });
+			}
+			this.addSetupNotice(NOTICE_STRINGS.projectFileCreated);
+		} catch {
+			this.showError(NOTICE_STRINGS.projectFileWriteFailed);
 		}
 	}
 

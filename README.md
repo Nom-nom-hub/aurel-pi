@@ -10,7 +10,15 @@ the agent that writes the code does not grade its own work.
 `/verify` starts a fresh, read-only pass with the scope and its acceptance criteria.
 every criterion gets a pass or fail with evidence, and the result is shown on the verify card.
 
+## quickstart
+
+1. Install AUREL. On Windows x64, download `aurel-setup-<version>.exe` from the [latest release](https://github.com/Nom-nom-hub/aurel-pi/releases/latest) and run it. On macOS arm64/x64 or Linux x64, run the install script below.
+2. Open a folder. On Windows, right-click the folder and choose "Open AUREL here", or open a new terminal in it. On macOS and Linux, open a terminal in it.
+3. Type `aurel`.
+
 ## install
+
+Windows x64 installer (no admin prompt): download `aurel-setup-<version>.exe` from the [latest release](https://github.com/Nom-nom-hub/aurel-pi/releases/latest) and run it. It installs AUREL for your user, adds `aurel` to your PATH, adds a Start menu entry, and adds "Open AUREL here" to the right-click menu of folders. Uninstall from Windows Settings removes all of it.
 
 Linux x64, macOS arm64/x64:
 
@@ -18,15 +26,19 @@ Linux x64, macOS arm64/x64:
 curl -fsSL https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/install.sh | sh
 ```
 
-Windows x64 (PowerShell, no admin):
+Windows x64 PowerShell script (no admin):
 
 ```powershell
 irm https://raw.githubusercontent.com/Nom-nom-hub/aurel-pi/main/install.ps1 | iex
 ```
 
-Both scripts download the latest GitHub Release, verify it against `SHA256SUMS`, extract the `aurel/` archive, and put `aurel` on your PATH. Release assets also include raw executables for checks; use the `.tar.gz` or `.zip` archive for a full install because the raw executable needs the sidecar files.
+The installer and scripts download the latest GitHub Release, verify it against `SHA256SUMS`, and put `aurel` on your PATH. The single-file `aurel-win-x64.exe` and portable `aurel-win-x64.zip` stay in the release too. Use the installer, a script, or an archive for a full install because the raw executable needs the sidecar files.
 
-No GitHub Release is published yet. The install commands work after the first version tag builds and publishes the release assets. The npm package `@aurel/cli` is not published yet.
+You can also open a folder with `aurel .`, drag a folder onto the Windows exe, or run `/cd <folder>` inside AUREL to switch folders and start a fresh session there. If a folder has no `AUREL.md`, AUREL says so in one line. Run `aurel init` or press `i` to make one.
+
+If no provider is connected, run `/setup` to pick a provider and save a key, or use `/login` to sign in with an account. You can also set a key such as `ANTHROPIC_API_KEY` before you start. Config, data and sessions live in `~/.aurel`.
+
+## source build
 
 From a checkout:
 
@@ -36,14 +48,6 @@ npm run hydrate:model-data
 npm run build:offline
 node packages/coding-agent/dist/bundle/cli.js
 ```
-
-## first run
-
-```sh
-aurel
-```
-
-If no provider is connected, run `/setup` to pick a provider and save a key, or use `/login` to sign in with an account. You can also set a key such as `ANTHROPIC_API_KEY` before you start. Config, data and sessions live in `~/.aurel`.
 
 ## workflow commands
 

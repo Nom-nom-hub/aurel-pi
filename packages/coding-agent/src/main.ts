@@ -70,6 +70,7 @@ import { collectSettingsDiagnostics, deduplicateDiagnostics } from "./core/setti
 import { SettingsManager } from "./core/settings-manager.ts";
 import { printTimings, resetTimings, time } from "./core/timings.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "./core/trust-manager.ts";
+import { resolveFolderArgument } from "./core/working-folder.ts";
 import { builtInExtensions } from "./extensions/index.ts";
 import { loadMcpCommand } from "./extensions/mcp/cli.lazy.ts";
 import { runMigrations, showDeprecationWarnings } from "./migrations.ts";
@@ -616,7 +617,7 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		console.error(chalk.red(`Error: ${agentDirArg.message}`));
 		process.exit(1);
 	}
-	const args = agentDirArg.args;
+	let args = agentDirArg.args;
 	// Taken in every mode, before anything starts a child process: pi reports its own resume command, and
 	// shells, editors and extension processes it starts must not replace it or register commands that later
 	// run with the user's rights (OSC 7577).
@@ -653,6 +654,22 @@ export async function main(cliArgs: string[], options?: MainOptions) {
 		);
 		process.exit(1);
 	}
+	// `aurel .` and a folder dropped onto the Windows exe open that folder as the working folder.
+	const folderArg = resolveFolderArgument(args, cwd);
+	if (folderArg.error) {
+		console.error(chalk.red(`Error: ${folderArg.error}`));
+		process.exit(1);
+	}
+	if (folderArg.cwd !== cwd) {
+		cwd = folderArg.cwd;
+		try {
+			process.chdir(cwd);
+		} catch (error) {
+			console.error(chalk.red(`Error: cannot open ${cwd}: ${error instanceof Error ? error.message : String(error)}`));
+			process.exit(1);
+		}
+	}
+	args = folderArg.args;
 	const initResult = runInitCommand(args, cwd);
 	if (initResult.handled) {
 		process.exit(process.exitCode ?? 0);

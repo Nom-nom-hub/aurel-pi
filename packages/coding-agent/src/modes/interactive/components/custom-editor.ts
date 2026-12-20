@@ -23,6 +23,8 @@ export class CustomEditor extends Editor {
 	public onPasteImage?: () => void;
 	/** Handler for extension-registered shortcuts. Returns true if handled. */
 	public onExtensionShortcut?: (data: string) => boolean;
+	/** `i` on an empty prompt in a folder with no AUREL.md. Returns true when it creates the file. */
+	public onInitProject?: () => boolean;
 
 	constructor(tui: TUI, theme: EditorTheme, keybindings: KeybindingsManager, options?: CustomEditorOptions) {
 		super(tui, theme, options);
@@ -106,6 +108,11 @@ export class CustomEditor extends Editor {
 		if (this.onHelp && data === "?" && this.getText().length === 0 && !this.isShowingAutocomplete()) {
 			this.onHelp();
 			return;
+		}
+
+		// `i` makes the starter AUREL.md from an empty prompt when the folder has none.
+		if (this.onInitProject && data === "i" && this.getText().length === 0 && !this.isShowingAutocomplete()) {
+			if (this.onInitProject()) return;
 		}
 
 		// Check for clipboard paste keybinding

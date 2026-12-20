@@ -29,8 +29,9 @@ import {
 	createPlanCard,
 	formatAurelDiff,
 	MENU_STRINGS,
+	NOTICE_STRINGS,
 } from "../src/modes/interactive/aurel/index.ts";
-import { DEFAULT_THEME_NAME, getAvailableThemes, getThemeByName, initTheme } from "../src/modes/interactive/theme/theme.ts";
+import { DEFAULT_THEME_NAME, getAvailableThemes, getThemeByName, initTheme, theme } from "../src/modes/interactive/theme/theme.ts";
 import type { TaskPlan, TaskScope, VerificationVerdict } from "../src/aurel/workflow.ts";
 
 process.env.COLORTERM = "truecolor";
@@ -737,6 +738,17 @@ describe("transcript components", () => {
 		expect(text).toContain("aurel-pi · main · claude-sonnet-4");
 		expect((text.match(/│/g) ?? []).length).toBe(6);
 		for (const line of lines) expect(visibleWidth(line)).toBeLessThanOrEqual(100);
+	});
+
+	it("renders the first-start notice as one dim notice line in the theme", () => {
+		initTheme("ember");
+		const notice = new AurelNotice(NOTICE_STRINGS.noProjectFile);
+		const raw = notice.render(100).join("\n");
+		const text = strip(raw);
+		expect(text).toContain("this folder has no AUREL.md. run `aurel init`, or press i to make one.");
+		expect(text.startsWith("▌ ")).toBe(true);
+		expect(raw).toContain(theme.fg("dim", NOTICE_STRINGS.noProjectFile));
+		for (const line of notice.render(40)) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 	});
 
 	it("renders the single-row wordmark and centers one row of three chips at 120 and up", () => {

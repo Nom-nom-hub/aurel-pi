@@ -47,6 +47,7 @@ export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
 	{ name: "resume", description: "Resume another session" },
 	{ name: "sessions", description: "Switch to another session", group: "session" },
 	{ name: "provider", description: "Select a model provider", group: "session" },
+	{ name: "cd", description: "Switch to another folder and start a fresh session there", argumentHint: "<folder>", group: "session" },
 	{ name: "theme", description: "Select a theme", argumentHint: "<name>", group: "session" },
 	{ name: "reload", description: "Reload keybindings, extensions, skills, prompts, themes, and context files" },
 	{ name: "quit", description: `Quit ${APP_NAME}` },

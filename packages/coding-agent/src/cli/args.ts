@@ -334,7 +334,7 @@ export function printHelp(extensionFlags?: ExtensionFlag[]): void {
 	process.stdout.write(`${chalk.bold(APP_NAME)} - AI coding assistant with read, bash, edit, write tools
 
 ${chalk.bold("Usage:")}
-  ${APP_NAME} [options] [--] [@files...] [messages...]
+  ${APP_NAME} [folder] [options] [--] [@files...] [messages...]
 
 ${chalk.bold("Commands:")}
   ${APP_NAME} install <source> [-l]     Install extension source and add to settings
@@ -409,6 +409,9 @@ ${chalk.bold("Examples:")}
 
   # Interactive mode
   ${APP_NAME}
+
+  # Open a folder (same as dragging a folder onto the Windows exe)
+  ${APP_NAME} .
 
   # Interactive mode with initial prompt
   ${APP_NAME} "List all .ts files in src/"

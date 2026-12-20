@@ -45,6 +45,14 @@ export interface InitCommandResult {
 	handled: boolean;
 }
 
+/** Write the starter AUREL.md when it is absent. Never overwrites an existing file. */
+export function writeStarterAurelMd(cwd: string): { created: boolean; path: string } {
+	const target = join(cwd, "AUREL.md");
+	if (existsSync(target)) return { created: false, path: target };
+	writeFileSync(target, STARTER_AUREL_MD, "utf8");
+	return { created: true, path: target };
+}
+
 /** Handle `aurel init`: write a starter AUREL.md in the current project. */
 export function runInitCommand(args: string[], cwd: string): InitCommandResult {
 	if (args[0] !== "init") return { handled: false };
@@ -61,13 +69,12 @@ AUREL reads AUREL.md at the start of every session.`);
 		process.exitCode = 1;
 		return { handled: true };
 	}
-	const target = join(cwd, "AUREL.md");
-	if (existsSync(target)) {
+	const { created, path: target } = writeStarterAurelMd(cwd);
+	if (!created) {
 		console.error(chalk.yellow(`AUREL.md already exists at ${target}. Nothing changed.`));
 		process.exitCode = 1;
 		return { handled: true };
 	}
-	writeFileSync(target, STARTER_AUREL_MD, "utf8");
 	console.log(chalk.green(`Wrote ${target}`));
 	return { handled: true };
 }
