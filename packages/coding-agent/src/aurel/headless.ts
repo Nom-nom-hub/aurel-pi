@@ -11,6 +11,7 @@ import type { ModelRuntime } from "../core/model-runtime.ts";
 import { resolvePath } from "../utils/paths.ts";
 import { formatApprovalNotDone, getToolApprovalRequest } from "./approval.ts";
 import { writeStoredScope, writeVerificationEvidence } from "./evidence.ts";
+import { recordProofVerdict } from "./proof.ts";
 import { runIndependentVerifier } from "./verify-runner.ts";
 import {
 	type CriterionVerdict,
@@ -481,11 +482,13 @@ Make the needed changes, run the checks you need, and finish with a short summar
 
 	const checkCommands = [...new Set(scope.criteria.map((criterion) => criterion.command).filter((command): command is string => Boolean(command)))];
 	writeVerificationEvidence(options.cwd, verdict, { commands: checkCommands, scope });
+	const changedFiles = [...changed].sort();
+	recordProofVerdict(options.cwd, verdict, changedFiles[0] ? { path: changedFiles[0], line: 1 } : undefined);
 	return {
 		task,
 		verdict: verdict.verdict,
 		criteria: verdict.criteria,
-		filesChanged: [...changed].sort(),
+		filesChanged: changedFiles,
 		checkCommands,
 		capped: capReached,
 		maxSteps,

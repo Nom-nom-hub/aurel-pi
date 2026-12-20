@@ -175,6 +175,9 @@ import {
 	getToolApprovalRequest,
 } from "../../aurel/approval.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
+import { formatProofBlock, readProof, recordProofVerdict } from "../../aurel/proof.ts";
+import { parseRaceArgs, RaceError, RaceUnavailableError, runRace, type RaceRunResult } from "../../aurel/race.ts";
+import { createHeadlessRaceRunner, resolveRaceModels } from "../../aurel/race-runner.ts";
 import { computeTreeState } from "../../aurel/tree-state.ts";
 import { evidenceToVerdict, readVerificationEvidence, writeStoredScope, writeVerificationEvidence } from "../../aurel/evidence.ts";
 import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
@@ -198,6 +201,7 @@ import { AurelErrorCard, AurelNotice, AurelWelcome } from "./aurel/transcript.ts
 import { AurelSetupCard } from "./aurel/setup-card.ts";
 import { PROMPT_STRINGS } from "./aurel/strings/prompt.ts";
 import { SETUP_STRINGS } from "./aurel/strings/setup.ts";
+import { AurelProofCard, AurelRaceCard, AurelRewindCard, AurelSelfCard } from "./aurel/self-card.ts";
 import { AurelPlanCard, AurelScopeCard, AurelVerifyCard } from "./aurel/workflow-cards.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import { ArminComponent } from "./components/armin.ts";
@@ -801,6 +805,7 @@ export class InteractiveMode {
 	private previousProjectVerdict: VerificationVerdict | undefined;
 	private helpCard: AurelHelpCard | undefined;
 	private readonly approvalPolicy = new ApprovalPolicy();
+	private readonly promptedSelfEdits = new Set<string>();
 	private approvalSession: unknown;
 	private setupFlow:
 		| { step: "pick-provider"; mode: "first" | "add"; providers: SetupProviderOption[] }
@@ -3675,6 +3680,26 @@ export class InteractiveMode {
 				await this.runVerification(false);
 				return;
 			}
+			if (text === "/proof") {
+				this.editor.setText("");
+				this.handleProofCommand();
+				return;
+			}
+			if (text === "/self" || text.startsWith("/self ")) {
+				this.editor.setText("");
+				await this.handleSelfCommand(text);
+				return;
+			}
+			if (text === "/rewind" || text.startsWith("/rewind ")) {
+				this.editor.setText("");
+				await this.handleRewindCommand(text);
+				return;
+			}
+			if (text === "/race" || text.startsWith("/race ")) {
+				this.editor.setText("");
+				await this.handleRaceCommand(text);
+				return;
+			}
 			if (text === "/trust") {
 				this.showTrustSelector();
 				this.editor.setText("");
@@ -4070,6 +4095,9 @@ export class InteractiveMode {
 				if (event.isError) this.maybeShowInstallChangeWarning();
 				if (!event.isError && (event.toolName === "write" || event.toolName === "edit")) {
 					this.markWorkflowStale();
+				}
+				if (!event.isError && event.toolName === "self_propose_edit") {
+					void this.promptPendingSelfEdit();
 				}
 				const component = this.pendingTools.get(event.toolCallId);
 				if (component) {
@@ -5008,6 +5036,219 @@ export class InteractiveMode {
 		});
 	}
 
+	private handleProofCommand(): void {
+		const cwd = this.sessionManager.getCwd();
+		const record = readProof(cwd);
+		this.chatContainer.addChild(new Spacer(1));
+		this.chatContainer.addChild(new AurelProofCard(record));
+		if (!record?.command) this.showWarning(formatProofBlock(record));
+		this.ui.requestRender();
+	}
+
+	private async handleSelfCommand(text: string): Promise<void> {
+		const store = this.session.selfStore;
+		const rest = text.slice("/self".length).trim();
+		if (!rest || rest === "list") {
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelSelfCard(store.summary()));
+			this.ui.requestRender();
+			return;
+		}
+		const [action, ...nameParts] = rest.split(/\s+/);
+		const name = nameParts.join(" ").trim();
+		try {
+			if (action === "remove") {
+				if (!name) {
+					this.showWarning("usage: /self remove <name>");
+					return;
+				}
+				const removed = store.remove(name);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`removed self ${removed.kind} ${removed.name}`);
+				return;
+			}
+			if (action === "test") {
+				if (!name) {
+					this.showWarning("usage: /self test <name>");
+					return;
+				}
+				const result = await store.test(name);
+				const output = `${result.kind} check ${result.ok ? "passed" : "failed"} (exit ${result.exitCode})${result.output ? `\n${result.output}` : ""}`;
+				if (result.ok) this.addWorkflowNotice(output);
+				else this.showError(output);
+				return;
+			}
+			if (action === "apply") {
+				if (!name) {
+					this.showWarning("usage: /self apply <edit-id>");
+					return;
+				}
+				const edit = store.applyEdit(name);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`applied self edit ${edit.id}`);
+				return;
+			}
+			if (action === "reject") {
+				if (!name) {
+					this.showWarning("usage: /self reject <edit-id>");
+					return;
+				}
+				const edit = store.rejectEdit(name);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`rejected self edit ${edit.id}`);
+				return;
+			}
+			this.showWarning("usage: /self [list|test <name>|remove <name>|apply <id>|reject <id>]");
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	/** Show exact before/after and apply a proposed self edit only after the user says yes. */
+	private async promptPendingSelfEdit(): Promise<void> {
+		const pending = this.session.selfStore
+			.listEdits()
+			.filter((edit) => edit.status === "proposed" && !this.promptedSelfEdits.has(edit.id))
+			.at(-1);
+		if (!pending) return;
+		this.promptedSelfEdits.add(pending.id);
+		let choice: string | undefined;
+		try {
+			choice = await this.showAurelDialog({
+				kind: "confirm",
+				title: `apply self edit ${pending.id}?`,
+				body: `reason: ${pending.reason}\n\nbefore:\n${pending.before}\n\nafter:\n${pending.after}`,
+				choices: ["apply", "keep pending", "reject"],
+			});
+			if (choice === "apply") {
+				this.session.selfStore.applyEdit(pending.id);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`applied self edit ${pending.id}`);
+			} else if (choice === "reject") {
+				this.session.selfStore.rejectEdit(pending.id);
+				this.session.refreshSelfExtensions();
+				this.addWorkflowNotice(`rejected self edit ${pending.id}`);
+			} else {
+				this.addWorkflowNotice(`self edit ${pending.id} kept pending; approve with /self apply ${pending.id}`);
+			}
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private async handleRewindCommand(text: string): Promise<void> {
+		const store = this.session.rewindStore;
+		const arg = text.slice("/rewind".length).trim();
+		if (!arg) {
+			const steps = store.listSteps();
+			if (steps.length === 0) {
+				this.chatContainer.addChild(new Spacer(1));
+				this.chatContainer.addChild(new AurelRewindCard([]));
+				this.ui.requestRender();
+				return;
+			}
+			this.showAurelPanel({
+				title: "rewind · pick a step",
+				items: steps.map((step) => ({
+					name: String(step.id),
+					description: `${step.displayPath} · ${step.tool} · ${step.timestamp.replace("T", " ").slice(0, 16)}`,
+					hint: step.existedBefore ? "undo" : "remove",
+				})),
+				onSelect: (item) => {
+					void this.restoreRewindStep(Number(item.name));
+				},
+			});
+			return;
+		}
+		if (!/^\d+$/.test(arg)) {
+			this.showWarning("usage: /rewind [step]");
+			return;
+		}
+		await this.restoreRewindStep(Number(arg));
+	}
+
+	private async restoreRewindStep(step: number): Promise<void> {
+		try {
+			const result = this.session.rewindStore.restoreBefore(step);
+			this.session.refreshSelfExtensions();
+			this.markWorkflowStale();
+			const lines = result.restored.map((item) => `${item.displayPath}: ${item.action === "restored" ? "restored" : item.action === "deleted" ? "removed" : "left as user edit"}`);
+			this.addWorkflowNotice(`rewound to before step ${step}${lines.length > 0 ? `\n${lines.join("\n")}` : ""}`);
+			for (const warning of result.warnings) this.showWarning(warning);
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
+	private showRaceWinnerDialog(result: RaceRunResult): Promise<"A" | "B" | undefined> {
+		return new Promise((resolve) => {
+			let host: AurelLeftPanel | undefined;
+			let settled = false;
+			const finish = (winner: "A" | "B" | undefined) => {
+				if (settled) return;
+				settled = true;
+				if (host) this.removeExtensionDialog(host);
+				resolve(winner);
+			};
+			const card = new AurelRaceCard(result, { onSelect: finish });
+			host = new AurelLeftPanel(card);
+			this.pushExtensionDialog(host, dialogBlockedStatus("question", "race winner"));
+		});
+	}
+
+	private async handleRaceCommand(text: string): Promise<void> {
+		const parsed = parseRaceArgs(text.slice("/race".length).trim().split(/\s+/).filter(Boolean));
+		if (!parsed.ok) {
+			this.showWarning(`/race: ${parsed.error}`);
+			return;
+		}
+		if (parsed.args.help || !parsed.args.task) {
+			this.showWarning('usage: /race [--second <provider/model>] "<task>"');
+			return;
+		}
+		const model = this.session.state.model;
+		if (!model) {
+			this.showError("no model selected for race mode");
+			return;
+		}
+		let models;
+		try {
+			models = await resolveRaceModels({
+				currentModel: model,
+				modelRuntime: this.session.modelRuntime,
+				agentDir: getAgentDir(),
+				second: parsed.args.second,
+			});
+		} catch (error) {
+			if (error instanceof RaceUnavailableError || error instanceof RaceError) this.showError(error.message);
+			else this.showError(`race unavailable: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
+		const cwd = this.sessionManager.getCwd();
+		this.addWorkflowNotice(`racing · A ${models.current.provider}/${models.current.id} · B ${models.second.provider}/${models.second.id} · isolated copies`);
+		try {
+			const result = await runRace({
+				cwd,
+				task: parsed.args.task,
+				models,
+				runner: createHeadlessRaceRunner({
+					agentDir: getAgentDir(),
+					modelRuntime: this.session.modelRuntime,
+					models,
+					maxSteps: parsed.args.maxSteps,
+				}),
+				keepLoser: parsed.args.keepLoser,
+				pickWinner: parsed.args.keepLoser ? undefined : (raceResult) => this.showRaceWinnerDialog(raceResult),
+			});
+			this.chatContainer.addChild(new Spacer(1));
+			this.chatContainer.addChild(new AurelRaceCard(result));
+			for (const warning of result.warnings) this.showWarning(warning);
+			this.ui.requestRender();
+		} catch (error) {
+			this.showError(error instanceof Error ? error.message : String(error));
+		}
+	}
+
 	private async handleScopeCommand(edit: boolean): Promise<void> {
 		if (edit && !this.workflow.scope) {
 			this.showWarning("no scope yet. run /scope to write one.");
@@ -5130,6 +5371,8 @@ export class InteractiveMode {
 			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
 		}
 		writeVerificationEvidence(this.sessionManager.getCwd(), verdict, { scope });
+		const previousProof = readProof(this.sessionManager.getCwd());
+		recordProofVerdict(this.sessionManager.getCwd(), verdict, previousProof?.file ? { path: previousProof.file, line: previousProof.line } : undefined);
 		this.workflow.applyVerdict(parsed.verdict ? { ...parsed, verdict } : { ...parsed, verdict, ok: false });
 		this.staleOfferShown = false;
 		this.appendWorkflowEntry(AUREL_ENTRY_TYPES.verdict, verdict);

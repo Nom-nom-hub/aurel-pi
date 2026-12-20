@@ -240,18 +240,18 @@ describe("defaultTools setting", () => {
 		// #10245
 		it("activates only tools newly added to defaultTools", async () => {
 			const session = await createFileSession();
-			expect(session.getActiveToolNames()).toEqual(["read", "bash", "edit", "write"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["read", "bash", "edit", "write", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.setActiveToolsByName(["read", "edit", "write"]);
 
 			writeSettings({ defaultTools: ["+inactive_tool", "+grep"] });
 			await session.reload();
 			// bash was disabled during the session and is not newly added, so it stays off.
-			expect(session.getActiveToolNames().sort()).toEqual(["edit", "grep", "inactive_tool", "read", "write"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["edit", "grep", "inactive_tool", "read", "write", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 
 			// Removing tools from the setting does not disable them.
 			writeSettings({ defaultTools: ["-read"] });
 			await session.reload();
-			expect(session.getActiveToolNames().sort()).toEqual(["edit", "grep", "inactive_tool", "read", "write"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["edit", "grep", "inactive_tool", "read", "write", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -361,7 +361,7 @@ describe("defaultTools setting", () => {
 
 		it("restores the loadout the transcript records", async () => {
 			const session = await resume(createChangedSession());
-			expect(session.getActiveToolNames().sort()).toEqual(["grep", "inactive_tool", "read"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["grep", "inactive_tool", "read", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -369,7 +369,7 @@ describe("defaultTools setting", () => {
 		it("activates extension tools the transcript never added or removed", async () => {
 			// Built-in tools and tools registered inactive stay inactive.
 			const session = await resume(createRecordedSession(["read", "grep"]));
-			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "grep", "read"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "grep", "read", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -378,7 +378,7 @@ describe("defaultTools setting", () => {
 			const kept = sessionManager.appendMessage({ role: "user", content: "hi", timestamp: Date.now() });
 			sessionManager.appendCompaction("summary", kept, 1000);
 			const session = await resume(sessionManager);
-			expect(session.getActiveToolNames().sort()).toEqual(["grep", "inactive_tool", "read"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["grep", "inactive_tool", "read", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -390,10 +390,10 @@ describe("defaultTools setting", () => {
 			const target = sessionManager.appendMessage({ role: "user", content: "first", timestamp: Date.now() });
 			recordLoadoutChange(sessionManager, ["grep"], ["active_tool"]);
 			const session = await resume(sessionManager);
-			expect(session.getActiveToolNames().sort()).toEqual(["grep", "read"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["grep", "read", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 
 			await session.navigateTree(target, { summarize: false });
-			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "read"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "read", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -442,7 +442,7 @@ describe("defaultTools setting", () => {
 			const session = await resume(createChangedSession(), {
 				tools: ["-grep", "+write"],
 			});
-			expect(session.getActiveToolNames().sort()).toEqual(["inactive_tool", "read", "write"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["inactive_tool", "read", "write", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 
@@ -450,7 +450,7 @@ describe("defaultTools setting", () => {
 			const sessionManager = SessionManager.inMemory(tempDir);
 			sessionManager.appendMessage({ role: "user", content: "hi", timestamp: Date.now() });
 			const session = await resume(sessionManager);
-			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "bash", "edit", "read", "write"]);
+			expect(session.getActiveToolNames().sort()).toEqual(["active_tool", "bash", "edit", "read", "write", "self_add_skill", "self_add_tool", "self_list", "self_propose_edit", "self_read_skill", "self_remove", "self_test"].sort());
 			session.dispose();
 		});
 	});

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+AUREL can now extend itself. It keeps its own additions in `~/.aurel/self` (`C:\Users\<name>\.aurel\self` on Windows; a project can also use `.aurel/self`). Tools are small runnable scripts with a name, one-line description, usage, and a check command. AUREL writes one when it lacks a capability, runs the check, and keeps the tool only when the check passes; failing tools are rejected. Skills are short markdown how-tos listed in the prompt by title and read with `self_read_skill`. Prompt edits are proposed with exact before and after text, shown in the interface, and applied only after the user says yes; history is kept and capped. `/self` lists additions, `/self test <name>` runs a check, `/self remove <name>` takes an addition away, and `self_list`, `self_add_tool`, `self_add_skill`, `self_propose_edit`, `self_test`, `self_read_skill`, `self_remove` let the agent do the same. Every addition gets a one-line log entry. Self additions cannot weaken safety rules, add auto-run flags, remove user questions, or exfiltrate data. The prompt lists owned tool names and skill titles only, so the rules stay short.
+
+Proof-first completion: any done claim ends with a short proof block: the exact command, its result, and the changed file and line. The last proof is saved under `.aurel/proof.json` and shown with `/proof`. A task with no command run is called unverified; reading code is not proof.
+
+Rewind: every agent file change is stored as a step with its diff and timestamp under `.aurel/rewind.json`, including changes in the self folder. `/rewind` lists steps and `/rewind <step>` restores files to before that step. It leaves the user's own edits alone, warns when they overlap, keeps a capped history, and survives restarts.
+
+Race mode: `/race <task>` and `aurel race "<task>"` run the same task twice in isolated copies of the project, with the current model and a second model chosen by the user or the next configured one. It shows changes, check status, proof, time and cost, then keeps the winner and drops the loser copy. If no second model is available it says so before starting.
+
+New `/self`, `/rewind`, `/race`, and `/proof` cards follow the existing theme and palette.
+
 ## 0.1.4
 
 AUREL now knows its own command surface. The built-in prompt lists every registered slash command and the `aurel` CLI commands, and states that the list is authoritative, so the model checks it before saying a command or feature is missing. `/help` renders the same list from the live registry, and a parity test keeps the prompt, help card, and registry in step. `/init` now works inside a session.

@@ -10,6 +10,10 @@ import { formatSkillsForPrompt, type Skill } from "./skills.ts";
 export interface BuildSystemPromptOptions {
 	/** Custom system prompt (replaces the default prefix). */
 	customPrompt?: string;
+	/** AUREL's base rules after approved self edits. Default: AUREL_INSTRUCTIONS. */
+	builtInPrompt?: string;
+	/** Short self-extension list appended after the base rules. */
+	selfPrompt?: string;
 	/** Exact full prompt replacement set by a before_agent_start handler. */
 	forceSystemPrompt?: string;
 	/** Tools to include in prompt. Default: [read, bash, edit, write]. */
@@ -86,6 +90,8 @@ export function normalizeBuildSystemPromptOptions(input: BuildSystemPromptOption
 		model: input.model ? { ...input.model } : undefined,
 		cwd: input.cwd,
 		contextFiles: (input.contextFiles ?? []).map((file) => ({ ...file })),
+		builtInPrompt: input.builtInPrompt,
+		selfPrompt: input.selfPrompt,
 		skills: (input.skills ?? []).map((skill) => ({ ...skill })),
 	};
 }
@@ -148,6 +154,8 @@ export function buildSystemPromptSections(input: BuildSystemPromptOptions): Syst
 	const options = normalizeBuildSystemPromptOptions(input);
 	const {
 		customPrompt,
+		builtInPrompt,
+		selfPrompt,
 		selectedTools,
 		hiddenTools,
 		toolSnippets,
@@ -172,7 +180,8 @@ export function buildSystemPromptSections(input: BuildSystemPromptOptions): Syst
 	if (customPrompt) {
 		promptSections.preamble = customPrompt;
 	} else {
-		promptSections.preamble = AUREL_INSTRUCTIONS;
+		const preamble = builtInPrompt ?? AUREL_INSTRUCTIONS;
+		promptSections.preamble = selfPrompt ? `${preamble}\n\n${selfPrompt}` : preamble;
 		const visibleTools = declaredTools.filter((name) => !!toolSnippets[name]);
 		const tools =
 			visibleTools.length > 0 ? visibleTools.map((name) => `- ${name}: ${toolSnippets[name]}`).join("\n") : "(none)";

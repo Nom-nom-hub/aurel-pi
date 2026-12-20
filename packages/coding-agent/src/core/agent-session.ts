@@ -13,8 +13,9 @@
  * Modes use this class and add their own I/O layer on top.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname } from "node:path";
+import { Type } from "typebox";
 import {
 	type AfterToolCallContext,
 	type AfterToolCallResult,
@@ -57,7 +58,11 @@ import {
 	resetApiProviders,
 	streamSimple,
 } from "@earendil-works/pi-ai/compat";
+import { getAgentDir } from "../config.ts";
+import { recordProofCommand, recordProofFile } from "../aurel/proof.ts";
 import { splitReasoningFromText } from "../aurel/reasoning.ts";
+import { firstChangedLine, RewindStore } from "../aurel/rewind.ts";
+import { SelfError, SelfStore, type SelfTool, type SelfToolRuntime } from "../aurel/self.ts";
 import { getThemeByName, theme } from "../modes/interactive/theme/theme.ts";
 import { stripFrontmatter } from "../utils/frontmatter.ts";
 import { processImage } from "../utils/image-process.ts";
@@ -276,6 +281,8 @@ export interface AgentSessionConfig {
 	scopedModels?: Array<{ model: Model<any>; thinkingLevel?: ThinkingLevel }>;
 	/** Resource loader for extensions, skills, prompts, themes, context files, and system prompt */
 	resourceLoader: ResourceLoader;
+	/** Global config directory. Default: getAgentDir(). The self folder lives under it. */
+	agentDir?: string;
 	/** SDK custom tools registered outside extensions */
 	customTools?: ToolDefinition[];
 	/** Canonical model/auth runtime used by coding-agent internals. */
@@ -284,6 +291,8 @@ export interface AgentSessionConfig {
 	cacheWarmer?: Pick<CacheWarmer, "cancel" | "status" | "onAgentSettled" | "onModeChanged" | "onWarmed">;
 	/** Initial active built-in tool names. Default: [read, bash, edit, write] */
 	initialActiveToolNames?: string[];
+	/** Enable AUREL self-management tools. Default: true. */
+	selfTools?: boolean;
 	/**
 	 * Whether the initial tools come from the `defaultTools` setting. When true, a resumed session
 	 * replaces them with the loadout its transcript records, with `defaultToolModifiers` applied, and
@@ -493,7 +502,13 @@ export class AgentSession {
 	private readonly _deferredSettledActions: Array<() => Promise<void>> = [];
 
 	private _resourceLoader: ResourceLoader;
+	private _baseCustomTools: ToolDefinition[];
+	/** Self-management tools are active only for normal default sessions, not explicit tool setups. */
+	private _selfToolsEnabled: boolean;
 	private _customTools: ToolDefinition[];
+	private _selfStore: SelfStore;
+	private _rewindStore: RewindStore;
+	private _rewindBefore = new Map<string, { path: string; before: string | null }>();
 	private _baseToolDefinitions: Map<string, ToolDefinition> = new Map();
 	private _cwd: string;
 	private _extensionRunnerRef?: { current?: ExtensionRunner };
@@ -557,8 +572,24 @@ export class AgentSession {
 		this.settingsManager = config.settingsManager;
 		this._scopedModels = config.scopedModels ?? [];
 		this._resourceLoader = config.resourceLoader;
-		this._customTools = config.customTools ?? [];
 		this._cwd = config.cwd;
+		const agentDir = config.agentDir ? resolvePath(config.agentDir) : getAgentDir();
+		this._selfStore = new SelfStore(agentDir, this._cwd);
+		this._rewindStore = new RewindStore(this._cwd);
+		this._baseCustomTools = config.customTools ?? [];
+		const initial = config.initialActiveToolNames;
+		const hasDefaultInitial =
+			initial === undefined ||
+			(initial.length === DEFAULT_TOOL_NAMES.length && DEFAULT_TOOL_NAMES.every((name, index) => initial[index] === name));
+		this._selfToolsEnabled =
+			!config.baseToolsOverride &&
+			!config.allowedToolNames &&
+			!config.excludedToolNames &&
+			this.settingsManager.getDefaultTools() === undefined &&
+			hasDefaultInitial &&
+			config.usesDefaultTools !== false &&
+			config.selfTools !== false;
+		this._customTools = [...this._baseCustomTools, ...this._createSelfToolDefinitions()];
 		this._modelRuntime = config.modelRuntime;
 		this._cacheWarmer = config.cacheWarmer;
 		if (this._cacheWarmer) {
@@ -596,6 +627,211 @@ export class AgentSession {
 
 	get modelRuntime(): ModelRuntime {
 		return this._modelRuntime;
+	}
+
+	/** Per-user self-extension store (`<agentDir>/self`). */
+	get selfStore(): SelfStore {
+		return this._selfStore;
+	}
+
+	/** Project rewind history store (`<cwd>/.aurel/rewind.json`). */
+	get rewindStore(): RewindStore {
+		return this._rewindStore;
+	}
+
+	/** Reload self tools and rebuild the prompt after a self addition, removal, or approved edit. */
+	refreshSelfExtensions(): void {
+		const activeNames = this.getActiveToolNames();
+		this._customTools = [...this._baseCustomTools, ...this._createSelfToolDefinitions()];
+		this._refreshToolRegistry({ activeToolNames: activeNames, includeAllExtensionTools: true });
+		this._rebuildSystemPrompt(this.getActiveToolNames());
+	}
+
+	private _createSelfToolDefinitions(): ToolDefinition[] {
+		if (!this._selfToolsEnabled) return [];
+		const store = this._selfStore;
+		const refresh = () => this.refreshSelfExtensions();
+		const text = (value: string) => ({ content: [{ type: "text" as const, text: value }], details: undefined });
+		const definitions: ToolDefinition[] = [
+			{
+				name: "self_list",
+				label: "self_list",
+				description: "List AUREL self-added tools, skills, and proposed or applied prompt edits with dates and reasons.",
+				parameters: Type.Object({}),
+				async execute() {
+					return text(store.renderSummaryText());
+				},
+			},
+			{
+				name: "self_add_tool",
+				label: "self_add_tool",
+				description:
+					"Add a small runnable tool to AUREL's self folder. Runs the check command first and keeps the tool only when it exits 0. Use {tool} in check for the script path.",
+				parameters: Type.Object({
+					name: Type.String({ description: "Lowercase tool name (letters, digits, underscore, hyphen)" }),
+					description: Type.String({ description: "One-line description of what the tool does" }),
+					script: Type.String({ description: "Full script source. Node, Python, bash, sh, or an executable script." }),
+					check: Type.String({ description: "Shell command that runs the tool and exits 0 only when it works. Use {tool} for the script path." }),
+					usage: Type.Optional(Type.String({ description: "One-line usage example" })),
+					runtime: Type.Optional(Type.String({ description: "node, python, bash, sh, or exec (optional)" })),
+					reason: Type.Optional(Type.String({ description: "Short reason this tool was added" })),
+					scope: Type.Optional(Type.String({ description: "user (default) or project" })),
+				}),
+				async execute(_id, params: Record<string, unknown>) {
+					try {
+						const runtime = typeof params.runtime === "string" && params.runtime.trim() ? (params.runtime.trim() as SelfToolRuntime) : undefined;
+						if (runtime && !["node", "python", "bash", "sh", "exec"].includes(runtime)) {
+							throw new SelfError("runtime must be node, python, bash, sh, or exec");
+						}
+						const tool = await store.addTool({
+							name: String(params.name ?? ""),
+							description: String(params.description ?? ""),
+							usage: params.usage === undefined ? undefined : String(params.usage),
+							script: String(params.script ?? ""),
+							check: String(params.check ?? ""),
+							runtime,
+							reason: params.reason === undefined ? undefined : String(params.reason),
+							scope: params.scope === "project" ? "project" : "user",
+						});
+						refresh();
+						return text(`kept self tool ${tool.name} after its check passed: ${tool.description}\nfile: ${tool.file}\nusage: ${tool.usage}`);
+					} catch (error) {
+						throw new Error(error instanceof Error ? error.message : String(error));
+					}
+				},
+			},
+			{
+				name: "self_add_skill",
+				label: "self_add_skill",
+				description: "Save a short markdown how-to in AUREL's self folder so later runs can reuse it by title.",
+				parameters: Type.Object({
+					title: Type.String({ description: "Skill title" }),
+					body: Type.String({ description: "Markdown how-to body" }),
+					description: Type.Optional(Type.String({ description: "One-line summary" })),
+					reason: Type.Optional(Type.String({ description: "Short reason this skill was added" })),
+					scope: Type.Optional(Type.String({ description: "user (default) or project" })),
+				}),
+				async execute(_id, params: Record<string, unknown>) {
+					try {
+						const skill = store.addSkill({
+							title: String(params.title ?? ""),
+							body: String(params.body ?? ""),
+							description: params.description === undefined ? undefined : String(params.description),
+							reason: params.reason === undefined ? undefined : String(params.reason),
+							scope: params.scope === "project" ? "project" : "user",
+						});
+						refresh();
+						return text(`kept self skill "${skill.title}" (${skill.slug})\nfile: ${skill.file}`);
+					} catch (error) {
+						throw new Error(error instanceof Error ? error.message : String(error));
+					}
+				},
+			},
+			{
+				name: "self_propose_edit",
+				label: "self_propose_edit",
+				description:
+					"Propose a small edit to AUREL's own rules with exact before and after text. Saves it as pending; it applies only after the user says yes.",
+				parameters: Type.Object({
+					before: Type.String({ description: "Exact existing rule text to replace" }),
+					after: Type.String({ description: "Replacement rule text" }),
+					reason: Type.Optional(Type.String({ description: "Short reason this edit improves the rules" })),
+				}),
+				async execute(_id, params: Record<string, unknown>) {
+					try {
+						const edit = store.proposeEdit({
+							before: String(params.before ?? ""),
+							after: String(params.after ?? ""),
+							reason: params.reason === undefined ? undefined : String(params.reason),
+						});
+						refresh();
+						return text(
+							`proposed self edit ${edit.id} (pending user approval; not applied)\nbefore:\n${edit.before}\nafter:\n${edit.after}`,
+						);
+					} catch (error) {
+						throw new Error(error instanceof Error ? error.message : String(error));
+					}
+				},
+			},
+			{
+				name: "self_remove",
+				label: "self_remove",
+				description: "Remove a self-added tool, skill, or edit by name.",
+				parameters: Type.Object({ name: Type.String({ description: "Tool, skill, or edit name" }) }),
+				async execute(_id, params: Record<string, unknown>) {
+					try {
+						const removed = store.remove(String(params.name ?? ""));
+						refresh();
+						return text(`removed self ${removed.kind} ${removed.name}`);
+					} catch (error) {
+						throw new Error(error instanceof Error ? error.message : String(error));
+					}
+				},
+			},
+			{
+				name: "self_test",
+				label: "self_test",
+				description: "Run the stored check for a self-added tool, or inspect a skill or edit.",
+				parameters: Type.Object({ name: Type.String({ description: "Tool, skill, or edit name" }) }),
+				async execute(_id, params: Record<string, unknown>) {
+					try {
+						const result = await store.test(String(params.name ?? ""));
+						const output = `${result.kind} check ${result.ok ? "passed" : "failed"} (exit ${result.exitCode})\n${result.output}`;
+						if (!result.ok) throw new Error(output);
+						return text(output);
+					} catch (error) {
+						throw new Error(error instanceof Error ? error.message : String(error));
+					}
+				},
+			},
+			{
+				name: "self_read_skill",
+				label: "self_read_skill",
+				description: "Read a self-added skill by title or slug.",
+				parameters: Type.Object({ name: Type.String({ description: "Skill title or slug" }) }),
+				async execute(_id, params: Record<string, unknown>) {
+					const skill = store.findSkill(String(params.name ?? ""));
+					if (!skill) throw new Error(`no self skill named ${String(params.name ?? "")}`);
+					return text(`# ${skill.title}\n\n${skill.body}`);
+				},
+			},
+		];
+		const reserved = new Set(definitions.map((definition) => definition.name));
+		for (const tool of store.listTools()) {
+			if (reserved.has(tool.name) || ["read", "bash", "edit", "write", "grep", "find", "ls", "powershell"].includes(tool.name)) continue;
+			reserved.add(tool.name);
+			definitions.push(this._selfToolDefinition(tool));
+		}
+		return definitions;
+	}
+
+	private _selfToolDefinition(tool: SelfTool): ToolDefinition {
+		return {
+			name: tool.name,
+			label: tool.name,
+			description: `${tool.description} Usage: ${tool.usage}`,
+			defaultActive: true,
+			parameters: Type.Object({
+				args: Type.Optional(Type.String({ description: "Arguments to pass to the tool on the command line" })),
+				input: Type.Optional(Type.String({ description: "Optional text sent to the tool on stdin" })),
+			}),
+			execute: async (_id, params: Record<string, unknown>) => {
+				try {
+					const result = await this._selfStore.runTool(
+						tool.name,
+						params.args === undefined ? undefined : String(params.args),
+						params.input === undefined ? undefined : String(params.input),
+						this._cwd,
+					);
+					return {
+						content: [{ type: "text" as const, text: result.output || `(no output; exit 0)` }],
+						details: { exitCode: 0, command: result.command },
+					};
+				} catch (error) {
+					throw new Error(error instanceof Error ? error.message : String(error));
+				}
+			},
+		};
 	}
 
 	private async _getRequiredRequestAuth(
@@ -795,6 +1031,19 @@ export class AgentSession {
 		signal?: AbortSignal,
 	): Promise<BeforeToolCallResult | undefined> {
 		const { toolCall, args } = context;
+		if ((toolCall.name === "write" || toolCall.name === "edit") && args && typeof args === "object") {
+			const rawPath = (args as Record<string, unknown>).path;
+			if (typeof rawPath === "string" && rawPath.trim()) {
+				const target = resolvePath(rawPath, this.sessionManager.getCwd());
+				let before: string | null = null;
+				try {
+					before = existsSync(target) && statSync(target).isFile() ? readFileSync(target, "utf8") : null;
+				} catch {
+					before = null;
+				}
+				this._rewindBefore.set(toolCall.id, { path: target, before });
+			}
+		}
 		if (this._toolApprovalHandler) {
 			const approval = await this._toolApprovalHandler(context, signal);
 			if (approval?.block) return approval;
@@ -830,6 +1079,50 @@ export class AgentSession {
 		}
 	}
 
+	/** Record agent file changes for /rewind and proof, and command results for /proof. */
+	private _observeToolResult(
+		toolName: string,
+		toolCallId: string,
+		args: unknown,
+		content: readonly unknown[],
+		isError: boolean,
+		details: unknown,
+	): void {
+		const textOf = (value: readonly unknown[]): string =>
+			value
+				.map((item) => (item && typeof item === "object" && (item as { type?: string }).type === "text" ? String((item as { text?: unknown }).text ?? "") : ""))
+				.filter(Boolean)
+				.join("\n");
+		if (toolName === "write" || toolName === "edit") {
+			const pending = this._rewindBefore.get(toolCallId);
+			this._rewindBefore.delete(toolCallId);
+			if (pending && !isError && existsSync(pending.path)) {
+				try {
+					const after = statSync(pending.path).isFile() ? readFileSync(pending.path, "utf8") : null;
+					if (after !== pending.before) {
+						const step = this._rewindStore.recordChange(toolName, pending.path, pending.before, after);
+						recordProofFile(this.sessionManager.getCwd(), step.displayPath, firstChangedLine(pending.before, after));
+					}
+				} catch {
+					// Bookkeeping must never break the tool result.
+				}
+			}
+			return;
+		}
+		if ((toolName === "bash" || toolName === "powershell") && args && typeof args === "object") {
+			const raw = (args as Record<string, unknown>).command;
+			if (typeof raw !== "string" || !raw.trim()) return;
+			const rawDetails = details && typeof details === "object" ? (details as Record<string, unknown>) : undefined;
+			const exitCode = typeof rawDetails?.exitCode === "number" ? rawDetails.exitCode : isError ? 1 : 0;
+			const display = toolName === "bash" ? raw : `powershell: ${raw}`;
+			try {
+				recordProofCommand(this.sessionManager.getCwd(), display, textOf(content), !isError && exitCode === 0, exitCode);
+			} catch {
+				// Proof bookkeeping is best-effort.
+			}
+		}
+	}
+
 	/** `tool_result` handlers and image normalization. `parentToolCallId` is set for calls another tool made. */
 	private async _afterToolCall(
 		{ toolCall, args, result, isError }: AfterToolCallContext,
@@ -852,6 +1145,7 @@ export class AgentSession {
 			: undefined;
 
 		const content = hookResult?.content ?? result.content ?? [];
+		this._observeToolResult(toolCall.name, toolCall.id, args, content, hookResult?.isError ?? isError, hookResult?.details ?? result.details);
 		// Runs after the extension hook so images injected or replaced by extensions are normalized too.
 		const resizeOptions = this._limitsModel()?.inputLimits?.images?.resize;
 		const normalizedContent = await normalizeToolResultImages(content, {
@@ -1948,6 +2242,8 @@ export class AgentSession {
 			skills: loadedSkills,
 			contextFiles: loadedContextFiles,
 			customPrompt: loaderSystemPrompt,
+			builtInPrompt: this._selfStore.getEffectiveInstructions(),
+			selfPrompt: this._selfStore.renderPromptSection(),
 			appendSystemPrompt,
 			selectedTools: validToolNames,
 			hiddenTools: [...this._hiddenDeclarations],
@@ -4018,6 +4314,7 @@ export class AgentSession {
 		this.syncQueueModesFromSettings();
 		resetApiProviders();
 		await this._resourceLoader.reload();
+		this._customTools = [...this._baseCustomTools, ...this._createSelfToolDefinitions()];
 		// Activate tools newly added to defaultTools. Removed ones stay active, and tools disabled
 		// during the session stay disabled unless the setting newly adds them.
 		const addedDefaultTools = getDefaultTools().filter((name) => !previousDefaultTools.has(name));

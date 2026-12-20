@@ -1,0 +1,40 @@
+ aurel 0.1.0  project aurel-pi   main   sonnet-4                                                              ctx 12% ◇
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+      ▌ you  ────────────────────────────────────────────────────────────────────────────────────────────────────
+      ▌
+      ▌ /self
+      ▌
+      ▌ ─ self ───────────────────────────────────────────────────────────────────────────────────── 2 additions ─
+      ▌  self folder: /home/teck/.aurel/self
+      ▌
+      ▌  tools (1)
+      ▌  • word_count  2026-12-20 19:40  · count words without a shell pipeline
+      ▌    Count words in the arguments · usage: word_count one two three
+      ▌
+      ▌  skills (1)
+      ▌  • Publish a Next.js site on Pages  2026-12-20 19:52  · learned the hard way
+      ▌
+      ▌  self edits (2)
+      ▌   applied  edit-m4k2-a1b2  2026-12-20 20:02  shorter replies were vague
+      ▌  - Keep replies short.
+      ▌  + Keep replies short and concrete.
+      ▌   proposed  edit-m4k3-c3d4  2026-12-20 20:06  make proof easy to find
+      ▌  - Be concise in your responses
+      ▌  + Be concise and name the file you changed
+      ▌
+      ▌  recent log
+      ▌  - 2026-12-20T19:40:00.000Z added tool word_count | count words without a shell pipeline
+      ▌  - 2026-12-20T20:02:00.000Z proposed edit edit-m4k2-a1b2 | shorter replies were vague
+      ▌
+      ▌  /self test <name> · /self remove <name> · /self apply <id> · /self reject <id>
+      ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+
+
+
+      ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+      │                                                                                                          │
+      │ › ask aurel to read, change, or explain your code                                                        │
+      │                                                                                                          │
+      └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘

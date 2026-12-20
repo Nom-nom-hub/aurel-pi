@@ -10,6 +10,7 @@ export * from "./panel.ts";
 export * from "./prompt.ts";
 export * from "./prompt-editor.ts";
 export * from "./rail.ts";
+export * from "./self-card.ts";
 export * from "./setup-card.ts";
 export * from "./strings/index.ts";
 export * from "./transcript.ts";

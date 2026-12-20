@@ -41,124 +41,135 @@
 <rect x="377.5" y="84" width="17" height="18" fill="#12141b"/>
 <rect x="394.5" y="84" width="59.5" height="18" fill="#12141b"/>
 <rect x="454" y="84" width="17" height="18" fill="#12141b"/>
-<rect x="471" y="84" width="76.5" height="18" fill="#12141b"/>
-<rect x="547.5" y="84" width="17" height="18" fill="#12141b"/>
-<rect x="564.5" y="84" width="195.5" height="18" fill="#12141b"/>
-<rect x="760" y="84" width="17" height="18" fill="#12141b"/>
-<rect x="777" y="84" width="42.5" height="18" fill="#12141b"/>
-<rect x="819.5" y="84" width="161.5" height="18" fill="#12141b"/>
-<text x="12" y="98" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/scope [edit]</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/init</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/help</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/plan</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/verify</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/settings</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/model &lt;provider/model&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/tree</tspan><tspan>                   </tspan><tspan>      </tspan></text>
+<rect x="471" y="84" width="51" height="18" fill="#12141b"/>
+<rect x="522" y="84" width="17" height="18" fill="#12141b"/>
+<rect x="539" y="84" width="119" height="18" fill="#12141b"/>
+<rect x="658" y="84" width="17" height="18" fill="#12141b"/>
+<rect x="675" y="84" width="102" height="18" fill="#12141b"/>
+<rect x="777" y="84" width="204" height="18" fill="#12141b"/>
+<text x="12" y="98" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/scope [edit]</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/init</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/help</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/plan</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/verify</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/proof</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/rewind [step]</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/race &lt;task&gt;</tspan><tspan>                        </tspan><tspan>      </tspan></text>
 <rect x="80" y="102" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="102" width="144.5" height="18" fill="#12141b"/>
-<rect x="233" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="250" y="102" width="119" height="18" fill="#12141b"/>
-<rect x="369" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="386" y="102" width="59.5" height="18" fill="#12141b"/>
-<rect x="445.5" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="462.5" y="102" width="59.5" height="18" fill="#12141b"/>
-<rect x="522" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="539" y="102" width="51" height="18" fill="#12141b"/>
-<rect x="590" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="607" y="102" width="153" height="18" fill="#12141b"/>
-<rect x="760" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="777" y="102" width="42.5" height="18" fill="#12141b"/>
-<rect x="819.5" y="102" width="17" height="18" fill="#12141b"/>
-<rect x="836.5" y="102" width="42.5" height="18" fill="#12141b"/>
-<rect x="879" y="102" width="102" height="18" fill="#12141b"/>
-<text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/thinking &lt;level&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/scoped-models</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/export</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/import</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/share</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/bug &lt;description&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/copy</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/name</tspan><tspan>            </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="102" width="331.5" height="18" fill="#12141b"/>
+<rect x="420" y="102" width="17" height="18" fill="#12141b"/>
+<rect x="437" y="102" width="76.5" height="18" fill="#12141b"/>
+<rect x="513.5" y="102" width="17" height="18" fill="#12141b"/>
+<rect x="530.5" y="102" width="195.5" height="18" fill="#12141b"/>
+<rect x="726" y="102" width="17" height="18" fill="#12141b"/>
+<rect x="743" y="102" width="42.5" height="18" fill="#12141b"/>
+<rect x="785.5" y="102" width="17" height="18" fill="#12141b"/>
+<rect x="802.5" y="102" width="144.5" height="18" fill="#12141b"/>
+<rect x="947" y="102" width="34" height="18" fill="#12141b"/>
+<text x="12" y="116" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/self [test|remove|apply|reject] [name]</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/settings</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/model &lt;provider/model&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/tree</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/thinking &lt;level&gt;</tspan><tspan>    </tspan><tspan>      </tspan></text>
 <rect x="80" y="120" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="120" width="68" height="18" fill="#12141b"/>
-<rect x="156.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="173.5" y="120" width="85" height="18" fill="#12141b"/>
-<rect x="258.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="275.5" y="120" width="68" height="18" fill="#12141b"/>
-<rect x="343.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="360.5" y="120" width="42.5" height="18" fill="#12141b"/>
-<rect x="403" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="420" y="120" width="51" height="18" fill="#12141b"/>
-<rect x="471" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="488" y="120" width="51" height="18" fill="#12141b"/>
-<rect x="539" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="556" y="120" width="51" height="18" fill="#12141b"/>
-<rect x="607" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="624" y="120" width="144.5" height="18" fill="#12141b"/>
-<rect x="768.5" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="785.5" y="120" width="59.5" height="18" fill="#12141b"/>
-<rect x="845" y="120" width="17" height="18" fill="#12141b"/>
-<rect x="862" y="120" width="34" height="18" fill="#12141b"/>
-<rect x="896" y="120" width="85" height="18" fill="#12141b"/>
-<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/session</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/changelog</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/hotkeys</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/fork</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/clone</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/trust</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/setup</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/login &lt;provider&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/logout</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/new</tspan><tspan>          </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="120" width="119" height="18" fill="#12141b"/>
+<rect x="207.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="224.5" y="120" width="59.5" height="18" fill="#12141b"/>
+<rect x="284" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="301" y="120" width="59.5" height="18" fill="#12141b"/>
+<rect x="360.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="377.5" y="120" width="51" height="18" fill="#12141b"/>
+<rect x="428.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="445.5" y="120" width="153" height="18" fill="#12141b"/>
+<rect x="598.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="615.5" y="120" width="42.5" height="18" fill="#12141b"/>
+<rect x="658" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="675" y="120" width="42.5" height="18" fill="#12141b"/>
+<rect x="717.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="734.5" y="120" width="68" height="18" fill="#12141b"/>
+<rect x="802.5" y="120" width="17" height="18" fill="#12141b"/>
+<rect x="819.5" y="120" width="85" height="18" fill="#12141b"/>
+<rect x="904.5" y="120" width="76.5" height="18" fill="#12141b"/>
+<text x="12" y="134" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/scoped-models</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/export</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/import</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/share</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/bug &lt;description&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/copy</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/name</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/session</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/changelog</tspan><tspan>         </tspan><tspan>      </tspan></text>
 <rect x="80" y="138" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="138" width="68" height="18" fill="#12141b"/>
 <rect x="156.5" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="173.5" y="138" width="59.5" height="18" fill="#12141b"/>
-<rect x="233" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="250" y="138" width="76.5" height="18" fill="#12141b"/>
-<rect x="326.5" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="343.5" y="138" width="76.5" height="18" fill="#12141b"/>
+<rect x="173.5" y="138" width="42.5" height="18" fill="#12141b"/>
+<rect x="216" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="233" y="138" width="51" height="18" fill="#12141b"/>
+<rect x="284" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="301" y="138" width="51" height="18" fill="#12141b"/>
+<rect x="352" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="369" y="138" width="51" height="18" fill="#12141b"/>
 <rect x="420" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="437" y="138" width="102" height="18" fill="#12141b"/>
-<rect x="539" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="556" y="138" width="110.5" height="18" fill="#12141b"/>
-<rect x="666.5" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="683.5" y="138" width="59.5" height="18" fill="#12141b"/>
-<rect x="743" y="138" width="17" height="18" fill="#12141b"/>
-<rect x="760" y="138" width="42.5" height="18" fill="#12141b"/>
-<rect x="802.5" y="138" width="178.5" height="18" fill="#12141b"/>
-<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/compact</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/resume</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/sessions</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/provider</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/cd &lt;folder&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/theme &lt;name&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/reload</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/quit</tspan><tspan>                     </tspan><tspan>      </tspan></text>
+<rect x="437" y="138" width="144.5" height="18" fill="#12141b"/>
+<rect x="581.5" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="598.5" y="138" width="59.5" height="18" fill="#12141b"/>
+<rect x="658" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="675" y="138" width="34" height="18" fill="#12141b"/>
+<rect x="709" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="726" y="138" width="68" height="18" fill="#12141b"/>
+<rect x="794" y="138" width="17" height="18" fill="#12141b"/>
+<rect x="811" y="138" width="59.5" height="18" fill="#12141b"/>
+<rect x="870.5" y="138" width="110.5" height="18" fill="#12141b"/>
+<text x="12" y="152" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/hotkeys</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/fork</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/clone</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/trust</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/setup</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/login &lt;provider&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/logout</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/new</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/compact</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/resume</tspan><tspan>             </tspan><tspan>      </tspan></text>
 <rect x="80" y="156" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="156" width="25.5" height="18" fill="#12141b"/>
-<rect x="114" y="156" width="867" height="18" fill="#12141b"/>
-<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">cli</tspan><tspan>                                                                                                      </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="156" width="76.5" height="18" fill="#12141b"/>
+<rect x="165" y="156" width="17" height="18" fill="#12141b"/>
+<rect x="182" y="156" width="76.5" height="18" fill="#12141b"/>
+<rect x="258.5" y="156" width="17" height="18" fill="#12141b"/>
+<rect x="275.5" y="156" width="102" height="18" fill="#12141b"/>
+<rect x="377.5" y="156" width="17" height="18" fill="#12141b"/>
+<rect x="394.5" y="156" width="110.5" height="18" fill="#12141b"/>
+<rect x="505" y="156" width="17" height="18" fill="#12141b"/>
+<rect x="522" y="156" width="59.5" height="18" fill="#12141b"/>
+<rect x="581.5" y="156" width="17" height="18" fill="#12141b"/>
+<rect x="598.5" y="156" width="42.5" height="18" fill="#12141b"/>
+<rect x="641" y="156" width="340" height="18" fill="#12141b"/>
+<text x="12" y="170" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">/sessions</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/provider</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/cd &lt;folder&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/theme &lt;name&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/reload</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">/quit</tspan><tspan>                                        </tspan><tspan>      </tspan></text>
 <rect x="80" y="174" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="174" width="119" height="18" fill="#12141b"/>
-<rect x="207.5" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="224.5" y="174" width="85" height="18" fill="#12141b"/>
-<rect x="309.5" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="326.5" y="174" width="102" height="18" fill="#12141b"/>
-<rect x="428.5" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="445.5" y="174" width="102" height="18" fill="#12141b"/>
-<rect x="547.5" y="174" width="17" height="18" fill="#12141b"/>
-<rect x="564.5" y="174" width="153" height="18" fill="#12141b"/>
-<rect x="717.5" y="174" width="263.5" height="18" fill="#12141b"/>
-<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">aurel &lt;folder&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel init</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel doctor</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel verify</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel run &quot;&lt;task&gt;&quot;</tspan><tspan>                               </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="174" width="25.5" height="18" fill="#12141b"/>
+<rect x="114" y="174" width="867" height="18" fill="#12141b"/>
+<text x="12" y="188" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">cli</tspan><tspan>                                                                                                      </tspan><tspan>      </tspan></text>
 <rect x="80" y="192" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="192" width="34" height="18" fill="#12141b"/>
-<rect x="122.5" y="192" width="858.5" height="18" fill="#12141b"/>
-<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">keys</tspan><tspan>                                                                                                     </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="192" width="119" height="18" fill="#12141b"/>
+<rect x="207.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="224.5" y="192" width="85" height="18" fill="#12141b"/>
+<rect x="309.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="326.5" y="192" width="102" height="18" fill="#12141b"/>
+<rect x="428.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="445.5" y="192" width="102" height="18" fill="#12141b"/>
+<rect x="547.5" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="564.5" y="192" width="161.5" height="18" fill="#12141b"/>
+<rect x="726" y="192" width="17" height="18" fill="#12141b"/>
+<rect x="743" y="192" width="153" height="18" fill="#12141b"/>
+<rect x="896" y="192" width="85" height="18" fill="#12141b"/>
+<text x="12" y="206" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">aurel &lt;folder&gt;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel init</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel doctor</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel verify</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel race &quot;&lt;task&gt;&quot;</tspan><tspan fill="#8b93a7">, </tspan><tspan fill="#f0b45f">aurel run &quot;&lt;task&gt;&quot;</tspan><tspan>          </tspan><tspan>      </tspan></text>
 <rect x="80" y="210" width="8.5" height="18" fill="#12141b"/>
-<rect x="88.5" y="210" width="25.5" height="18" fill="#12141b"/>
-<rect x="114" y="210" width="34" height="18" fill="#12141b"/>
-<rect x="148" y="210" width="204" height="18" fill="#12141b"/>
-<rect x="352" y="210" width="178.5" height="18" fill="#12141b"/>
-<rect x="530.5" y="210" width="51" height="18" fill="#12141b"/>
-<rect x="581.5" y="210" width="8.5" height="18" fill="#12141b"/>
-<rect x="590" y="210" width="187" height="18" fill="#12141b"/>
-<rect x="777" y="210" width="204" height="18" fill="#12141b"/>
-<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">esc</tspan><tspan>    </tspan><tspan fill="#8b93a7">cancel; esc twice clears</tspan><tspan>                     </tspan><tspan fill="#f0b45f">ctrl+c</tspan><tspan> </tspan><tspan fill="#8b93a7">stop turn; twice exits</tspan><tspan>                        </tspan><tspan>      </tspan></text>
+<rect x="88.5" y="210" width="34" height="18" fill="#12141b"/>
+<rect x="122.5" y="210" width="858.5" height="18" fill="#12141b"/>
+<text x="12" y="224" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#5ad2d0" font-weight="bold">keys</tspan><tspan>                                                                                                     </tspan><tspan>      </tspan></text>
 <rect x="80" y="228" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="228" width="25.5" height="18" fill="#12141b"/>
 <rect x="114" y="228" width="34" height="18" fill="#12141b"/>
-<rect x="148" y="228" width="170" height="18" fill="#12141b"/>
-<rect x="318" y="228" width="212.5" height="18" fill="#12141b"/>
+<rect x="148" y="228" width="204" height="18" fill="#12141b"/>
+<rect x="352" y="228" width="178.5" height="18" fill="#12141b"/>
 <rect x="530.5" y="228" width="51" height="18" fill="#12141b"/>
 <rect x="581.5" y="228" width="8.5" height="18" fill="#12141b"/>
 <rect x="590" y="228" width="187" height="18" fill="#12141b"/>
 <rect x="777" y="228" width="204" height="18" fill="#12141b"/>
-<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">tab</tspan><tspan>    </tspan><tspan fill="#8b93a7">complete highlighted</tspan><tspan>                         </tspan><tspan fill="#f0b45f">ctrl+o</tspan><tspan> </tspan><tspan fill="#8b93a7">expand the last result</tspan><tspan>                        </tspan><tspan>      </tspan></text>
+<text x="12" y="242" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">esc</tspan><tspan>    </tspan><tspan fill="#8b93a7">cancel; esc twice clears</tspan><tspan>                     </tspan><tspan fill="#f0b45f">ctrl+c</tspan><tspan> </tspan><tspan fill="#8b93a7">stop turn; twice exits</tspan><tspan>                        </tspan><tspan>      </tspan></text>
 <rect x="80" y="246" width="8.5" height="18" fill="#12141b"/>
 <rect x="88.5" y="246" width="25.5" height="18" fill="#12141b"/>
-<rect x="114" y="246" width="8.5" height="18" fill="#12141b"/>
-<rect x="122.5" y="246" width="195.5" height="18" fill="#12141b"/>
+<rect x="114" y="246" width="34" height="18" fill="#12141b"/>
+<rect x="148" y="246" width="170" height="18" fill="#12141b"/>
 <rect x="318" y="246" width="212.5" height="18" fill="#12141b"/>
-<rect x="530.5" y="246" width="8.5" height="18" fill="#12141b"/>
-<rect x="539" y="246" width="25.5" height="18" fill="#12141b"/>
-<rect x="564.5" y="246" width="119" height="18" fill="#12141b"/>
-<rect x="683.5" y="246" width="297.5" height="18" fill="#12141b"/>
-<text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">↑ ↓</tspan><tspan> </tspan><tspan fill="#8b93a7">move in the slash panel</tspan><tspan>                         </tspan><tspan fill="#f0b45f">?</tspan><tspan>   </tspan><tspan fill="#8b93a7">open this help</tspan><tspan>                                   </tspan><tspan>      </tspan></text>
-<rect x="80" y="264" width="901" height="18" fill="#12141b"/>
-<text x="12" y="278" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
-<text x="12" y="296" xml:space="preserve" fill="#c8ccd6"></text>
+<rect x="530.5" y="246" width="51" height="18" fill="#12141b"/>
+<rect x="581.5" y="246" width="8.5" height="18" fill="#12141b"/>
+<rect x="590" y="246" width="187" height="18" fill="#12141b"/>
+<rect x="777" y="246" width="204" height="18" fill="#12141b"/>
+<text x="12" y="260" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">tab</tspan><tspan>    </tspan><tspan fill="#8b93a7">complete highlighted</tspan><tspan>                         </tspan><tspan fill="#f0b45f">ctrl+o</tspan><tspan> </tspan><tspan fill="#8b93a7">expand the last result</tspan><tspan>                        </tspan><tspan>      </tspan></text>
+<rect x="80" y="264" width="8.5" height="18" fill="#12141b"/>
+<rect x="88.5" y="264" width="25.5" height="18" fill="#12141b"/>
+<rect x="114" y="264" width="8.5" height="18" fill="#12141b"/>
+<rect x="122.5" y="264" width="195.5" height="18" fill="#12141b"/>
+<rect x="318" y="264" width="212.5" height="18" fill="#12141b"/>
+<rect x="530.5" y="264" width="8.5" height="18" fill="#12141b"/>
+<rect x="539" y="264" width="25.5" height="18" fill="#12141b"/>
+<rect x="564.5" y="264" width="119" height="18" fill="#12141b"/>
+<rect x="683.5" y="264" width="297.5" height="18" fill="#12141b"/>
+<text x="12" y="278" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan> </tspan><tspan fill="#f0b45f">↑ ↓</tspan><tspan> </tspan><tspan fill="#8b93a7">move in the slash panel</tspan><tspan>                         </tspan><tspan fill="#f0b45f">?</tspan><tspan>   </tspan><tspan fill="#8b93a7">open this help</tspan><tspan>                                   </tspan><tspan>      </tspan></text>
+<rect x="80" y="282" width="901" height="18" fill="#12141b"/>
+<text x="12" y="296" xml:space="preserve" fill="#c8ccd6"><tspan>      </tspan><tspan fill="#5ad2d0">▌ </tspan><tspan fill="#5d667e">──────────────────────────────────────────────────────────────────────────────────────────────────────────</tspan><tspan>      </tspan></text>
 <text x="12" y="314" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="332" xml:space="preserve" fill="#c8ccd6"></text>
 <text x="12" y="350" xml:space="preserve" fill="#c8ccd6"></text>

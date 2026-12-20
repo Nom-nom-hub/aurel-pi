@@ -27,6 +27,10 @@ import {
 	AurelUserMessage,
 	AurelVerifyCard,
 	AurelWelcome,
+	AurelProofCard,
+	AurelRaceCard,
+	AurelRewindCard,
+	AurelSelfCard,
 	APPROVAL_STRINGS,
 	createAurelLayout,
 	createPermissionCard,
@@ -42,7 +46,7 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help", "self", "rewind", "race"]);
 const SCREENSHOT_FRAMES = [
 	{ scene: "welcome", width: 190, height: 50 },
 	{ scene: "verify-pass", width: 190, height: 50 },
@@ -174,6 +178,113 @@ const sampleVerdictPass: VerificationVerdict = {
 		},
 	],
 	gaps: [],
+};
+
+
+const sampleSelf = {
+	root: "/home/teck/.aurel/self",
+	tools: [
+		{
+			name: "word_count",
+			description: "Count words in the arguments",
+			usage: "word_count one two three",
+			runtime: "node" as const,
+			file: "/home/teck/.aurel/self/tools/word_count.mjs",
+			check: "node {tool} hello world",
+			reason: "count words without a shell pipeline",
+			createdAt: "2026-12-20T19:40:00.000Z",
+			scope: "user" as const,
+		},
+	],
+	skills: [
+		{
+			slug: "publish-a-next-js-site-on-pages",
+			title: "Publish a Next.js site on Pages",
+			description: "Static export and upload",
+			body: "1. Configure output: export.\n2. Run the build.\n3. Publish the output folder.",
+			file: "/home/teck/.aurel/self/skills/publish-a-next-js-site-on-pages.md",
+			reason: "learned the hard way",
+			createdAt: "2026-12-20T19:52:00.000Z",
+			scope: "user" as const,
+		},
+	],
+	edits: [
+		{
+			id: "edit-m4k2-a1b2",
+			target: "system-prompt",
+			before: "Keep replies short.",
+			after: "Keep replies short and concrete.",
+			reason: "shorter replies were vague",
+			status: "applied" as const,
+			createdAt: "2026-12-20T20:02:00.000Z",
+			decidedAt: "2026-12-20T20:03:00.000Z",
+		},
+		{
+			id: "edit-m4k3-c3d4",
+			target: "system-prompt",
+			before: "Be concise in your responses",
+			after: "Be concise and name the file you changed",
+			reason: "make proof easy to find",
+			status: "proposed" as const,
+			createdAt: "2026-12-20T20:06:00.000Z",
+		},
+	],
+	log: [
+		{ time: "2026-12-20T19:40:00.000Z", action: "added tool", name: "word_count", reason: "count words without a shell pipeline", line: "2026-12-20T19:40:00.000Z added tool word_count | count words without a shell pipeline" },
+		{ time: "2026-12-20T20:02:00.000Z", action: "proposed edit", name: "edit-m4k2-a1b2", reason: "shorter replies were vague", line: "2026-12-20T20:02:00.000Z proposed edit edit-m4k2-a1b2 | shorter replies were vague" },
+	],
+};
+
+const sampleRewind = [
+	{ id: 1, timestamp: "2026-12-20T20:10:00.000Z", tool: "write", path: "/work/aurel-pi/src/note.ts", displayPath: "src/note.ts", existedBefore: false, before: null, after: "export const note = 1;\n", diff: "--- /dev/null\n+++ b/src/note.ts\n+export const note = 1;" },
+	{ id: 2, timestamp: "2026-12-20T20:12:00.000Z", tool: "edit", path: "/work/aurel-pi/src/note.ts", displayPath: "src/note.ts", existedBefore: true, before: "export const note = 1;\n", after: "export const note = 2;\n", diff: "--- a/src/note.ts\n+++ b/src/note.ts\n-export const note = 1;\n+export const note = 2;" },
+	{ id: 3, timestamp: "2026-12-20T20:14:00.000Z", tool: "self_add_tool", path: "/home/teck/.aurel/self/tools/word_count.mjs", displayPath: "~/.aurel/self/tools/word_count.mjs", existedBefore: false, before: null, after: "const text = ...", diff: "--- /dev/null\n+++ b/~/.aurel/self/tools/word_count.mjs\n+const text = ..." },
+];
+
+const sampleRace = {
+	task: "make the prompt card report the last verification",
+	runId: "m4k9-x2z1",
+	baseDir: "/work/aurel-pi/.aurel/race",
+	startedAt: "2026-12-20T20:20:00.000Z",
+	finishedAt: "2026-12-20T20:23:10.000Z",
+	contenders: [
+		{
+			id: "A" as const,
+			label: "current",
+			model: { provider: "anthropic", id: "claude-sonnet-4", name: "Claude Sonnet 4" },
+			copyDir: "/work/aurel-pi/.aurel/race/m4k9-x2z1-a",
+			durationMs: 142000,
+			changes: { added: [], modified: ["src/modes/interactive/aurel/prompt.ts"], deleted: [] },
+			testStatus: "passed" as const,
+			verdict: "VERIFIED",
+			proof: "npx vitest run test/aurel-workflow.test.ts -> 14 passed",
+			cost: 0.18,
+		},
+		{
+			id: "B" as const,
+			label: "challenger",
+			model: { provider: "openai", id: "gpt-5.2-codex", name: "GPT-5.2 Codex" },
+			copyDir: "/work/aurel-pi/.aurel/race/m4k9-x2z1-b",
+			durationMs: 188000,
+			changes: { added: ["src/aurel/prompt-state.ts"], modified: ["src/modes/interactive/aurel/prompt.ts"], deleted: [] },
+			testStatus: "failed" as const,
+			verdict: "PARTIAL",
+			proof: "npx vitest run test/aurel-workflow.test.ts -> 1 failed, 13 passed",
+			cost: 0.09,
+		},
+	] as [any, any],
+	warnings: [],
+};
+
+const sampleProof = {
+	updatedAt: "2026-12-20T20:16:00.000Z",
+	status: "verified" as const,
+	command: "npx vitest run test/aurel-v020.test.ts",
+	commandResult: "Test Files 1 passed (1) · Tests 13 passed (13)",
+	commandExit: 0,
+	file: "src/aurel/proof.ts",
+	line: 70,
+	verdict: "VERIFIED",
 };
 
 const sampleVerdictFail: VerificationVerdict = {
@@ -369,6 +480,34 @@ const scenarios: Scenario[] = [
 				new AurelErrorCard("build failed: src/ui/prompt.ts:42: unused binding `fit`\nsee the compiler output above."),
 			],
 			prompt: makePrompt({ state: "error" }),
+		}),
+	},
+	{
+		name: "self",
+		build: () => ({
+			document: [new AurelUserMessage("/self"), new AurelSelfCard(sampleSelf)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "rewind",
+		build: () => ({
+			document: [new AurelUserMessage("/rewind"), new AurelRewindCard(sampleRewind)],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "race",
+		build: () => ({
+			document: [new AurelUserMessage("/race make the prompt card report the last verification"), new AurelRaceCard(sampleRace)],
+			prompt: makePrompt({ state: "waiting" }),
+		}),
+	},
+	{
+		name: "proof",
+		build: () => ({
+			document: [new AurelUserMessage("/proof"), new AurelProofCard(sampleProof)],
+			prompt: makePrompt({ verification: "verified" }),
 		}),
 	},
 	{

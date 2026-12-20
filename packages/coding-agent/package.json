@@ -1,6 +1,6 @@
 {
 	"name": "@aurel/cli",
-	"version": "0.1.4",
+	"version": "0.2.0",
 	"description": "AUREL coding agent CLI for the terminal",
 	"type": "module",
 	"piConfig": {

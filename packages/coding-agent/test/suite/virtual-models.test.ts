@@ -41,7 +41,7 @@ describe("AgentSession virtual models", () => {
 		const harness = await createHarness({
 			...options,
 			models: [
-				{ id: "small", contextWindow: 1000 },
+				{ id: "small", contextWindow: 1500 },
 				{ id: "large", contextWindow: 50_000, maxTokens: 4000, reasoning: true },
 			],
 			tools: [echoTool],
@@ -53,7 +53,7 @@ describe("AgentSession virtual models", () => {
 						id: "auto",
 						name: "Auto",
 						thinkingLevels: ["low", "high"],
-						contextWindow: 1000,
+						contextWindow: 1500,
 						route(request, ctx) {
 							requests.push(request);
 							return route(request, ctx);
@@ -210,7 +210,7 @@ describe("AgentSession virtual models", () => {
 			errorMessage: expect.stringContaining("router unavailable"),
 		});
 		expect(harness.faux.state.callCount).toBe(1);
-		// The failed attempt names the virtual model, whose declared window is 1k; the large model's 50k applies.
+		// The failed attempt names the virtual model, whose declared window is 1.5k; the large model's 50k applies.
 		expect(harness.session.getContextUsage()?.contextWindow).toBe(50_000);
 	});
 
@@ -219,7 +219,7 @@ describe("AgentSession virtual models", () => {
 		harness.setResponses([fauxAssistantMessage("short answer"), fauxAssistantMessage("long answer")]);
 		await harness.session.prompt("hello");
 
-		// About 20k tokens exceed the virtual model's declared 1k window but fit the large model's 50k.
+		// About 20k tokens exceed the virtual model's declared 1.5k window but fit the large model's 50k.
 		await harness.session.prompt("x".repeat(80_000));
 
 		expect(harness.eventsOfType("compaction_start")).toHaveLength(0);
@@ -247,7 +247,7 @@ describe("AgentSession virtual models", () => {
 		await harness.session.prompt("hello");
 		expect(harness.eventsOfType("compaction_start")).toHaveLength(0);
 
-		// About 2k tokens fit the large model that answered last, but not the small model's 1k window.
+		// About 2k tokens fit the large model that answered last, but not the small model's 1.5k window.
 		harness.session.setThinkingLevel("low");
 		await harness.session.prompt("next");
 

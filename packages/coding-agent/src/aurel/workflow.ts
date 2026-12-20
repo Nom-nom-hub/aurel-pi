@@ -385,6 +385,7 @@ export function buildVerifierPrompt(input: VerifierPromptInput): string {
 You have read-only tools: read, glob, grep, list, git_diff, git_log, git_show, and run_check. run_check runs only commands declared in the acceptance criteria. You have no write, edit, or commit tools.
 
 Do not trust claims. Check each acceptance criterion against the code and the command output.
+Reading code alone is not proof: a PASS needs the command result that shows the result works. If nothing ran, say so and do not return PASS from reading code.
 
 ## Objective
 ${scope.objective}

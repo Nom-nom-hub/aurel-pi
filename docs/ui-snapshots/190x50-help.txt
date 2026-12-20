@@ -2,18 +2,18 @@
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                                          ▌ ─ help ───────────────────────────────────────────────────────────────────────────────────────────── esc ─
                                          ▌  commands
-                                         ▌  /scope [edit], /init, /help, /plan, /verify, /settings, /model <provider/model>, /tree
-                                         ▌  /thinking <level>, /scoped-models, /export, /import, /share, /bug <description>, /copy, /name
-                                         ▌  /session, /changelog, /hotkeys, /fork, /clone, /trust, /setup, /login <provider>, /logout, /new
-                                         ▌  /compact, /resume, /sessions, /provider, /cd <folder>, /theme <name>, /reload, /quit
+                                         ▌  /scope [edit], /init, /help, /plan, /verify, /proof, /rewind [step], /race <task>
+                                         ▌  /self [test|remove|apply|reject] [name], /settings, /model <provider/model>, /tree, /thinking <level>
+                                         ▌  /scoped-models, /export, /import, /share, /bug <description>, /copy, /name, /session, /changelog
+                                         ▌  /hotkeys, /fork, /clone, /trust, /setup, /login <provider>, /logout, /new, /compact, /resume
+                                         ▌  /sessions, /provider, /cd <folder>, /theme <name>, /reload, /quit
                                          ▌  cli
-                                         ▌  aurel <folder>, aurel init, aurel doctor, aurel verify, aurel run "<task>"
+                                         ▌  aurel <folder>, aurel init, aurel doctor, aurel verify, aurel race "<task>", aurel run "<task>"
                                          ▌  keys
                                          ▌  esc    cancel; esc twice clears                     ctrl+c stop turn; twice exits
                                          ▌  tab    complete highlighted                         ctrl+o expand the last result
                                          ▌  ↑ ↓ move in the slash panel                         ?   open this help
                                          ▌ ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 
 
 
