@@ -18,6 +18,7 @@ export class CustomEditor extends Editor {
 
 	// Special handlers that can be dynamically replaced
 	public onEscape?: () => void;
+	public onHelp?: () => void;
 	public onCtrlD?: () => void;
 	public onPasteImage?: () => void;
 	/** Handler for extension-registered shortcuts. Returns true if handled. */
@@ -98,6 +99,12 @@ export class CustomEditor extends Editor {
 			(this.keybindings.matches(data, "tui.select.pageUp") || this.keybindings.matches(data, "tui.select.pageDown"))
 		) {
 			super.handleInput(data);
+			return;
+		}
+
+		// `?` opens help from an empty prompt; with text it stays a normal character.
+		if (this.onHelp && data === "?" && this.getText().length === 0 && !this.isShowingAutocomplete()) {
+			this.onHelp();
 			return;
 		}
 

@@ -11,11 +11,11 @@
 
 
 
-
                                                        a u r e l
 
                                    point it at your code. it reads before it writes.
                                                aurel-pi · main · sonnet-4
+                                 last check passed 2 hours ago. nothing changed since.
 
        ┌────────────────────────────────┐  ┌────────────────────────────────┐  ┌────────────────────────────────┐
        │ explain this repository        │  │ find the riskiest code         │  │ write a test for the main path │
@@ -37,4 +37,4 @@
       │                                                                                                          │
       │ › ask aurel to read, change, or explain your code                                                        │
       │                                                                                                          │
-      └─ idle · ember · aurel/board · unverified · ctx 12% · ? help ─────────────────────────────────────────────┘
+      └─ idle · ember · aurel/board · verified · ctx 12% · ? help ───────────────────────────────────────────────┘

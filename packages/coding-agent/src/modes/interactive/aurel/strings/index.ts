@@ -1,6 +1,7 @@
 /** All AUREL screen copy, grouped by area. */
 export { COMMON_STRINGS } from "./common.ts";
 export { DIALOG_STRINGS } from "./dialogs.ts";
+export { HELP_STRINGS } from "./help.ts";
 export { MARKDOWN_STRINGS } from "./markdown.ts";
 export { MENU_STRINGS } from "./menu.ts";
 export { NOTICE_STRINGS } from "./notices.ts";

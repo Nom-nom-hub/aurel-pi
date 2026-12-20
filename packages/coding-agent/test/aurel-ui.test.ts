@@ -8,6 +8,7 @@ import {
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
+	AurelHelpCard,
 	AurelNotice,
 	AurelPanel,
 	type AurelPanelItem,
@@ -387,6 +388,32 @@ function scenarios(): Scenario[] {
 		},
 		{ name: "model-picker", document: [new AurelNotice("choose a model.")], prompt: makePrompt(), panel: makePanel(MENU_STRINGS.titles.models, models(), 0) },
 		{ name: "theme-picker", document: [new AurelNotice("preview follows the selected row.")], prompt: makePrompt(), panel: makePanel(MENU_STRINGS.titles.themes, themes(), 0) },
+		{ name: "help", document: [new AurelHelpCard()], prompt: makePrompt() },
+		{ name: "esc-cleared", document: [], prompt: makePrompt({ focused: true }) },
+		{
+			name: "ctrl-c",
+			document: [
+				new AurelUserMessage("run the focused tests"),
+				new AurelToolLine({ toolName: "bash", arg: "npm test", status: "stopped" }),
+				new AurelNotice("ctrl+c again to exit"),
+			],
+			prompt: makePrompt(),
+		},
+		{ name: "slash-complete", document: [], prompt: makePrompt({ text: "/plan", focused: true }) },
+		{
+			name: "result-expanded",
+			document: [
+				new AurelUserMessage("read the config loader"),
+				new AurelToolLine({ toolName: "read_file", arg: "src/config.ts", status: "done" }),
+				new AurelResultCard({
+					title: "result · read_file",
+					lines: Array.from({ length: 10 }, (_, index) => `${index + 1}  const value${index + 1} = readConfig();`),
+					lineCount: 10,
+					expanded: true,
+				}),
+			],
+			prompt: makePrompt(),
+		},
 	];
 }
 
@@ -813,6 +840,11 @@ describe("snapshot harness output", () => {
 		"error",
 		"setup",
 		"setup-connected",
+		"help",
+		"esc-cleared",
+		"ctrl-c",
+		"slash-complete",
+		"result-expanded",
 		"slash-menu",
 		"model-picker",
 		"theme-picker",

@@ -11,6 +11,7 @@ import {
 	AurelAssistantMessage,
 	AurelDiff,
 	AurelErrorCard,
+	AurelHelpCard,
 	AurelNotice,
 	AurelPanel,
 	type AurelPanelItem,
@@ -38,7 +39,13 @@ import { initTheme } from "../src/modes/interactive/theme/theme.ts";
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const OUT_DIR = join(ROOT, "docs", "ui-snapshots");
 const SCREENSHOT_DIR = join(ROOT, "docs", "screenshots");
-const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected"]);
+const SCREENSHOT_SCENES = new Set(["welcome", "active-turn", "verify-pass", "verify-fail", "setup", "setup-connected", "help"]);
+const SCREENSHOT_FRAMES = [
+	{ scene: "welcome", width: 190, height: 50 },
+	{ scene: "verify-pass", width: 190, height: 50 },
+	{ scene: "active-turn", width: 80, height: 24 },
+	{ scene: "help", width: 80, height: 24 },
+] as const;
 const SIZES = [
 	[80, 24],
 	[120, 40],
@@ -220,10 +227,14 @@ const scenarios: Scenario[] = [
 			document: [
 				new AurelWelcome(
 					{ project: "aurel-pi", branch: "main", model: "sonnet-4" },
-					{ availableRows: () => height - 2 - 5 - 1, terminalWidth: width },
+					{
+						availableRows: () => height - 2 - 5 - 1,
+						terminalWidth: width,
+						lastCheck: { text: "last check passed 2 hours ago. nothing changed since.", tone: "success" },
+					},
 				),
 			],
-			prompt: makePrompt(),
+			prompt: makePrompt({ verification: "verified" }),
 		}),
 	},
 	{
@@ -336,6 +347,54 @@ const scenarios: Scenario[] = [
 				new AurelErrorCard("build failed: src/ui/prompt.ts:42: unused binding `fit`\nsee the compiler output above."),
 			],
 			prompt: makePrompt({ state: "error" }),
+		}),
+	},
+	{
+		name: "help",
+		build: () => ({
+			document: [new AurelHelpCard()],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "esc-cleared",
+		build: () => ({
+			document: [],
+			prompt: makePrompt({ focused: true }),
+		}),
+	},
+	{
+		name: "ctrl-c",
+		build: () => ({
+			document: [
+				new AurelUserMessage("run the focused tests"),
+				new AurelToolLine({ toolName: "bash", arg: "npm test", status: "stopped" }),
+				new AurelNotice("ctrl+c again to exit"),
+			],
+			prompt: makePrompt(),
+		}),
+	},
+	{
+		name: "slash-complete",
+		build: () => ({
+			document: [],
+			prompt: makePrompt({ text: "/plan", focused: true }),
+		}),
+	},
+	{
+		name: "result-expanded",
+		build: () => ({
+			document: [
+				new AurelUserMessage("read the config loader"),
+				new AurelToolLine({ toolName: "read_file", arg: "src/config.ts", status: "done" }),
+				new AurelResultCard({
+					title: "result · read_file",
+					lines: Array.from({ length: 10 }, (_, index) => `${index + 1}  const value${index + 1} = readConfig();`),
+					lineCount: 10,
+					expanded: true,
+				}),
+			],
+			prompt: makePrompt(),
 		}),
 	},
 	{
@@ -560,6 +619,17 @@ async function main(): Promise<void> {
 				screenshots += 1;
 			}
 		}
+	}
+	for (const frame of SCREENSHOT_FRAMES) {
+		const scenario = scenarios.find((entry) => entry.name === frame.scene);
+		if (!scenario) continue;
+		const rendered = await renderScenario(scenario, frame.width, frame.height);
+		writeFileSync(
+			join(SCREENSHOT_DIR, `${frame.width}x${frame.height}-${frame.scene}.svg`),
+			ansiFrameToSvg(rendered.ansi.split("\n"), frame.width, frame.height),
+			"utf8",
+		);
+		screenshots += 1;
 	}
 	writeFileSync(join(OUT_DIR, "init.txt"), "$ aurel init\nWrote /work/my-project/AUREL.md\n", "utf8");
 	console.log(`wrote ${written} snapshot files and init.txt to ${OUT_DIR}, and ${screenshots} screenshots to ${SCREENSHOT_DIR}`);

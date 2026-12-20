@@ -206,9 +206,25 @@ function renderCodeLine(line: string, width: number): string {
 /** Filled surface card with a title row on its top border, aligned at rail + 2. */
 export class AurelResultCard implements Component {
 	protected readonly options: AurelResultCardOptions;
+	private expanded: boolean;
 
 	constructor(options: AurelResultCardOptions) {
 		this.options = options;
+		this.expanded = options.expanded ?? false;
+	}
+
+	isExpanded(): boolean {
+		return this.expanded;
+	}
+
+	setExpanded(expanded: boolean): void {
+		if (this.expanded === expanded) return;
+		this.expanded = expanded;
+		this.invalidate();
+	}
+
+	toggleExpanded(): void {
+		this.setExpanded(!this.expanded);
 	}
 
 	invalidate(): void {}
@@ -221,12 +237,15 @@ export class AurelResultCard implements Component {
 		const fullWidth = Math.max(4, Math.floor(width));
 		const safeWidth = Math.max(4, fullWidth - RAIL_WIDTH);
 		const prefix = theme.fg(this.railColor(), `${COMMON_STRINGS.railGlyph} `);
-		const { title, lines, expanded = false, error = false } = this.options;
+		const { title, lines, error = false } = this.options;
+		const expanded = this.expanded;
 		const border = error ? "error" : "border";
 		const lineCount = this.options.lineCount ?? lines.length;
 		const right =
 			this.options.rightHint ??
-			`${TRANSCRIPT_STRINGS.lineCount(lineCount)} ${theme.fg("dim", COMMON_STRINGS.dot)} ${TRANSCRIPT_STRINGS.expandHint}`;
+			(expanded
+				? TRANSCRIPT_STRINGS.expandedHint
+				: `${TRANSCRIPT_STRINGS.lineCount(lineCount)} ${theme.fg("dim", COMMON_STRINGS.dot)} ${TRANSCRIPT_STRINGS.expandHint}`);
 		const titleStyled = theme.fg(error ? "error" : "muted", title);
 		const out: string[] = [
 			titledBorder({ title: titleStyled, right: theme.fg("dim", right), width: safeWidth, border, bg: "surface" }),
@@ -275,11 +294,18 @@ export class AurelNotice implements Component {
 	}
 }
 
+export interface AurelWelcomeCheckLine {
+	text: string;
+	tone?: ThemeColor;
+}
+
 export interface AurelWelcomeOptions {
 	/** Rows available above the prompt card, so the hero can sit vertically centered. */
 	availableRows?: number | (() => number);
 	/** Terminal width; the suggestions share one row at 120 columns and up. */
 	terminalWidth?: number | (() => number);
+	/** One plain line describing the last check found for this project. */
+	lastCheck?: AurelWelcomeCheckLine | (() => AurelWelcomeCheckLine | undefined);
 }
 
 /** Centered welcome hero: single-row wordmark, tagline, meta, then three real 34-wide bordered chips. */
@@ -312,6 +338,8 @@ export class AurelWelcome implements Component {
 		content.push(center(theme.fg("text", WELCOME_STRINGS.tagline)));
 		const meta = `${this.project} ${COMMON_STRINGS.dot} ${this.branch} ${COMMON_STRINGS.dot} ${this.model}`;
 		content.push(center(theme.fg("dim", meta)));
+		const rawCheck = typeof this.options.lastCheck === "function" ? this.options.lastCheck() : this.options.lastCheck;
+		if (rawCheck?.text) content.push(center(theme.fg(rawCheck.tone ?? "muted", rawCheck.text)));
 		content.push("");
 		const chipWidth = 34;
 		const chipInner = chipWidth - 2;

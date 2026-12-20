@@ -3,6 +3,7 @@ import { AUREL_INSTRUCTIONS } from "../src/aurel/instructions.ts";
 import { buildVerifierPrompt, parseScope } from "../src/aurel/workflow.ts";
 import { COMMON_STRINGS } from "../src/modes/interactive/aurel/strings/common.ts";
 import { DIALOG_STRINGS } from "../src/modes/interactive/aurel/strings/dialogs.ts";
+import { HELP_STRINGS } from "../src/modes/interactive/aurel/strings/help.ts";
 import { MARKDOWN_STRINGS } from "../src/modes/interactive/aurel/strings/markdown.ts";
 import { MENU_STRINGS } from "../src/modes/interactive/aurel/strings/menu.ts";
 import { NOTICE_STRINGS } from "../src/modes/interactive/aurel/strings/notices.ts";
@@ -15,6 +16,7 @@ import { WELCOME_STRINGS } from "../src/modes/interactive/aurel/strings/welcome.
 const STRING_MODULES = {
 	COMMON_STRINGS,
 	DIALOG_STRINGS,
+	HELP_STRINGS,
 	MARKDOWN_STRINGS,
 	MENU_STRINGS,
 	NOTICE_STRINGS,

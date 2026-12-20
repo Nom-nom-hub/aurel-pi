@@ -61,6 +61,8 @@ export interface VerificationVerdict {
 	commands?: string[];
 	raw?: string;
 	timestamp?: string;
+	/** Working-tree fingerprint captured when this verdict was produced. */
+	treeState?: string;
 }
 
 export interface ScopeParseResult {
@@ -636,6 +638,28 @@ export class VerificationWorkflow {
 			allowed: false,
 			message: "not done: acceptance criteria are unverified. run /verify to check this.",
 		};
+	}
+
+	/** Seed a previous project verdict when this session has no workflow history yet. */
+	adoptReturnedVerdict(verdict: VerificationVerdict): void {
+		if (this._lastVerdict) return;
+		this._lastVerdict = verdict;
+		const fullPass =
+			verdict.verdict === "VERIFIED" &&
+			verdict.criteria.length > 0 &&
+			verdict.criteria.every((criterion) => criterion.result === "PASS");
+		this._state = fullPass ? "verified" : "unverified";
+	}
+
+	/**
+	 * Re-check a verified verdict against the current working tree. A missing
+	 * fingerprint keeps the restored state; a mismatch makes the verdict stale.
+	 */
+	reconcileTreeState(treeState: string | undefined): VerificationState {
+		if (this._lastVerdict?.verdict === "VERIFIED" && treeState && this._lastVerdict.treeState) {
+			this._state = this._lastVerdict.treeState === treeState ? "verified" : "stale";
+		}
+		return this._state;
 	}
 
 	/** Rebuild state from session-log entries (custom entries only). */

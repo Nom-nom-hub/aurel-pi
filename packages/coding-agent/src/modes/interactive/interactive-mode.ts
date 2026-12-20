@@ -167,10 +167,13 @@ import {
 	VerificationWorkflow,
 } from "../../aurel/workflow.ts";
 import { runIndependentVerifier } from "../../aurel/verify-runner.ts";
+import { computeTreeState } from "../../aurel/tree-state.ts";
+import { evaluateReturnCheck, findLatestProjectVerdict, type ReturnCheck } from "../../aurel/session-return.ts";
 import { findSetupProvider, getSetupProviders, type SetupProviderOption, testSetupConnection } from "../../aurel/setup.ts";
 import { saveSetupKey } from "../../core/setup-keys.ts";
 import { AurelLeftPanel, aurelTranscriptWidth, createAurelLayout } from "./aurel/layout.ts";
 import { AurelDialogCard } from "./aurel/dialog.ts";
+import { AurelHelpCard } from "./aurel/help-card.ts";
 import { AurelPanel, type AurelPanelItem } from "./aurel/panel.ts";
 import { AurelLivePanel, AurelPromptDock } from "./aurel/prompt-editor.ts";
 import { MENU_STRINGS } from "./aurel/strings/menu.ts";
@@ -783,6 +786,8 @@ export class InteractiveMode {
 	private verificationInFlight = false;
 	private staleOfferShown = false;
 	private lastAutoVerifyEntryId: string | undefined;
+	private previousProjectVerdict: VerificationVerdict | undefined;
+	private helpCard: AurelHelpCard | undefined;
 	private setupFlow:
 		| { step: "pick-provider"; mode: "first" | "add"; providers: SetupProviderOption[] }
 		| { step: "key"; mode: "first" | "add" | "change"; provider: SetupProviderOption }
@@ -1254,6 +1259,12 @@ export class InteractiveMode {
 		// reported its colors. This ends at the terminal's DA1 reply, or after 100 ms if it answers nothing.
 		await this.themeController.waitForTerminalColors();
 
+		// Find the last verdict for this project before drawing the welcome line.
+		this.previousProjectVerdict = await findLatestProjectVerdict(
+			this.sessionManager.getCwd(),
+			this.sessionManager.getSessionDir(),
+		);
+
 		// Add header with keybindings from config (unless silenced)
 		if (this.shouldShowStartupHeader()) {
 			const showDetails = this.shouldShowStartupDetails();
@@ -1342,6 +1353,10 @@ export class InteractiveMode {
 				{
 					availableRows: () => this.ui.terminal.rows - 2 - 5 - 1,
 					terminalWidth: () => this.ui.terminal.columns,
+					lastCheck: () => {
+						const check = this.getReturnCheck();
+						return check ? { text: check.text, tone: check.tone } : undefined;
+					},
 				},
 			);
 			this.builtInHeader = welcome;
@@ -3403,15 +3418,20 @@ export class InteractiveMode {
 	private setupKeyHandlers(): void {
 		// Set up handlers on defaultEditor - they use this.editor for text access
 		// so they work correctly regardless of which editor is active
+		this.defaultEditor.onHelp = () => this.openHelp();
 		this.defaultEditor.onEscape = () => {
-			if (this.session.isStreaming) {
+			if (this.helpCard) {
+				this.closeHelp();
+			} else if (this.session.isStreaming) {
 				this.restoreQueuedMessagesToEditor({ abort: true });
 			} else if (this.session.isBashRunning) {
 				this.session.abortBash();
-			} else if (this.isBashMode) {
+			} else if (this.isBashMode || this.editor.getText().length > 0) {
 				this.editor.setText("");
 				this.isBashMode = false;
 				this.updateEditorBorderColor();
+				this.lastEscapeTime = 0;
+				this.ui.requestRender();
 			} else if (!this.editor.getText().trim()) {
 				// Double-escape with empty editor triggers /tree, /fork, or nothing based on setting
 				const action = this.settingsManager.getDoubleEscapeAction();
@@ -3539,6 +3559,11 @@ export class InteractiveMode {
 
 			if (this.setupFlow) {
 				await this.handleSetupInput(text);
+				return;
+			}
+			if (text === "/help") {
+				this.editor.setText("");
+				this.openHelp();
 				return;
 			}
 			if (text === "/setup") {
@@ -4694,8 +4719,36 @@ export class InteractiveMode {
 
 	private restoreWorkflowState(): void {
 		this.workflow.restoreFromEntries(this.sessionManager.getEntries() as SessionEntry[]);
+		if (!this.workflow.lastVerdict && this.previousProjectVerdict) {
+			this.workflow.adoptReturnedVerdict(this.previousProjectVerdict);
+		}
+		if (this.workflow.lastVerdict?.verdict === "VERIFIED") {
+			this.workflow.reconcileTreeState(computeTreeState(this.sessionManager.getCwd()));
+		}
 		this.verificationRestored = true;
 		this.staleOfferShown = false;
+	}
+
+	private getReturnCheck(): ReturnCheck | undefined {
+		if (this.workflow.lastVerdict?.verdict === "VERIFIED" && this.workflow.lastVerdict.treeState) {
+			this.workflow.reconcileTreeState(computeTreeState(this.sessionManager.getCwd()));
+		}
+		return evaluateReturnCheck(this.workflow.lastVerdict, this.workflow.state);
+	}
+
+	private openHelp(): void {
+		if (this.helpCard) return;
+		this.helpCard = new AurelHelpCard();
+		this.chatContainer.addChild(this.helpCard);
+		this.ui.requestRender();
+	}
+
+	private closeHelp(): void {
+		if (!this.helpCard) return;
+		const index = this.chatContainer.children.indexOf(this.helpCard);
+		if (index >= 0) this.chatContainer.children.splice(index, 1);
+		this.helpCard = undefined;
+		this.ui.requestRender();
 	}
 
 	private getOriginalUserRequest(): string {
@@ -4999,6 +5052,7 @@ export class InteractiveMode {
 				raw: output,
 				timestamp: new Date().toISOString(),
 			});
+		verdict.treeState = computeTreeState(this.sessionManager.getCwd());
 		if (!parsed.ok && parsed.verdict) {
 			verdict.gaps = [...new Set([...verdict.gaps, ...parsed.errors.map((error) => `verifier output: ${error}`)])];
 		}
@@ -5055,6 +5109,10 @@ export class InteractiveMode {
 		const elapsedMs = this.aurelBusySince === undefined ? 0 : Date.now() - this.aurelBusySince;
 		const seconds = Math.floor(elapsedMs / 1000);
 		const busyElapsed = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+		if (this.workflow.lastVerdict?.verdict === "VERIFIED" && this.workflow.lastVerdict.treeState) {
+			this.workflow.reconcileTreeState(computeTreeState(this.sessionManager.getCwd()));
+		}
+		const returnCheck = evaluateReturnCheck(this.workflow.lastVerdict, this.workflow.state);
 		const setupFlow = this.setupFlow;
 		const setupNeeded = !hasAnyConfiguredProvider(this.session.modelRuntime);
 		let maskInput = false;
@@ -5074,7 +5132,7 @@ export class InteractiveMode {
 			themeName: theme.name ?? "ember",
 			sessionName: this.sessionManager.getSessionName() || "aurel/session",
 			contextPercent: this.session.getContextUsage()?.percent ?? null,
-			verification: this.workflow.state,
+			verification: returnCheck?.state ?? this.workflow.state,
 			busyElapsed,
 			spinnerFrame: Math.floor(Date.now() / 90),
 			setupNeeded,
@@ -5129,12 +5187,19 @@ export class InteractiveMode {
 
 	private handleCtrlC(): void {
 		const now = Date.now();
-		if (now - this.lastSigintTime < 500) {
+		if (now - this.lastSigintTime < 1000) {
 			void this.shutdown();
+			return;
+		}
+		this.lastSigintTime = now;
+		if (this.session.isStreaming) {
+			this.restoreQueuedMessagesToEditor({ abort: true });
+		} else if (this.session.isBashRunning) {
+			this.session.abortBash();
 		} else {
 			this.clearEditor();
-			this.lastSigintTime = now;
 		}
+		this.showStatus("ctrl+c again to exit");
 	}
 
 	private handleCtrlD(): void {

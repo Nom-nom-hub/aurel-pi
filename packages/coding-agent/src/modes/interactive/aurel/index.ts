@@ -2,6 +2,7 @@
 export * from "./dialog.ts";
 export * from "./diff.ts";
 export * from "./grid.ts";
+export * from "./help-card.ts";
 export * from "./layout.ts";
 export * from "./markdown.ts";
 export * from "./panel.ts";
